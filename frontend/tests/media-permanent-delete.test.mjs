@@ -8,15 +8,14 @@ const params = { role: "admin", entityType: "media_assets", id: "asset-1", reaso
 function deletionDatabase({ deleteError = null, storageError = null, missing = false, path = "derivatives/2026/10/photo.jpg" } = {}) {
   const calls = [];
   const deleted = { id: "asset-1", storage_path: path };
-  const query = {
-    eq(column, id) { assert.equal(column, "id"); assert.equal(id, "asset-1"); return this; },
-    select() { return this; },
-    async single() { return { data: missing ? null : deleted, error: deleteError }; },
-    then(resolve, reject) { return Promise.resolve({ data: null, error: deleteError }).then(resolve, reject); },
-  };
   const client = {
-    async rpc(name) { assert.equal(name, "set_audit_reason"); return { error: null }; },
-    from(table) { return { delete() { calls.push(`delete:${table}`); return query; } }; },
+    async rpc(name, args) {
+      assert.equal(name, "delete_content_with_reason");
+      assert.equal(args.p_id, "asset-1");
+      assert.equal(args.p_reason, "Foto duplikat");
+      calls.push(`delete:${args.p_entity}`);
+      return { data: missing || deleteError ? null : deleted, error: deleteError };
+    },
     storage: { from(bucket) { assert.equal(bucket, "media"); return {
       async remove(paths) { calls.push({ remove: paths }); return { data: storageError ? null : [{ name: path }], error: storageError }; },
     }; } },

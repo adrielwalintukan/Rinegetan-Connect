@@ -15,6 +15,8 @@ test("P2-204 safeNextPath accepts internal path and rejects open redirects", () 
   const { safeNextPath } = require(redirectPath);
   assert.equal(safeNextPath("/staff/settings"), "/staff/settings");
   assert.equal(safeNextPath("//evil.example"), "/staff");
+  assert.equal(safeNextPath("/.//evil.example"), "/staff");
+  assert.equal(safeNextPath("/a/..//evil.example"), "/staff");
   assert.equal(safeNextPath("https://evil.example"), "/staff");
   assert.equal(safeNextPath("javascript:alert(1)"), "/staff");
   assert.equal(safeNextPath(""), "/staff");
