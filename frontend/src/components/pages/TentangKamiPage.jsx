@@ -43,7 +43,6 @@ export default function TentangKamiPage({ sectionMedia = null }) {
         <>
             <section data-testid="about-hero" className="relative pb-20 sm:pb-28">
                 <PageHero
-                    number="01"
                     eyebrow="Tentang Kami"
                     title={<>Bagian dari <Accent>keluarga besar</Accent> Advent sedunia</>}
                 />
@@ -99,10 +98,7 @@ export default function TentangKamiPage({ sectionMedia = null }) {
             >
                 <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12">
                     <Reveal className="max-w-3xl">
-                        <p className="flex items-baseline gap-3">
-                            <span className="font-mono text-xs font-medium text-sabbath-600" aria-hidden="true">02</span>
-                            <span className="label-eyebrow">Yang Kami Pegang</span>
-                        </p>
+                        <p className="label-eyebrow">Yang Kami Pegang</p>
                         <h2
                             id="about-values-heading"
                             className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-navy sm:text-5xl lg:text-6xl"
@@ -117,12 +113,9 @@ export default function TentangKamiPage({ sectionMedia = null }) {
                                     data-testid={`about-value-${i}`}
                                     className="group h-full rounded-2xl border border-navy/[0.08] bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-sabbath-500/40"
                                 >
-                                    <div className="flex items-center justify-between">
-                                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 text-sabbath-400">
-                                            <v.icon className="h-5 w-5" aria-hidden="true" />
-                                        </span>
-                                        <span className="font-mono text-xs text-slate-500" aria-hidden="true">0{i + 1}</span>
-                                    </div>
+                                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 text-sabbath-400">
+                                        <v.icon className="h-5 w-5" aria-hidden="true" />
+                                    </span>
                                     <h3 className="mt-6 text-xl font-semibold tracking-tight text-navy">{v.title}</h3>
                                     <p className="mt-2.5 text-sm leading-relaxed text-slate-600">{v.text}</p>
                                 </article>

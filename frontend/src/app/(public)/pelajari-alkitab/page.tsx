@@ -34,11 +34,8 @@ export default async function BibleCatalogue() {
     </PageHero>
     <div className="mx-auto w-full min-w-0 max-w-[96rem] break-words px-5 sm:px-8 lg:px-12 [overflow-wrap:anywhere]">
       {courses.length === 0 ? <p className="rounded-2xl border border-navy/[0.08] bg-white p-7 text-slate-600">Belum ada materi yang tersedia. Silakan kunjungi kembali.</p> : <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {courses.map((course, i) => <li key={course.id} className="group relative flex min-w-0 flex-col rounded-2xl border border-navy/[0.08] bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-sabbath-500/40">
-          <div className="flex items-center justify-between">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 text-sabbath-400"><BookOpen className="h-5 w-5" aria-hidden="true" /></span>
-            <span className="font-mono text-xs text-slate-500" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-          </div>
+        {courses.map(course => <li key={course.id} className="group relative flex min-w-0 flex-col rounded-2xl border border-navy/[0.08] bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-sabbath-500/40">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 text-sabbath-400"><BookOpen className="h-5 w-5" aria-hidden="true" /></span>
           <h2 className="mt-6 text-xl font-semibold tracking-tight text-navy">
             {/* The ::after makes the whole card the link target. */}
             <Link prefetch={false} href={`/pelajari-alkitab/${course.slug}`} className="inline-flex min-h-11 min-w-11 items-center after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-navy">{course.title}</Link>

@@ -2,8 +2,8 @@ import { Reveal } from "@/components/motion/Reveal";
 import { WaveEdge } from "@/components/sections/WaveEdge";
 
 // Navy title band under the solid header, shared by the inner public pages; it carries the page's only h1.
-/** @param {{ number?: string, eyebrow: string, title: import("react").ReactNode, description?: string, titleId?: string, children?: import("react").ReactNode }} props */
-export const PageHero = ({ number, eyebrow, title, description, titleId, children }) => (
+/** @param {{ eyebrow: string, title: import("react").ReactNode, description?: string, titleId?: string, children?: import("react").ReactNode }} props */
+export const PageHero = ({ eyebrow, title, description, titleId, children }) => (
     <header className="relative isolate overflow-hidden bg-gradient-to-b from-navy to-navy-900 pb-24 pt-14 text-white sm:pb-32 sm:pt-20 lg:pb-40 lg:pt-24">
         <div aria-hidden="true" className="absolute inset-0 -z-10">
             <div className="absolute -right-1/4 -top-1/3 h-[30rem] w-[60rem] rotate-6 rounded-[50%] bg-navy-500/40 blur-3xl" />
@@ -14,15 +14,8 @@ export const PageHero = ({ number, eyebrow, title, description, titleId, childre
         </div>
         <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12">
             <Reveal className="max-w-4xl">
-                <p className="flex items-baseline gap-3">
-                    {number && (
-                        <span className="font-mono text-xs font-medium text-sabbath-400" aria-hidden="true">
-                            {number}
-                        </span>
-                    )}
-                    <span className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-white/75">
-                        {eyebrow}
-                    </span>
+                <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-white/75">
+                    {eyebrow}
                 </p>
                 <h1 id={titleId} className="mt-5 break-words text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-7xl">
                     {title}

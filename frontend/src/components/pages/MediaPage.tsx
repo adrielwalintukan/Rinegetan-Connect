@@ -118,7 +118,6 @@ export default function MediaPage({
   return (
     <section data-testid="media-page" className="pb-20 sm:pb-28">
       <PageHero
-        number="01"
         eyebrow="Dokumentasi & Galeri"
         title={<>Galeri foto dan arsip <Accent>kegiatan</Accent> jemaat</>}
         description="Arsip dokumentasi visual ibadah, pelayanan masyarakat, dan kegiatan keluarga besar GMAHK Jemaat Rinegetan."

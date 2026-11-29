@@ -211,9 +211,6 @@ export const GlobalNav = () => {
                                             pathname === link.href ? "text-sabbath-400" : "text-white"
                                         )}
                                     >
-                                        <span className="font-mono text-xs text-sabbath-400/80">
-                                            0{i + 1}
-                                        </span>
                                         <span className="text-3xl font-bold tracking-tight transition-transform duration-300 group-hover:translate-x-2">
                                             {link.label}
                                         </span>
