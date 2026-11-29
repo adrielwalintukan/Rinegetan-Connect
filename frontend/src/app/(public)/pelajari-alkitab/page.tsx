@@ -41,13 +41,13 @@ export default async function BibleCatalogue() {
           </div>
           <h2 className="mt-6 text-xl font-semibold tracking-tight text-navy">
             {/* The ::after makes the whole card the link target. */}
-            <Link prefetch={false} href={`/pelajari-alkitab/${course.slug}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-navy">{course.title}</Link>
+            <Link prefetch={false} href={`/pelajari-alkitab/${course.slug}`} className="inline-flex min-h-11 min-w-11 items-center after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-navy">{course.title}</Link>
           </h2>
           {course.summary && <p className="mt-3 flex-1 whitespace-pre-line text-sm leading-relaxed text-slate-600">{course.summary}</p>}
           <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-sabbath-700" aria-hidden="true">Mulai belajar <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" /></span>
         </li>)}
       </ul>}
-      <section id="ingin-belajar" aria-labelledby="ingin-belajar-title" className="mt-16 scroll-mt-28 rounded-2xl border border-sabbath-500/30 bg-sabbath-50 p-6 sm:p-10 lg:p-12">
+      <section id="ingin-belajar" aria-labelledby="ingin-belajar-title" className="mt-16 scroll-mt-28 xl:scroll-mt-44border-t border-navy/10 pt-12 sm:rounded-2xl sm:border sm:border-sabbath-500/30 sm:bg-sabbath-50 sm:p-10 lg:p-12">
         <p className="label-eyebrow">Gratis · tanpa tekanan</p>
         <h2 id="ingin-belajar-title" className="mt-3 text-3xl font-semibold tracking-tight text-navy sm:text-4xl">Ingin belajar bersama?</h2>
         <p className="mt-3 max-w-2xl leading-relaxed text-slate-600">Tinggalkan nama dan kontak Anda. Admin gereja akan menghubungi Anda untuk belajar Alkitab bersama.</p>

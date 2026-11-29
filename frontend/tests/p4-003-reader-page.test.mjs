@@ -43,6 +43,10 @@ test("daily route renders sanitized content with next/back, attribution and fetc
   assert.match(html, /<p>Reading &amp; meaning<\/p>/);
   assert.match(html, /href="\/sekolah-sabat\/2026-04\/07\/02"/);
   assert.match(html, /Hari berikutnya/);
+  // On the first day the only link must still sit on the right.
+  assert.match(html, /class="[^"]*ml-auto"[^>]*href="\/sekolah-sabat\/2026-04\/07\/02">Hari berikutnya/);
+  // Verse buttons are atomic inline boxes: their tap padding grows the line unless a matching negative margin cancels it.
+  assert.match(html, /\[&amp;_button\]:py-3 \[&amp;_button\]:-my-3 /);
   assert.doesNotMatch(html, /Hari sebelumnya|Masuk|Unduh|download|localStorage/);
   assert.match(html, /Adventech/); assert.match(html, /dateTime="2026-11-11T00:00:00Z"/);
   assert.equal(calls[0], "connection");

@@ -49,7 +49,7 @@ export default function SekolahSabatPage({ initialSchedules = null, sectionMedia
             </PageHero>
 
             <div className="mx-auto grid w-full max-w-[96rem] gap-10 px-5 pt-4 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:px-12">
-                <section id="materi" aria-labelledby="ss-materials-title" className="scroll-mt-28 lg:col-span-8">
+                <section id="materi" aria-labelledby="ss-materials-title" className="scroll-mt-28 xl:scroll-mt-44 lg:col-span-8">
                     <p className="label-eyebrow">Belajar dalam Bahasa Indonesia</p>
                     <h2 id="ss-materials-title" className="mt-4 text-3xl font-semibold tracking-tight text-navy sm:text-4xl">
                         Materi Sekolah Sabat
@@ -106,7 +106,7 @@ export default function SekolahSabatPage({ initialSchedules = null, sectionMedia
                 <Reveal delay={0.1} className="lg:col-span-4">
                     <div
                         data-testid="ss-weekly-schedule"
-                        className="relative isolate overflow-hidden rounded-2xl bg-navy-900 p-7 text-white shadow-[0_40px_80px_-40px_rgba(7,27,48,0.6)] sm:p-8 lg:sticky lg:top-28"
+                        className="relative isolate overflow-hidden rounded-2xl bg-navy-900 p-7 text-white shadow-[0_40px_80px_-40px_rgba(7,27,48,0.6)] sm:p-8 lg:sticky lg:top-28 xl:top-36"
                     >
                         <svg aria-hidden="true" viewBox="0 0 400 400" preserveAspectRatio="none" className="absolute inset-0 -z-10 h-full w-full text-white/[0.06]">
                             <path d="M0 300C80 220 170 360 250 270S370 150 400 190" fill="none" stroke="currentColor" strokeWidth="2" />
