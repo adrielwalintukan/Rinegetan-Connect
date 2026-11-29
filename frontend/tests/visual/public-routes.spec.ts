@@ -82,8 +82,29 @@ test("mobile navigation scrolls itself under smooth scrolling", async ({ page })
     expect(Math.abs(after.page - before.page)).toBeLessThan(1);
 });
 
+// Lenis kept the previous page's scroll limit after a client navigation, so a longer page stopped
+// scrolling at the old page's bottom until a full reload.
+test("smooth scrolling reaches the bottom of a longer page after client navigation", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openPublicRoute(page, "/kontak");
+    const shortMax = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    await page.evaluate(() => { (window as unknown as { sameDocument: boolean }).sameDocument = true; });
+    await page.locator('footer a[href="/tentang-kami"]').click();
+    await expect(page).toHaveURL(/\/tentang-kami$/);
+    await expect(page.getByTestId("about-values")).toBeAttached();
+    expect(await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument)).toBe(true);
+    const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    expect(max).toBeGreaterThan(shortMax + 200);
+
+    await page.mouse.move(720, 450);
+    await expect(async () => {
+        await page.mouse.wheel(0, 2000);
+        expect(await page.evaluate(() => scrollY)).toBeGreaterThan(max - 4);
+    }).toPass({ timeout: 10_000 });
+});
+
 for (const width of [320, 375, 768, 1024, 1440]) {
-    for (const available of [false, true]) test(`Sabbath catalog ${available ? "available long text" : "unavailable"} and local classes remain readable at ${width}px`, async ({ page }) => {
+    for (const available of [false, true]) test(`Sabbath catalog ${available ? "available long text" : "unavailable"} and weekly schedule remain readable at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.emulateMedia({ reducedMotion: "reduce" });
         const sourceRequests: string[] = [];
@@ -117,11 +138,7 @@ for (const width of [320, 375, 768, 1024, 1440]) {
         }
         await expect(materials.locator("button, img, [role=tab]")).toHaveCount(0);
         await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-        for (let i = 0; i < 4; i++) {
-            const card = page.getByTestId(`ss-class-${i}`);
-            await expect(card).toBeVisible();
-            await expect(card).toContainText("08.45 WITA");
-        }
+        await expect(page.getByTestId("ss-weekly-schedule")).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         expect(sourceRequests).toEqual([]);
     });
