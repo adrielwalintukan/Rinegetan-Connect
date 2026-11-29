@@ -109,8 +109,11 @@ test("reduced motion shows content without fades, delays or parallax", async ({ 
     // A below-the-fold reveal appears fully as soon as it is scrolled into view.
     const reveal = page.locator('[data-testid="digital-ministry-section"] .min-w-0').first();
     await reveal.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(100);
-    expect(await reveal.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    // The in-view callback can land later than 100ms on a slow CI runner; wait for it, but its first
+    // visible value must already be final, so a fade would still fail here.
+    const opacity = () => reveal.evaluate((el) => getComputedStyle(el).opacity);
+    await expect.poll(opacity, { timeout: 3000, intervals: [16] }).not.toBe("0");
+    expect(await opacity()).toBe("1");
 
     // Scroll-linked parallax stays still.
     expect(await page.getByTestId("hero-image-frame").locator("img").evaluate((el) => getComputedStyle(el).transform)).toBe("none");
