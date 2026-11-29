@@ -11,7 +11,6 @@ export default function KontakPage() {
     return (
         <section data-testid="kontak-page" className="pb-20 sm:pb-28">
             <PageHero
-                number="01"
                 eyebrow="Kontak"
                 title={<>Mari <Accent>terhubung</Accent></>}
                 description="Pertanyaan tentang ibadah, pelajaran Alkitab, atau sekadar menyapa — kami senang mendengar dari Anda."

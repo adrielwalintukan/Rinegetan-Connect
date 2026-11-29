@@ -12,10 +12,7 @@ export const SabbathSection = () => (
     >
         <div className="mx-auto grid w-full max-w-[96rem] gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:items-center lg:gap-16 lg:px-12">
             <Reveal className="lg:col-span-6">
-                <p className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs font-medium text-sabbath-600" aria-hidden="true">01</span>
-                    <span className="label-eyebrow">Hari Sabat</span>
-                </p>
+                <p className="label-eyebrow">Hari Sabat</p>
                 <h2
                     id="sabbath-heading"
                     className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-navy sm:text-5xl lg:text-6xl"
@@ -58,11 +55,8 @@ export const SabbathSection = () => (
                             <li
                                 key={item.name}
                                 data-testid={`sabbath-schedule-${i === 0 ? "sekolah-sabat" : "ibadah-sabat"}`}
-                                className="grid grid-cols-[2.25rem_1fr] gap-x-3 py-7 sm:grid-cols-[3rem_1fr]"
+                                className="py-7"
                             >
-                                <span className="pt-2 font-mono text-xs text-sabbath-400" aria-hidden="true">
-                                    0{i + 1}
-                                </span>
                                 <div>
                                     <p className="font-mono text-2xl font-semibold tracking-tight text-sabbath-400 sm:text-3xl">
                                         {item.time}

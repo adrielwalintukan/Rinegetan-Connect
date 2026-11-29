@@ -37,7 +37,6 @@ export default function SekolahSabatPage({ initialSchedules = null, sectionMedia
     return (
         <section data-testid="sekolah-sabat-page" className="pb-20 sm:pb-28">
             <PageHero
-                number="01"
                 eyebrow="Sekolah Sabat"
                 title={<>Kelas Alkitab untuk <Accent>setiap usia</Accent></>}
                 description="Sekolah Sabat adalah jantung pendalaman Alkitab gereja Advent — kelompok kecil yang hangat, setiap Sabtu pukul 08.45 WITA, sebelum ibadah utama."
