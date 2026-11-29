@@ -25,8 +25,13 @@ export function PublicClientRuntime() {
       frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
+    // Lenis watches <html>, which is h-full and never resizes, so after a client navigation it kept the
+    // previous page's scroll limit and the new page got stuck; <body> grows with the content.
+    const bodyObserver = new ResizeObserver(() => lenis.resize());
+    bodyObserver.observe(document.body);
 
     return () => {
+      bodyObserver.disconnect();
       window.cancelAnimationFrame(frame);
       lenis.destroy();
     };
