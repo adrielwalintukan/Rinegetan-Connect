@@ -18,18 +18,12 @@ export async function executePermanentDelete(client, params) {
   const validation = validateDeletePayload(params.reason);
   if (!validation.valid) throw new UserFacingError(validation.message || "Alasan penghapusan tidak valid");
 
-  try {
-    await client.rpc("set_audit_reason", { p_reason: validation.reason });
-  } catch {
-    // The database trigger still records the deletion if the optional reason RPC is unavailable.
-  }
-
-  const { data: deleted, error } = await client
-    .from(params.entityType)
-    .delete()
-    .eq("id", params.id)
-    .select(params.entityType === "media_assets" ? "id, storage_path" : "id")
-    .single();
+  // One RPC so the reason and the DELETE share a transaction; the audit trigger reads it there.
+  const { data: deleted, error } = await client.rpc("delete_content_with_reason", {
+    p_entity: params.entityType,
+    p_id: params.id,
+    p_reason: validation.reason,
+  });
   if (error) throw error;
   if (!deleted) throw new UserFacingError("Data tidak ditemukan atau sudah dihapus.");
 
