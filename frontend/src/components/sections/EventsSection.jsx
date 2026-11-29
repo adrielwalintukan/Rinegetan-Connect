@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, CalendarX, Clock, MapPin } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
+import { WaveEdge } from "@/components/sections/WaveEdge";
 
 export const EventCard = ({ event, featured = false }) => {
     const hasImage = Boolean(event.image_url || event.image);
@@ -83,22 +84,22 @@ export const EventsSection = ({ events = null }) => {
         <section
             data-testid="events-section"
             aria-labelledby="events-heading"
-            className="bg-navy-50/60 py-20 sm:py-28 lg:py-32"
+            className="relative isolate overflow-hidden bg-navy-900 py-28 text-white sm:py-36 lg:py-44"
         >
+            <WaveEdge position="top" />
             <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12">
-                <div className="flex flex-wrap items-end justify-between gap-6 border-b border-navy/10 pb-10">
+                <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/10 pb-10">
                     <Reveal className="max-w-3xl">
-                        <p className="flex items-baseline gap-3">
-                            <span className="font-mono text-xs font-medium text-sabbath-600" aria-hidden="true">02</span>
-                            <span className="label-eyebrow">Kegiatan Jemaat</span>
+                        <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-sabbath-300">
+                            Kegiatan Jemaat
                         </p>
                         <h2
                             id="events-heading"
-                            className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-navy sm:text-5xl lg:text-6xl"
+                            className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
                         >
-                            Kegiatan yang akan <span className="font-serif italic text-sabbath-600">datang</span>
+                            Kegiatan yang akan <span className="font-serif italic text-sabbath-400">datang</span>
                         </h2>
-                        <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
+                        <p className="mt-5 text-base leading-relaxed text-white/75 sm:text-lg">
                             Dari ibadah Sabat hingga bakti sosial desa — ada ruang untuk Anda ambil bagian.
                         </p>
                     </Reveal>
@@ -106,7 +107,7 @@ export const EventsSection = ({ events = null }) => {
                         <Link
                             href="/kegiatan"
                             data-testid="events-view-all"
-                            className="btn-secondary group"
+                            className="btn-secondary group border-white/25 text-white hover:bg-white/10"
                         >
                             Semua Kegiatan
                             <ArrowUpRight
@@ -159,6 +160,7 @@ export const EventsSection = ({ events = null }) => {
                     </Reveal>
                 )}
             </div>
+            <WaveEdge position="bottom" />
         </section>
     );
 };

@@ -1,6 +1,6 @@
 import { Reveal } from "@/components/motion/Reveal";
 
-export const ChapterHeading = ({ number, eyebrow, title, description, align = "left", as: Heading = "h2" }) => (
+export const ChapterHeading = ({ eyebrow, title, description, align = "left", as: Heading = "h2" }) => (
     <Reveal
         className={
             align === "center"
@@ -8,12 +8,7 @@ export const ChapterHeading = ({ number, eyebrow, title, description, align = "l
                 : "max-w-3xl"
         }
     >
-        <p className="flex items-baseline gap-3">
-            <span className="font-mono text-xs font-medium text-sabbath-600" aria-hidden="true">
-                {number}
-            </span>
-            <span className="label-eyebrow">{eyebrow}</span>
-        </p>
+        <p className="label-eyebrow">{eyebrow}</p>
         <Heading className="mt-4 text-2xl font-semibold tracking-tight text-navy sm:text-3xl lg:text-4xl">
             {title}
         </Heading>

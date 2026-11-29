@@ -21,7 +21,6 @@ export default function KegiatanPage({ initialEvents = null }) {
     return (
         <section data-testid="kegiatan-page" className="pb-20 sm:pb-28">
             <PageHero
-                number="01"
                 eyebrow="Kegiatan"
                 title={<>Agenda <Accent>jemaat</Accent> Rinegetan</>}
                 description="Ibadah, persekutuan pemuda, pelajaran Sekolah Sabat, dan pelayanan masyarakat — semua terbuka untuk dihadiri."

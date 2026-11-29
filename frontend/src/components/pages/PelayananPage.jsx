@@ -13,7 +13,6 @@ export default function PelayananPage({ initialDepartments = null }) {
         <>
             <section data-testid="pelayanan-intro">
                 <PageHero
-                    number="01"
                     eyebrow="Pelayanan"
                     title={<>Setiap anggota, <Accent>seorang pelayan</Accent></>}
                     description="Di GMAHK Rinegetan, pelayanan bukan pekerjaan segelintir orang — ia adalah cara kami hidup. Temukan tempat Anda melayani, atau biarkan kami melayani Anda."
