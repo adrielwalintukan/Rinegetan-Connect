@@ -8,9 +8,9 @@ function getServiceSupabaseClient() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
-/** @param {string} ip */
-export function hashIp(ip) {
-  return crypto.createHash("sha256").update(ip).digest("hex").slice(0, 16);
+/** Keyed so a stored hash cannot be reversed by hashing every IPv4 address. */
+export function hashIp(ip, key = process.env.SUPABASE_SECRET_KEY || "") {
+  return crypto.createHmac("sha256", key).update(ip).digest("hex").slice(0, 16);
 }
 
 /**

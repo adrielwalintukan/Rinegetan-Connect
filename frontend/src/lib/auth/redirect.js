@@ -12,8 +12,10 @@ const safeNextPath = (candidate, fallback = "/staff") => {
 
   try {
     const url = new URL(candidate, "https://rinegetan.invalid");
-    return url.origin === "https://rinegetan.invalid"
-      ? `${url.pathname}${url.search}${url.hash}`
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    // Normalization can turn "/.//evil.example" into "//evil.example", a protocol-relative URL.
+    return url.origin === "https://rinegetan.invalid" && !path.startsWith("//")
+      ? path
       : fallback;
   } catch {
     return fallback;
