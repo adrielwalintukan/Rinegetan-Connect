@@ -13,11 +13,10 @@ import {
   HandHeart,
   DoorOpen,
   Plus,
-  LogOut,
-  UserCheck,
   Image as ImageIcon,
   LayoutTemplate,
   Users,
+  LayoutDashboard,
 } from "lucide-react";
 import { CourseManager } from "./CourseManager";
 import type { Course, CourseImport, CourseLesson } from "@/types/courses";
@@ -32,7 +31,10 @@ import { StaffManager, type StaffMember } from "./StaffManager";
 import { StudyInterestManager } from "./StudyInterestManager";
 import { PastoralRetentionPanel, PrayerRequestManager, VisitManager } from "./PastoralManagers";
 import type { PastoralCounts, PrayerRequest, StudyInterestLead, VisitSubmission } from "@/types/forms";
-import { AdventistSymbol } from "@/components/identity/AdventistSymbol";
+import { StaffSidebar } from "./StaffSidebar";
+import { DashboardOverview } from "./DashboardOverview";
+import type { DashboardStats } from "@/lib/staff/dashboard-stats";
+import { STAFF_DEVICE_KEY } from "@/lib/analytics/page-view";
 import type { ContentStatus } from "@/types/content";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
 import type { SiteSectionMediaMap } from "@/lib/public/queries";
@@ -67,9 +69,11 @@ interface StaffDashboardProps {
   initialPastoralAccessLogs?: AuditEntry[];
   expiredPastoralCounts?: PastoralCounts | null;
   expiredPastoralError?: string | null;
+  dashboardStats?: DashboardStats | null;
 }
 
 export type TabType =
+  | "dashboard"
   | "courses"
   | "announcements"
   | "events"
@@ -112,10 +116,12 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   initialPastoralAccessLogs = [],
   expiredPastoralCounts,
   expiredPastoralError,
+  dashboardStats,
 }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>(() => {
     const validTabs: TabType[] = [
+      "dashboard",
       "courses",
       "announcements",
       "events",
@@ -134,7 +140,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         if (savedTab && validTabs.includes(savedTab)) return savedTab;
       } catch {}
     }
-    return "announcements";
+    return "dashboard";
   });
 
   const handleTabChange = (tabId: TabType) => {
@@ -166,6 +172,13 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       } catch {}
     }
   }, [activeTab]);
+
+  // This device belongs to staff: the public page-view counter skips it.
+  useEffect(() => {
+    try {
+      localStorage.setItem(STAFF_DEVICE_KEY, "1");
+    } catch {}
+  }, []);
 
   const [currentFilter, setCurrentFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -360,7 +373,14 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
     }
   };
 
+  const badges: Partial<Record<TabType, number>> = role === "admin" ? {
+    interest: initialStudyInterest.filter((row) => row.status === "new").length,
+    prayer: initialPrayerRequests.filter((row) => row.status === "new").length,
+    visit: initialVisits.filter((row) => row.status === "new").length,
+  } : {};
+
   const tabs = [
+    { id: "dashboard" as TabType, label: "Dashboard", icon: LayoutDashboard },
     { id: "courses" as TabType, label: "Pelajari Alkitab", icon: BookOpen },
     { id: "announcements" as TabType, label: "Pengumuman", icon: Bell },
     { id: "events" as TabType, label: "Kegiatan", icon: Calendar },
@@ -378,51 +398,11 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-20">
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="container-site flex items-center justify-between gap-3 py-3 sm:py-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <AdventistSymbol className="h-10 w-10 shrink-0 text-navy" />
-            <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold text-navy">GMAHK Rinegetan</h1>
-              <p className="truncate text-[0.6875rem] text-slate-500">Portal Staf</p>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {/* Role indicator badge */}
-            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1">
-              <UserCheck className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-              <span className="hidden font-mono text-xs text-slate-600 md:inline">{userEmail}</span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold uppercase ${
-                  role === "admin"
-                    ? "bg-amber-100 text-amber-800"
-                    : "bg-emerald-100 text-emerald-800"
-                }`}
-              >
-                {role}
-              </span>
-            </div>
-
-            {/* Logout button */}
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                aria-label="Keluar"
-                className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-navy transition"
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Keluar</span>
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-slate-50/50 pb-20 lg:pl-64">
+      <StaffSidebar tabs={tabs} activeTab={activeTab} onSelect={handleTabChange} role={role} userEmail={userEmail} badges={badges} />
 
       {/* Main Workspace */}
-      <main className="container-site mt-8">
+      <main className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10">
         {/* Toast notification banner */}
         {notification && (
           <div
@@ -443,43 +423,18 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           </div>
         )}
 
-        {/* Tabs: always one row (scrolls sideways on small screens) so the bar never jumps between tabs */}
-        <div className="flex flex-col gap-4">
-          <nav
-            aria-label="Menu portal staf"
-            className="-mx-1 flex flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm [scrollbar-width:none]"
-          >
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleTabChange(tab.id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-xs font-bold transition ${
-                    isActive
-                      ? "bg-navy text-white shadow-sm"
-                      : "text-slate-600 hover:bg-slate-100/70 hover:text-navy"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-bold text-navy sm:text-2xl">{tabs.find((t) => t.id === activeTab)?.label}</h1>
 
           {/* Create Button (only for content tabs) */}
-          {activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+          {activeTab !== "dashboard" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
             <button
               type="button"
               onClick={() => {
                 setEditingItem(null);
                 setIsMutationOpen(true);
               }}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-xs font-bold text-white shadow-sm transition hover:bg-navy/90 sm:self-end"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-sm transition hover:bg-navy/90"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Tambah {tabs.find((t) => t.id === activeTab)?.label}</span>
@@ -489,7 +444,21 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
 
         {/* Tab Content Section */}
         <div className="mt-6">
-          {activeTab === "courses" ? (
+          {activeTab === "dashboard" ? (
+            <DashboardOverview
+              role={role}
+              announcements={announcements}
+              events={events}
+              schedules={schedules}
+              departments={departments}
+              courses={initialCourses}
+              prayer={initialPrayerRequests}
+              visits={initialVisits}
+              interest={initialStudyInterest}
+              stats={dashboardStats}
+              onOpenTab={handleTabChange}
+            />
+          ) : activeTab === "courses" ? (
             <CourseManager courses={initialCourses} lessons={initialCourseLessons} role={role} onNotification={showNotification} error={coursesError} imports={initialCourseImports} importsError={courseImportsError} />
           ) : activeTab === "interest" ? (
             role === "admin" ? <StudyInterestManager leads={initialStudyInterest} error={studyInterestError} /> : null
@@ -557,7 +526,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       </main>
 
       {/* Dialogs */}
-      {activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <ContentMutationDialog
           key={`${activeTab}_${editingItem?.id || "new"}`}
           isOpen={isMutationOpen}
@@ -573,7 +542,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         />
       )}
 
-      {activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <DeleteConfirmationDialog
           isOpen={isDeleteOpen}
           onClose={() => {

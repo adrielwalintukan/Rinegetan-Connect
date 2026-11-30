@@ -48,7 +48,8 @@ async function mutate(page:Page,local:Local,entity:'courses'|'course_lessons',ac
 }
 test('anonymous online flow persists only IDs, manual completion/bookmark, sparse navigation and local resume',async({page,local,browser,baseURL})=>{
   const data=seed(local);let progressWrites=0;
-  page.on('request',request=>{if(request.method()!=='GET' && request.method()!=='HEAD')progressWrites++;});
+  // The anonymous page-view beacon is not learning progress.
+  page.on('request',request=>{if(request.method()!=='GET' && request.method()!=='HEAD' && !request.url().includes('/api/statistik/tayang'))progressWrites++;});
   await page.goto('/pelajari-alkitab');await page.getByRole('link',{name:`Course browser ${local.suffix}`,exact:true}).click();
   await expect(page.getByText('0 dari 3 pelajaran selesai')).toBeVisible();
   await page.getByRole('link',{name:'2. Lesson dua',exact:true}).click();
