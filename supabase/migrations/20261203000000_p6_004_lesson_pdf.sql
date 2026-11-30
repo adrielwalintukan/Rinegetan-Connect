@@ -28,7 +28,8 @@ alter table public.course_lessons
   add constraint course_lessons_attachment_check check (
     (attachment_path is null and attachment_source is null and attachment_size is null)
     or (
-      attachment_path ~ '^lessons/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$'
+      attachment_path is not null and attachment_source is not null and attachment_size is not null
+      and attachment_path ~ '^lessons/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$'
       and attachment_path like 'lessons/' || id::text || '/%'
       and char_length(attachment_source) between 1 and 300
       and attachment_source = btrim(attachment_source)
@@ -36,10 +37,13 @@ alter table public.course_lessons
     )
   );
 
--- A published lesson needs readable text or a PDF.
+-- A published lesson needs readable text (same Unicode whitespace set as p3_001_course_whitespace) or a PDF.
 alter table public.course_lessons drop constraint course_lessons_published_body_check;
-alter table public.course_lessons add constraint course_lessons_published_body_check
-  check (status <> 'published' or body ~ '[^[:space:]]' or attachment_path is not null);
+alter table public.course_lessons add constraint course_lessons_published_body_check check (
+  status <> 'published'
+  or attachment_path is not null
+  or char_length(btrim(body, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF')) > 0
+);
 
 -- anon reads columns explicitly; only the size is public (path and source stay staff-only).
 grant select (attachment_size) on public.course_lessons to anon;
