@@ -108,6 +108,7 @@ function dashboard(role, initialTab) {
     // The real sidebar, so menu visibility is checked against what staff actually see.
     "./StaffSidebar": loadTsx("src/components/staff/StaffSidebar.tsx", { "@/components/identity/AdventistSymbol": { AdventistSymbol: nullComponent } }),
     "./DashboardOverview": { DashboardOverview: () => React.createElement("p", null, "Ringkasan dashboard") },
+    "./WorshipServiceManager": { WorshipServiceManager: nullComponent },
     "@/components/identity/AdventistSymbol": { AdventistSymbol: nullComponent },
     "@/lib/api/errors": require(resolve(root, "src/lib/api/errors.mjs")),
   });

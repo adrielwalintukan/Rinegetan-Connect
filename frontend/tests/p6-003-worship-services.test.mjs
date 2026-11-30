@@ -84,3 +84,33 @@ test("WhatsApp text follows the church format and skips empty roles", () => {
   const bwaText = whatsappText(bwa);
   assert.match(bwaText, /^📢 \*INFO BWA:\*\n\n_Senin, 7 Desember 2026_\n_Jam 19\.00 WITA_\natas nama \*Kel\. Contoh\*\ndi \*Rumah Kel\. Contoh Dua\*/);
 });
+
+test("staff list and form render the roster safely for each role", async () => {
+  const React = (await import("react")).default;
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { tsxLoader } = await import("./helpers/load-tsx.mjs");
+  const load = tsxLoader({
+    "next/navigation": { useRouter: () => ({ refresh() {} }) },
+    "@/components/ui/modal": { Modal: ({ children }) => React.createElement("div", { role: "dialog" }, children), MODAL_BACKDROP: "" },
+  });
+  const html = (path, name, props) => renderToStaticMarkup(React.createElement(load(path)[name], props));
+  const future = { ...sabat, service_date: "2099-01-03", roles: [...sabat.roles, { role: "<script>x</script>", names: ["<b>Nama</b>"] }] };
+  const list = (role) => html("src/components/staff/WorshipServiceManager.tsx", "WorshipServiceManager",
+    { initialServices: [future, { ...future, id: "s2" }], role, onNotification() {} });
+  const admin = list("admin");
+  for (const text of ["Salin teks WhatsApp", "Duplikat ke minggu berikut", "Kemungkinan ganda", "Sabat, 3 Januari 2099", "4 peran terisi · 1 belum terisi", 'aria-label="Hapus jadwal permanen"']) {
+    assert.ok(admin.includes(text), text);
+  }
+  assert.doesNotMatch(admin, /<script>|<b>Nama/);
+  assert.doesNotMatch(list("editor"), /Hapus jadwal permanen/);
+
+  const form = (initialData) => html("src/components/staff/WorshipServiceDialog.tsx", "WorshipServiceDialog",
+    { isOpen: true, initialData, defaultTimes: { sabat: "09:00" }, isSaving: false, onClose() {}, async onSave() {} });
+  const fresh = form(null);
+  for (const text of ["Jenis ibadah", "Acara Khotbah", "Pelayanan Persembahan", "Doa Penatalayanan", "Tambah petugas lain", "Tampilkan di situs?", 'value="09:00"']) {
+    assert.ok(fresh.includes(text), text);
+  }
+  const home = form({ ...bwa, roles: [] });
+  assert.match(home, /Di rumah/);
+  assert.match(home, /Senin, 7 Desember 2026/);
+});

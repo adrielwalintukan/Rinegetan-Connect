@@ -58,7 +58,7 @@ test("editor never sees pastoral counts; admin sees new requests only", () => {
 test("missing statistics and empty data render explicit messages", () => {
   const missing = render({ stats: { notifications: null, pageViews: null } });
   assert.equal(missing.match(/Data belum tersedia\./g)?.length, 2);
-  assert.match(missing, /Tidak ada kegiatan terbit dalam 7 hari ke depan\./);
+  assert.match(missing, /Tidak ada kegiatan atau jadwal pelayanan terbit dalam 7 hari ke depan\./);
   assert.doesNotMatch(missing, /PRIVATE_SENTINEL|error/i);
   const empty = render({ stats: { notifications: [], pageViews: [] } });
   assert.match(empty, /Belum ada kunjungan tercatat\./);
