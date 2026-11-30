@@ -110,7 +110,7 @@ export async function getPublicCourseLessons(courseId, client = createPublicCour
 export async function getPublicLesson(courseId, lessonSlug, client = createPublicCourseClient()) {
   if (!validSlug(lessonSlug)) return null;
   try {
-    const { data, error } = await requireClient(client).from("course_lessons").select(`${lessonColumns},body`)
+    const { data, error } = await requireClient(client).from("course_lessons").select(`${lessonColumns},body,attachment_size`)
       .eq("status", "published").eq("course_id", courseId).eq("slug", lessonSlug).maybeSingle();
     if (error) throw new PublicCourseQueryError();
     return data;

@@ -89,14 +89,14 @@ test("lesson lookup includes body only for the requested course and slug", async
   const row = { ...lesson, body: "Paragraf satu.\n\n<strong>Teks biasa</strong>" };
   const { client, requests } = transport([{ data: [row] }]);
   assert.deepEqual(await getPublicLesson(courseId, "pelajaran-1", client), row);
-  assertQuery(requests[0], "course_lessons", `${lessonColumns},body`, { course_id: `eq.${courseId}`, slug: "eq.pelajaran-1" });
+  assertQuery(requests[0], "course_lessons", `${lessonColumns},body,attachment_size`, { course_id: `eq.${courseId}`, slug: "eq.pelajaran-1" });
 });
 
 test("missing course, hidden lesson and same slug in another course are not found", async () => {
   const { client, requests } = transport([{ data: [] }, { data: [] }]);
   assert.equal(await getPublicCourse("hilang", client), null);
   assert.equal(await getPublicLesson(otherCourseId, "pelajaran-1", client), null);
-  assertQuery(requests[1], "course_lessons", `${lessonColumns},body`, { course_id: `eq.${otherCourseId}`, slug: "eq.pelajaran-1" });
+  assertQuery(requests[1], "course_lessons", `${lessonColumns},body,attachment_size`, { course_id: `eq.${otherCourseId}`, slug: "eq.pelajaran-1" });
 });
 
 test("invalid ASCII slugs return null before executing a query", async () => {
