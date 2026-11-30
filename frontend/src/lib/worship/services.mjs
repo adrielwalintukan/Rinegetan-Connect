@@ -1,0 +1,187 @@
+// frontend/src/lib/worship/services.mjs
+// Duty roster (Jadwal Pelayanan): service types, form templates, WhatsApp text and public helpers.
+
+const GENERAL = [
+  { role: "Pembawa Acara" },
+  { role: "Doa Buka" },
+  { role: "Lagu Pujian" },
+  { role: "Pembawa Renungan" },
+];
+
+/** Types and default roles as confirmed by the owner (spec §7.1–7.2). */
+export const SERVICE_TYPES = [
+  {
+    type: "sabat",
+    label: "Ibadah Sabat",
+    template: [
+      { section: "Acara Rumah Tangga", role: "Keluarga" },
+      { section: "Acara Sekolah Sabat", role: "Petugas" },
+      { section: "Acara Sekolah Sabat", role: "Anggota Bekerja" },
+      { section: "Lagu Special Khotbah", role: "Penyanyi" },
+      { section: "Acara Khotbah", role: "Khotbah" },
+      { section: "Acara Khotbah", role: "Pembawa Acara" },
+      { section: "Acara Khotbah", role: "Doa Syafaat" },
+      { section: "Acara Khotbah", role: "Doa Penatalayanan" },
+      { section: "Acara Khotbah", role: "Ayat Tema" },
+      { section: "Acara Khotbah", role: "Bacaan Penatalayanan" },
+      { section: "Acara Khotbah", role: "Ayat Bersahutan" },
+      { section: "Pelayanan Persembahan", role: "Petugas Persembahan" },
+    ],
+  },
+  { type: "pemuda_advent", label: "Pemuda Advent / Tutup Sabat", template: GENERAL },
+  { type: "rabu_malam", label: "Ibadah Rabu Malam", template: GENERAL },
+  { type: "dorkas_rumah_tangga", label: "Dorkas & Rumah Tangga", template: GENERAL, home: true },
+  { type: "adventist_pria", label: "Adventist Pria", template: GENERAL, home: true },
+  { type: "bwa", label: "Bakti Wanita Advent (BWA)", shortLabel: "BWA", template: GENERAL, home: true },
+  { type: "kelompok_kecil", label: "Kelompok Kecil (Care Group)", template: GENERAL, home: true },
+];
+
+/** Roles shown first on public cards. */
+const LEAD_ROLES = ["Khotbah", "Pembawa Renungan"];
+
+/** @param {string} type */
+export function serviceType(type) {
+  return SERVICE_TYPES.find((entry) => entry.type === type) ?? SERVICE_TYPES[0];
+}
+
+/** @param {string} type @returns {{ section?: string, role: string, names: string[] }[]} */
+export function templateRoles(type) {
+  return serviceType(type).template.map((entry) => ({ ...entry, names: [] }));
+}
+
+const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabat"];
+
+/** "Sabat, 5 Desember 2026" — the weekday is derived from the date, never typed. @param {string} isoDate */
+export function formatServiceDate(isoDate) {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return `${DAYS[weekday]}, ${day} ${MONTHS[month - 1]} ${year}`;
+}
+
+/** "19.00" from "19:00" or "19:00:00". @param {string | null | undefined} time */
+export function formatTime(time) {
+  return time ? time.slice(0, 5).replace(":", ".") : "";
+}
+
+/** @param {{ start_time: string, end_time?: string | null }} service */
+export function formatTimeRange(service) {
+  const start = formatTime(service.start_time);
+  return service.end_time ? `${start}–${formatTime(service.end_time)} WITA` : `${start} WITA`;
+}
+
+/** Roles that have at least one name, in their saved order. @param {{ roles?: any[] }} service */
+export function filledRoles(service) {
+  return (service.roles ?? []).filter((role) => Array.isArray(role.names) && role.names.length > 0);
+}
+
+/** The one or two people a public card shows before "Lihat semua petugas". */
+export function leadRoles(service) {
+  const filled = filledRoles(service);
+  const lead = filled.filter((role) => LEAD_ROLES.includes(role.role));
+  return (lead.length ? lead : filled).slice(0, 2);
+}
+
+/**
+ * Trims every text, drops blank names and rows without a role label. Roles without names are kept.
+ * @param {Record<string, any>} form
+ */
+export function normalizeWorshipForm(form) {
+  const text = (value) => (typeof value === "string" ? value.trim() : "");
+  const optional = (value) => text(value) || null;
+  return {
+    service_type: text(form.service_type),
+    service_date: text(form.service_date),
+    start_time: text(form.start_time),
+    end_time: optional(form.end_time),
+    location: text(form.location),
+    host_family: optional(form.host_family),
+    notes: optional(form.notes),
+    status: text(form.status) || "draft",
+    roles: (Array.isArray(form.roles) ? form.roles : [])
+      .map((role) => ({
+        ...(text(role.section) ? { section: text(role.section) } : {}),
+        role: text(role.role),
+        names: (Array.isArray(role.names) ? role.names : []).map(text).filter(Boolean),
+      }))
+      .filter((role) => role.role),
+  };
+}
+
+/** Next week's draft: same type, time, place and roles; names cleared. @param {Record<string, any>} service */
+export function duplicateForNextWeek(service) {
+  const [year, month, day] = String(service.service_date).split("-").map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 7)).toISOString().slice(0, 10);
+  return {
+    service_type: service.service_type,
+    service_date: next,
+    start_time: String(service.start_time).slice(0, 5),
+    end_time: service.end_time ? String(service.end_time).slice(0, 5) : null,
+    location: service.location,
+    host_family: null,
+    notes: null,
+    status: "draft",
+    roles: (service.roles ?? []).map((role) => ({ ...role, names: [] })),
+  };
+}
+
+/** Start time of the latest entry of the same type, for the form default. */
+export function lastStartTime(services, type) {
+  const latest = services
+    .filter((service) => service.service_type === type)
+    .sort((a, b) => String(b.service_date).localeCompare(String(a.service_date)))[0];
+  return latest ? String(latest.start_time).slice(0, 5) : "";
+}
+
+/** Published services from `today` through `days` days ahead, soonest first. */
+export function upcomingServices(services, today, days = 14) {
+  const [year, month, day] = today.split("-").map(Number);
+  const last = new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+  return services
+    .filter((service) => service.status === "published" && service.service_date >= today && service.service_date <= last)
+    .sort((a, b) => `${a.service_date} ${a.start_time}`.localeCompare(`${b.service_date} ${b.start_time}`));
+}
+
+/** Entries that share type, date and time with another entry (possible duplicates). */
+export function possibleDuplicates(services) {
+  const seen = new Map();
+  for (const service of services) {
+    const key = `${service.service_type}|${service.service_date}|${String(service.start_time).slice(0, 5)}`;
+    seen.set(key, [...(seen.get(key) ?? []), service.id]);
+  }
+  return new Set([...seen.values()].filter((ids) => ids.length > 1).flat());
+}
+
+/**
+ * WhatsApp-ready text in the format the church already uses. Bold uses WhatsApp *asterisks*.
+ * @param {Record<string, any>} service
+ */
+export function whatsappText(service) {
+  const info = serviceType(service.service_type);
+  const lines = [];
+  if (info.type === "sabat") {
+    lines.push(`📢 *Jadwal Pelayanan ${info.label}*`, `_${formatServiceDate(service.service_date)}_`);
+  } else {
+    lines.push(`📢 *INFO ${(info.shortLabel ?? info.label).toUpperCase()}:*`, "", `_${formatServiceDate(service.service_date)}_`);
+  }
+  lines.push(`_Jam ${formatTimeRange(service)}_`);
+  if (service.host_family) lines.push(`atas nama *${service.host_family}*`);
+  lines.push(`${info.home ? "di" : "Tempat:"} *${service.location}*`);
+
+  let section = null;
+  for (const role of filledRoles(service)) {
+    if (role.section && role.section !== section) {
+      section = role.section;
+      lines.push("", `*${section.toUpperCase()}:*`);
+    } else if (!role.section && section !== "") {
+      section = "";
+      lines.push("");
+    }
+    lines.push(`*${role.role}:*`);
+    if (role.names.length > 1) role.names.forEach((name, index) => lines.push(`${index + 1}. ${name}`));
+    else lines.push(`   _${role.names[0]}_`);
+  }
+  if (service.notes) lines.push("", service.notes);
+  lines.push("", "Selamat melayani 🙏");
+  return lines.join("\n");
+}

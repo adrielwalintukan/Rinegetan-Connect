@@ -325,7 +325,7 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
       hooks.revalidateTag("public-content");
       hooks.revalidateTag(`public-${entityType}`);
       hooks.revalidatePath("/");
-      if (entityType === "events") hooks.revalidatePath("/kegiatan");
+      if (entityType === "events" || entityType === "worship_services") hooks.revalidatePath("/kegiatan");
       if (entityType === "schedules") hooks.revalidatePath("/sekolah-sabat");
       if (entityType === "departments") hooks.revalidatePath("/pelayanan");
       if (
@@ -354,7 +354,7 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
         revalidateTag("public-content");
         revalidateTag(`public-${entityType}`);
         revalidatePath("/");
-        if (entityType === "events") revalidatePath("/kegiatan");
+        if (entityType === "events" || entityType === "worship_services") revalidatePath("/kegiatan");
         if (entityType === "schedules") revalidatePath("/sekolah-sabat");
         if (entityType === "departments") revalidatePath("/pelayanan");
         if (
