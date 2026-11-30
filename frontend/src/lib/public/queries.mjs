@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { resolveWeeklyOccurrences } from "../schedule-wita.mjs";
 import { getMediaPublicUrl } from "../media/url.mjs";
+import { upcomingServices } from "../worship/services.mjs";
+import { witaToday } from "../staff/dashboard-stats.mjs";
 
 function getPublicClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -150,6 +152,31 @@ export async function getPublishedSchedules(startDate = null, endDate = null) {
     return resolveWeeklyOccurrences(schedules, exceptions, startDate, endDate);
   } catch (err) {
     console.error("Failed to query schedules:", err);
+    return [];
+  }
+}
+
+/** Published duty rosters from today (WITA) through 14 days ahead. RLS already hides drafts from anon. */
+export async function getUpcomingWorshipServices() {
+  const client = getPublicClient();
+  if (!client) return [];
+  try {
+    const today = witaToday();
+    const { data, error } = await client
+      .from("worship_services")
+      .select("*")
+      .eq("status", "published")
+      .gte("service_date", today)
+      .order("service_date", { ascending: true })
+      .order("start_time", { ascending: true })
+      .limit(40);
+    if (error) {
+      console.error("Error fetching worship services:", error.code ?? "unknown");
+      return [];
+    }
+    return upcomingServices(data || [], today, 14);
+  } catch (err) {
+    console.error("Failed to query worship services:", err instanceof Error ? err.name : "unknown");
     return [];
   }
 }
@@ -325,7 +352,7 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
       hooks.revalidateTag("public-content");
       hooks.revalidateTag(`public-${entityType}`);
       hooks.revalidatePath("/");
-      if (entityType === "events") hooks.revalidatePath("/kegiatan");
+      if (entityType === "events" || entityType === "worship_services") hooks.revalidatePath("/kegiatan");
       if (entityType === "schedules") hooks.revalidatePath("/sekolah-sabat");
       if (entityType === "departments") hooks.revalidatePath("/pelayanan");
       if (
@@ -354,7 +381,7 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
         revalidateTag("public-content");
         revalidateTag(`public-${entityType}`);
         revalidatePath("/");
-        if (entityType === "events") revalidatePath("/kegiatan");
+        if (entityType === "events" || entityType === "worship_services") revalidatePath("/kegiatan");
         if (entityType === "schedules") revalidatePath("/sekolah-sabat");
         if (entityType === "departments") revalidatePath("/pelayanan");
         if (

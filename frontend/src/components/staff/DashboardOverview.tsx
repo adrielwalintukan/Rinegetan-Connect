@@ -1,11 +1,12 @@
 "use client";
 
 import React from "react";
-import { ArrowRight, CalendarDays, DoorOpen, HandHeart, HeartHandshake } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList, DoorOpen, HandHeart, HeartHandshake } from "lucide-react";
 import type { ContentItem } from "./ContentTable";
 import type { TabType } from "./StaffDashboard";
 import type { Course } from "@/types/courses";
 import { countByStatus, summarizePageViews, upcomingWithin, witaToday, type DashboardStats } from "@/lib/staff/dashboard-stats";
+import { formatServiceDate, formatTimeRange, leadRoles, serviceType, upcomingServices, type WorshipService } from "@/lib/worship/services";
 
 interface DashboardOverviewProps {
   role: "admin" | "editor";
@@ -18,6 +19,7 @@ interface DashboardOverviewProps {
   visits: { status: string }[];
   interest: { status: string }[];
   stats?: DashboardStats | null;
+  worship?: WorshipService[];
   onOpenTab: (id: TabType) => void;
   now?: Date;
 }
@@ -35,7 +37,7 @@ const unavailable = <p className="mt-3 text-sm text-slate-500">Data belum tersed
 const dateFormat = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 const shortDay = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "numeric", month: "short" });
 
-export function DashboardOverview({ role, announcements, events, schedules, departments, courses, prayer, visits, interest, stats, onOpenTab, now = new Date() }: DashboardOverviewProps) {
+export function DashboardOverview({ role, announcements, events, schedules, departments, courses, prayer, visits, interest, stats, worship = [], onOpenTab, now = new Date() }: DashboardOverviewProps) {
   const isNew = (rows: { status: string }[]) => rows.filter((row) => row.status === "new").length;
   const pastoral = [
     { id: "prayer" as TabType, label: "Permohonan doa baru", value: isNew(prayer), icon: HandHeart },
@@ -50,6 +52,7 @@ export function DashboardOverview({ role, announcements, events, schedules, depa
     { id: "courses" as TabType, label: "Pelajari Alkitab", counts: countByStatus(courses) },
   ];
   const agenda = upcomingWithin(events, now);
+  const services = upcomingServices(worship, witaToday(now), 6);
   const notifications = stats?.notifications ?? null;
   const notificationRows = notifications && Object.entries(CATEGORY_LABELS).map(([category, label]) => ({
     label, total: notifications.find((row) => row.category === category)?.total ?? 0,
@@ -118,8 +121,24 @@ export function DashboardOverview({ role, announcements, events, schedules, depa
 
         <section className={card} aria-labelledby="dash-agenda">
           <h2 id="dash-agenda" className={cardTitle}>Agenda 7 hari ke depan</h2>
-          {agenda.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-500">Tidak ada kegiatan terbit dalam 7 hari ke depan.</p>
+          {services.length > 0 && (
+            <ul className="mt-3 divide-y divide-slate-100">
+              {services.map((service) => (
+                <li key={service.id}>
+                  <button type="button" onClick={() => onOpenTab("worship")} className="flex min-h-11 w-full items-start gap-3 py-2.5 text-left">
+                    <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block break-words text-sm font-semibold text-navy">{serviceType(service.service_type).label}</span>
+                      <span className="block text-xs text-slate-600">{formatServiceDate(service.service_date)} · {formatTimeRange(service)}</span>
+                      {leadRoles(service).map((role) => <span key={role.role} className="block text-xs text-slate-500">{role.role}: {role.names.join(", ")}</span>)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {agenda.length === 0 && services.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">Tidak ada kegiatan atau jadwal pelayanan terbit dalam 7 hari ke depan.</p>
           ) : (
             <ul className="mt-3 divide-y divide-slate-100">
               {agenda.map((event) => (

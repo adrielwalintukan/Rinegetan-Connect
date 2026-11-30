@@ -15,7 +15,8 @@ export type ContentEntityType =
   | "events"
   | "departments"
   | "schedules"
-  | "media_assets";
+  | "media_assets"
+  | "worship_services";
 
 export interface StatusMutationParams {
   role: string;

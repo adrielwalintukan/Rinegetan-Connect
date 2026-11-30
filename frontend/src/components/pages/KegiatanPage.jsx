@@ -8,11 +8,12 @@ import { Reveal } from "@/components/motion/Reveal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { EVENT_CATEGORIES } from "@/data/content";
 import { cn } from "@/lib/utils";
+import { WorshipScheduleSection } from "@/components/sections/WorshipScheduleSection";
 
 /**
- * @param {{ initialEvents?: any[] | null }} props
+ * @param {{ initialEvents?: any[] | null, worshipServices?: any[] }} props
  */
-export default function KegiatanPage({ initialEvents = null }) {
+export default function KegiatanPage({ initialEvents = null, worshipServices = [] }) {
     const allEvents = initialEvents ?? [];
     const [filter, setFilter] = useState("Semua");
     const visible =
@@ -26,6 +27,7 @@ export default function KegiatanPage({ initialEvents = null }) {
                 description="Ibadah, persekutuan pemuda, pelajaran Sekolah Sabat, dan pelayanan masyarakat — semua terbuka untuk dihadiri."
             />
             <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12">
+                <WorshipScheduleSection services={worshipServices} />
                 {allEvents.length > 0 && (
                     <div
                         role="group"

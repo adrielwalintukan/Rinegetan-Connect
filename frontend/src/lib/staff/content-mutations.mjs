@@ -3,6 +3,7 @@
  */
 import { slugify } from "../content/slug.mjs";
 import { UserFacingError } from "../api/errors.mjs";
+import { normalizeWorshipForm } from "../worship/services.mjs";
 
 export const SUPPORTED_ENTITIES = [
   "announcements",
@@ -10,6 +11,7 @@ export const SUPPORTED_ENTITIES = [
   "departments",
   "schedules",
   "media_assets",
+  "worship_services",
 ];
 
 export const VALID_STATUSES = ["draft", "published", "archived"];
@@ -112,6 +114,17 @@ export const ALLOWED_FIELDS = {
     "description",
     "status",
   ],
+  worship_services: [
+    "service_type",
+    "service_date",
+    "start_time",
+    "end_time",
+    "location",
+    "host_family",
+    "notes",
+    "roles",
+    "status",
+  ],
   media_assets: [
     "hidden_at",
     "hidden_reason",
@@ -179,6 +192,9 @@ export function sanitizeSavePayload(entityType, rawData) {
       result.summary = String(rawData.description).slice(0, 500);
     }
   }
+
+  // Trust boundary: trim every text and drop blank names; the DB check validates the rest.
+  if (entityType === "worship_services") return normalizeWorshipForm(result);
 
   if (result.cover_asset_id === "") {
     result.cover_asset_id = null;
