@@ -8,7 +8,7 @@
 | Mengarsipkan konten | Ya | Ya |
 | Upload dan mengatur galeri | Ya | Ya |
 | Mengubah pengaturan gereja | Tidak | Ya |
-| Mengundang/menonaktifkan staf | Tidak | Ya |
+| Mengundang/menonaktifkan staff | Tidak | Ya |
 | Menghapus permanen | Tidak | Ya |
 | Membaca data doa, kunjungan, dan lead | Tidak | Ya |
 | Ekspor data privat pastoral | Tidak tersedia | Tidak tersedia (keputusan P3-006) |
@@ -55,9 +55,9 @@ Permohonan doa, informasi pengunjung, dan lead belajar bukan konten editorial. H
 - ekspor data pastoral tidak tersedia (keputusan pemilik P3-006, 2026-11-03); data dibaca melalui portal;
 - review/hapus setiap minggu mengikuti cut-off tetap 24 bulan dikurangi 120 hari; retensi data yang sudah dikumpulkan tidak dapat diubah atau diperpanjang (lihat **Retensi (P3-006)** di bawah).
 
-**Minat belajar (P3-004).** Pengunjung mengisi form "Ingin belajar bersama?" di halaman Pelajari Alkitab. Admin aktif membuka tab **Minat belajar** di portal staf, menghubungi peminat lewat kontak yang diberikan, lalu mengubah status menjadi **Sudah dihubungi** atau **Selesai**. Editor tidak melihat tab ini. Daftar menampilkan 50 lead terbaru beserta tanggal masuk dan usia lead. Penghapusan mingguan dijalankan Admin lewat portal (lihat **Retensi (P3-006)** di bawah) mengikuti [runbook retensi dan penghapusan lead](RETENTION-DELETION-RUNBOOK.md); ekspor tidak tersedia. Jangan menyalin isi lead ke dokumen atau chat lain.
+**Minat belajar (P3-004).** Pengunjung mengisi form "Ingin belajar bersama?" di halaman Pelajari Alkitab. Admin aktif membuka tab **Minat belajar** di portal staff, menghubungi peminat lewat kontak yang diberikan, lalu mengubah status menjadi **Sudah dihubungi** atau **Selesai**. Editor tidak melihat tab ini. Daftar menampilkan 50 lead terbaru beserta tanggal masuk dan usia lead. Penghapusan mingguan dijalankan Admin lewat portal (lihat **Retensi (P3-006)** di bawah) mengikuti [runbook retensi dan penghapusan lead](RETENTION-DELETION-RUNBOOK.md); ekspor tidak tersedia. Jangan menyalin isi lead ke dokumen atau chat lain.
 
-**Doa dan kunjungan (P3-005).** Pengunjung mengirim **Permohonan doa** atau **Saya ingin berkunjung** di halaman Kontak. Admin aktif membuka tab **Doa** dan **Kunjungan** di portal staf. Status doa: **Baru**, **Sudah didoakan**, **Selesai**; status kunjungan: **Baru**, **Sudah dihubungi**, **Selesai**. Permohonan tanpa nama/kontak tampil sebagai "Tanpa nama"/"Tanpa kontak"; hubungi hanya pengirim yang menandai "Ingin dihubungi". Editor tidak melihat kedua tab. Isi doa tidak dibacakan, dipublikasikan, atau dibagikan di luar Admin, dan tidak disalin ke dokumen atau chat lain. Penghapusan mengikuti runbook retensi yang sama.
+**Doa dan kunjungan (P3-005).** Pengunjung mengirim **Permohonan doa** atau **Saya ingin berkunjung** di halaman Kontak. Admin aktif membuka tab **Doa** dan **Kunjungan** di portal staff. Status doa: **Baru**, **Sudah didoakan**, **Selesai**; status kunjungan: **Baru**, **Sudah dihubungi**, **Selesai**. Permohonan tanpa nama/kontak tampil sebagai "Tanpa nama"/"Tanpa kontak"; hubungi hanya pengirim yang menandai "Ingin dihubungi". Editor tidak melihat kedua tab. Isi doa tidak dibacakan, dipublikasikan, atau dibagikan di luar Admin, dan tidak disalin ke dokumen atau chat lain. Penghapusan mengikuti runbook retensi yang sama.
 
 **Retensi (P3-006).** Setiap minggu Admin membuka tab **Log Audit**. Panel **Retensi data pastoral** menampilkan jumlah data minat belajar, doa, dan kunjungan yang melewati cut-off 24 bulan dikurangi 120 hari. Tombol **Hapus data kedaluwarsa** menghapus semua data itu sekaligus setelah konfirmasi, dan database mencatat jumlahnya di audit (juga bila 0). Retensi tidak dapat diubah atau diperpanjang dari portal. Daftar **Akses data pastoral** menunjukkan kapan dan oleh siapa data pastoral dimuat, hanya berupa jumlah. Bila audit akses gagal ditulis, tab Minat belajar/Doa/Kunjungan menampilkan pesan gagal muat, bukan data.
 
@@ -79,7 +79,7 @@ Status 2026-10-23: CMS course/lesson (P3-001) dan reader publik (P3-002) sudah m
 
 ## Impor course (P3-003)
 
-Impor memasukkan satu course beserta lesson-nya dari berkas JSON yang disiapkan staf. Tidak ada koneksi ke situs atau API pihak ketiga, tidak ada auto-publish, dan tidak ada auto-sync. Status: selesai di branch fitur, menunggu merge ke `development`; belum dirilis ke production.
+Impor memasukkan satu course beserta lesson-nya dari berkas JSON yang disiapkan staff. Tidak ada koneksi ke situs atau API pihak ketiga, tidak ada auto-publish, dan tidak ada auto-sync. Status: selesai di branch fitur, menunggu merge ke `development`; belum dirilis ke production.
 
 **Peran.** Editor dan Admin dapat mengunggah dan melihat preview. Hanya Admin yang menyetujui atau menolak. Admin boleh menyetujui impornya sendiri; daftar memberi label "Diunggah dan disetujui oleh orang yang sama".
 
@@ -94,7 +94,7 @@ Impor memasukkan satu course beserta lesson-nya dari berkas JSON yang disiapkan 
 
 **Langkah.**
 
-1. Di portal staf, tab **Pelajari Alkitab**, pilih **Impor JSON** dan pilih berkas. Bila ada kesalahan, pesan menyebut field-nya (mis. `lessons[3].slug`); perbaiki berkas lalu unggah ulang. Berkas yang ditolak tidak menyisakan catatan impor.
+1. Di portal staff, tab **Pelajari Alkitab**, pilih **Impor JSON** dan pilih berkas. Bila ada kesalahan, pesan menyebut field-nya (mis. `lessons[3].slug`); perbaiki berkas lalu unggah ulang. Berkas yang ditolak tidak menyisakan catatan impor.
 2. Berkas valid masuk daftar Impor berstatus menunggu, lengkap dengan sumber, pemegang hak, dan lisensi. Pilih **Lihat preview** untuk memeriksa course dan lesson. Bahasa tidak dideteksi otomatis; periksa sendiri di preview.
 3. Admin memeriksa sumber dan izin lisensi, lalu memilih **Setujui** (dengan konfirmasi) atau **Tolak** (alasan wajib, maksimal 500 karakter).
 4. Setelah disetujui, course dan semua lesson dibuat sebagai Draft dalam satu transaksi. Course muncul di daftar course; terbitkan lewat pengelola course seperti biasa. Hasil impor tidak pernah langsung Published.
@@ -109,7 +109,7 @@ Pengunjung membuka **Pelajari Alkitab** dari CTA navigasi/Hero, card Alkitab, at
 
 - Membuka lesson menyimpan posisi terakhir, tanpa otomatis selesai. **Tandai selesai** / **Batalkan selesai** dan **Simpan bookmark** / **Batalkan bookmark** bekerja hanya pada browser/perangkat ini. Membersihkan data situs dapat menghapusnya.
 - **Lanjut belajar** memakai lesson terakhir yang masih publik; fallback adalah lesson publik pertama yang belum selesai, lalu lesson pertama. Materi tersembunyi tidak menghasilkan tautan atau hitungan tambahan. Revisi dengan ID sama mempertahankan progres.
-- Bila storage tidak tersedia/penuh, materi tetap dapat dibaca dan warning menjelaskan perubahan tidak persisten. Pilihan di halaman aktif dipertahankan dalam memori, tetapi dapat hilang setelah reload/navigasi. Tidak ada kiriman progres ke staf/server.
+- Bila storage tidak tersedia/penuh, materi tetap dapat dibaca dan warning menjelaskan perubahan tidak persisten. Pilihan di halaman aktif dipertahankan dalam memori, tetapi dapat hilang setelah reload/navigasi. Tidak ada kiriman progres ke staff/server.
 - Untuk menarik materi, jadikan lesson atau induk Draft/Arsip melalui CMS. Request publik baru mengikuti invalidasi sesudah commit. Tab/riwayat yang telah menerima konten bukan salinan yang dapat ditarik kembali. Perubahan langsung di luar CMS mengikuti cache 60 detik.
 - Warning penyegaran publik sesudah simpan berarti mutasi sudah tersimpan. Periksa ulang tampilan publik beberapa saat lagi; jangan mengulangi simpan seolah database rollback.
 

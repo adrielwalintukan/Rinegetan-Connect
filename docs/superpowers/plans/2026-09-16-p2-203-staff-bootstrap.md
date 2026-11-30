@@ -4,7 +4,7 @@
 
 **Goal:** Membangun bootstrap Admin pertama dan lifecycle Admin/Editor yang aman, ter-audit, dan tidak membuka public signup.
 
-**Architecture:** Supabase Postgres menyediakan RPC `SECURITY DEFINER` yang memvalidasi `auth.uid()` dan role Admin aktif sebelum setiap mutasi staf. Next.js Route Handlers memakai client SSR untuk memverifikasi caller dan client admin server-only—dengan `SUPABASE_SECRET_KEY`—hanya untuk Auth invitation dan kompensasi jika provisioning database gagal.
+**Architecture:** Supabase Postgres menyediakan RPC `SECURITY DEFINER` yang memvalidasi `auth.uid()` dan role Admin aktif sebelum setiap mutasi staff. Next.js Route Handlers memakai client SSR untuk memverifikasi caller dan client admin server-only—dengan `SUPABASE_SECRET_KEY`—hanya untuk Auth invitation dan kompensasi jika provisioning database gagal.
 
 **Tech Stack:** Next.js 16 App Router, TypeScript/JavaScript boundary, `@supabase/ssr` 0.12.7, `@supabase/supabase-js` 2.116.0, Supabase CLI 2.117.0, PostgreSQL/pgTAP, Node test runner.
 

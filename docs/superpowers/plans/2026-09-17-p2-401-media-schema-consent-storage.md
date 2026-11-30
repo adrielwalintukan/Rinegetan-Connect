@@ -4,7 +4,7 @@
 
 **Goal:** Membangun fondasi basis data Supabase untuk manajemen media galeri gereja (`media_albums`, `media_assets`, `album_assets`, `consent_records`), menegakkan aturan perlindungan anak (*child consent gate*), mengonfigurasi Row Level Security (RLS) serta Storage policy pada bucket `media`.
 
-**Architecture:** Menerapkan schema SQL idempotent dengan trigger `updated_at`, declarative check constraint untuk penolakan publikasi foto anak tanpa consent disetujui, RLS policies untuk isolasi pengunjung vs staf (Editor/Admin), integrasi private bucket Supabase Storage, pengujian pgTAP, dan pemetaan TypeScript types ke frontend.
+**Architecture:** Menerapkan schema SQL idempotent dengan trigger `updated_at`, declarative check constraint untuk penolakan publikasi foto anak tanpa consent disetujui, RLS policies untuk isolasi pengunjung vs staff (Editor/Admin), integrasi private bucket Supabase Storage, pengujian pgTAP, dan pemetaan TypeScript types ke frontend.
 
 **Tech Stack:** PostgreSQL (Supabase SQL migrations), pgTAP, Supabase Storage RLS, Node.js (`node:test`), Next.js / TypeScript.
 

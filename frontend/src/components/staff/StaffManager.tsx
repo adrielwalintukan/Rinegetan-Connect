@@ -22,20 +22,20 @@ interface StaffManagerProps {
 // The staff API answers with codes (P2-203 contract); these are the staff-facing texts.
 const STAFF_ERRORS: Record<string, string> = {
   validation_error: "Periksa kembali isian Anda. Alasan penghapusan minimal 5 karakter.",
-  staff_conflict: "Email ini sudah terdaftar sebagai staf.",
+  staff_conflict: "Email ini sudah terdaftar sebagai staff.",
   email_registered:
-    "Email ini sudah terdaftar. Jika akunnya nonaktif, aktifkan kembali dari daftar staf di bawah, atau hapus akunnya terlebih dahulu.",
+    "Email ini sudah terdaftar. Jika akunnya nonaktif, aktifkan kembali dari daftar staff di bawah, atau hapus akunnya terlebih dahulu.",
   rate_limited: "Batas pengiriman email tercapai. Silakan coba lagi sekitar satu jam lagi.",
   invite_failed: "Undangan belum terkirim. Pastikan alamat email benar, lalu coba lagi.",
   provision_failed: "Akun dibuat tetapi peran Editor gagal diberikan. Silakan coba lagi.",
-  not_found: "Staf tidak ditemukan atau bukan Editor.",
+  not_found: "Staff tidak ditemukan atau bukan Editor.",
   not_inactive: "Editor ini sudah aktif.",
   cannot_delete_self: "Anda tidak dapat menghapus akun Anda sendiri.",
-  deactivation_failed: "Gagal menonaktifkan staf. Silakan coba lagi.",
-  reactivation_failed: "Gagal mengaktifkan kembali staf. Silakan coba lagi.",
-  deletion_failed: "Gagal menghapus staf. Silakan coba lagi.",
+  deactivation_failed: "Gagal menonaktifkan staff. Silakan coba lagi.",
+  reactivation_failed: "Gagal mengaktifkan kembali staff. Silakan coba lagi.",
+  deletion_failed: "Gagal menghapus staff. Silakan coba lagi.",
   unauthenticated: "Sesi Anda berakhir. Silakan masuk kembali.",
-  forbidden: "Hanya Admin yang dapat mengelola staf.",
+  forbidden: "Hanya Admin yang dapat mengelola staff.",
 };
 
 const staffError = (code: unknown, fallback: string) =>
@@ -126,10 +126,10 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
     const config = ACTIONS[action];
     const reason =
       action === "delete"
-        ? "Penghapusan akun staf oleh Admin"
+        ? "Penghapusan akun staff oleh Admin"
         : action === "deactivate"
-        ? "Deaktivasi akun staf oleh Admin"
-        : "Reaktivasi akun staf oleh Admin";
+        ? "Deaktivasi akun staff oleh Admin"
+        : "Reaktivasi akun staff oleh Admin";
     setIsSubmitting(true);
     try {
       const res = await fetch(config.endpoint, {
@@ -166,7 +166,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
       >
         <h2 className="text-sm font-bold text-navy">Undang Editor</h2>
         <p className="mt-1 text-xs leading-5 text-slate-500">
-          Editor dapat mengelola konten dan foto, tetapi tidak dapat mengelola staf atau menghapus permanen.
+          Editor dapat mengelola konten dan foto, tetapi tidak dapat mengelola staff atau menghapus permanen.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <label className="block text-xs font-semibold text-slate-700">

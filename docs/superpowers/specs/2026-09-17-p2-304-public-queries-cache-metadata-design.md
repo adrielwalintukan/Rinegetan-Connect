@@ -8,7 +8,7 @@ Issue **P2-304** melengkapi fase konten publik pada Sprint 3. Sistem menghubungk
 
 1. **Security & Privacy Boundary**: Query publik hanya mengeksekusi dan menerima konten berstatus `published`. Tidak ada data `draft` atau `archived` yang pernah bocor ke publik, didukung ganda oleh query filter `.eq("status", "published")` dan RLS deny-by-default PostgreSQL.
 2. **High Performance & Cache**: Memanfaatkan caching Next.js (`unstable_cache` dan ISR `revalidate: 60`) dengan tag revalidasi (`public-content`, `public-events`, `public-schedules`, `public-departments`, `public-announcements`).
-3. **Instant On-Demand Invalidation**: Ketika staf melakukan mutasi konten (`save`, `status`, `delete`) di CMS, API mutasi server langsung memicu `revalidateTag` dan `revalidatePath` sehingga pengunjung publik melihat data terkini tanpa menunggu TTL habis.
+3. **Instant On-Demand Invalidation**: Ketika staff melakukan mutasi konten (`save`, `status`, `delete`) di CMS, API mutasi server langsung memicu `revalidateTag` dan `revalidatePath` sehingga pengunjung publik melihat data terkini tanpa menunggu TTL habis.
 4. **Resilient Pure Empty States**: Menyediakan komponen modular `frontend/src/components/ui/EmptyState.tsx` yang konsisten dengan Design System gereja (`navy`, `sabbath`, `cream`) ketika data kegiatan, jadwal, atau pengumuman belum tersedia atau kosong pada kategori tertentu.
 5. **Standardized SEO Metadata**: Seluruh 7 rute publik mengekspor metadata terstruktur (Title, Description, OpenGraph `id_ID`, Twitter Cards, canonical URL).
 

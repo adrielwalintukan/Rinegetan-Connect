@@ -12,9 +12,9 @@
 
 | Tabel | Tujuan | Akses publik |
 | --- | --- | --- |
-| profiles | Nama staf minimum dan status aktif, satu banding satu dengan auth.users | Tidak |
+| profiles | Nama staff minimum dan status aktif, satu banding satu dengan auth.users | Tidak |
 | staff_roles | Satu role Admin atau Editor per profil | Tidak |
-| audit_logs | Mutasi staf yang dapat ditelusuri | Tidak |
+| audit_logs | Mutasi staff yang dapat ditelusuri | Tidak |
 | announcements | Pengumuman dengan lifecycle | Hanya Published |
 | events | Kegiatan one-off/rentang waktu/department | Hanya Published |
 | schedules | Aturan jadwal mingguan | Hanya Published aktif |
@@ -42,17 +42,17 @@ Course menyimpan id UUID, title (1–200 karakter, terpangkas), slug (1–220, h
 
 Batas teks menghitung Unicode code point, sama dengan `char_length` PostgreSQL; emoji suplementer dihitung satu karakter. Pemangkasan tepi judul/ringkasan mengikuti ECMAScript `String.trim`: U+0009–000D, U+0020, U+00A0, U+1680, U+2000–200A, U+2028–2029, U+202F, U+205F, U+3000, U+FEFF. Whitespace di tengah teks dipertahankan; U+0085 dan U+200B tidak termasuk himpunan trim. Server menormalkan input form; constraint menolak input Data API yang belum terpangkas atau judul yang hanya whitespace. Migration lanjutan `20261021000000_p3_001_course_whitespace.sql` menambah pemeriksaan eksplisit tanpa mengubah migration 19 Oktober yang telah diterapkan lokal.
 
-Daftar staf membaca seluruh course/lesson melalui halaman maksimum 500 baris per request memakai client sesi/RLS. Course diurutkan menurut created_at menurun lalu id; lesson menurut course_id, position, lalu id. Kegagalan halaman mana pun menggagalkan koleksi dengan pesan aman, sehingga data parsial tidak tampil sebagai daftar lengkap.
+Daftar staff membaca seluruh course/lesson melalui halaman maksimum 500 baris per request memakai client sesi/RLS. Course diurutkan menurut created_at menurun lalu id; lesson menurut course_id, position, lalu id. Kegagalan halaman mana pun menggagalkan koleksi dengan pesan aman, sehingga data parsial tidak tampil sebagai daftar lengkap.
 
 Lesson menambah course_id wajib (`ON DELETE RESTRICT`), body berupa teks berparagraf (maksimal 50.000 karakter, default kosong), dan position integer positif. Slug dan position unik dalam course; nomor urut boleh bercelah. Body Published harus berisi karakter selain whitespace. HTML/Markdown tidak dirender sebagai markup. Constraint unique `(course_id, slug)` dan `(course_id, position)` sekaligus melayani pencarian anak; tidak ada indeks duplikat.
 
 Pemeriksaan body Published memakai himpunan `String.trim` eksplisit yang sama: BOM saja ditolak pada insert/revisi Published; U+0085 dan U+200B tetap teks non-trim seperti pada server. Pemeriksaan ini mengganti kelas whitespace locale pada migration lanjutan 21 Oktober; body tidak dipaksa terpangkas untuk caller Data API selama tetap berisi teks non-trim.
 
-ID tidak dapat diubah dan lesson tidak dapat dipindah ke course lain. Slug boleh disunting sebelum publikasi pertama, lalu terkunci meski kembali Draft/Archived. Trigger `private.prepare_course_content()` mengabaikan metadata kiriman caller: database mengisi actor dari sesi, waktu insert/update, dan published_at pertama; created_at/created_by serta published_at pertama dipertahankan saat update. FK actor memakai `ON DELETE SET NULL`; pembersihan FK hanya dapat mengosongkan referensi lama yang benar-benar sudah tidak ada pada auth.users. Konten dan atribusi actor lain tetap bertahan saat akun staf dihapus.
+ID tidak dapat diubah dan lesson tidak dapat dipindah ke course lain. Slug boleh disunting sebelum publikasi pertama, lalu terkunci meski kembali Draft/Archived. Trigger `private.prepare_course_content()` mengabaikan metadata kiriman caller: database mengisi actor dari sesi, waktu insert/update, dan published_at pertama; created_at/created_by serta published_at pertama dipertahankan saat update. FK actor memakai `ON DELETE SET NULL`; pembersihan FK hanya dapat mengosongkan referensi lama yang benar-benar sudah tidak ada pada auth.users. Konten dan atribusi actor lain tetap bertahan saat akun staff dihapus.
 
 | Persona | Baca course/lesson | Buat/ubah/publish/archive | Hapus permanen |
 | --- | --- | --- | --- |
-| anon, Auth tanpa role, staf nonaktif | Course Published; lesson Published dengan induk Published | Tidak | Tidak |
+| anon, Auth tanpa role, staff nonaktif | Course Published; lesson Published dengan induk Published | Tidak | Tidak |
 | Editor aktif | Semua status | Ya | Tidak |
 | Admin aktif | Semua status | Ya | Ya, course harus tanpa lesson |
 
@@ -147,7 +147,7 @@ Gunakan soft archive untuk konten. Penghapusan permanen melakukan pemeriksaan re
 | Konten publik | SELECT Published saja | CRUD seluruh konten publik | CRUD + permanent delete |
 | Draft/Archived publik | Tidak | SELECT/CRUD | SELECT/CRUD |
 | Album/aset | SELECT jika Published, consent approved, tidak hidden | CRUD termasuk upload | CRUD termasuk hide/purge |
-| profiles/staff_roles | Tidak | Baca profil sendiri minimum | Kelola staf/role |
+| profiles/staff_roles | Tidak | Baca profil sendiri minimum | Kelola staff/role |
 | audit_logs | Tidak | Tidak | SELECT |
 | schedules/settings publik | SELECT filter Published | CRUD relevan | CRUD |
 | course_imports | Tidak | SELECT/INSERT | SELECT/INSERT + tolak; setujui lewat fungsi approve |
@@ -187,9 +187,9 @@ Tambah indeks hanya sesudah melihat pola query dan EXPLAIN ANALYZE pada data rep
 
 Audit mencatat action, actor_id, entity_type, entity_id, occurred_at, request correlation ID, serta delta terredaksi. Jangan catat password, token, payload doa lengkap, nomor telepon lengkap, atau URL bertanda tangan di audit log. Audit pastoral P3-006 (`pastoral.viewed`, `*.purged`) hanya berisi jumlah dan cut-off, tanpa id baris.
 
-## Lifecycle staf P2-203
+## Lifecycle staff P2-203
 
-Mutasi staf tidak dilakukan melalui `insert`, `update`, atau `delete` Data API dari browser. Migration P2-203 menyediakan RPC berikut pada schema `public`:
+Mutasi staff tidak dilakukan melalui `insert`, `update`, atau `delete` Data API dari browser. Migration P2-203 menyediakan RPC berikut pada schema `public`:
 
 | RPC | Caller | Hasil |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ RPC memakai `SECURITY DEFINER`, `SET search_path = ''`, nama schema lengkap, adv
 
 ## Proyeksi reader dan progres lokal P3-002
 
-Reader memakai `PublicCourse`, `PublicLessonSummary` dan `PublicLesson`; proyeksi eksplisit tidak memuat `created_by`/`updated_by`. Daftar lesson tidak membawa body. Query parent Published dan `course_id`/slug membatasi relasi URL; sesi staf tidak diteruskan ke client anonim. Grants/RLS P3-001 tetap berlaku tanpa migration baru.
+Reader memakai `PublicCourse`, `PublicLessonSummary` dan `PublicLesson`; proyeksi eksplisit tidak memuat `created_by`/`updated_by`. Daftar lesson tidak membawa body. Query parent Published dan `course_id`/slug membatasi relasi URL; sesi staff tidak diteruskan ke client anonim. Grants/RLS P3-001 tetap berlaku tanpa migration baru.
 
 Key browser `rinegetan:bible-learning:v1` memuat `{version:1,courses:{[courseId]:{completedLessonIds,bookmarkedLessonIds,lastLessonId}}}`. Semua nilai materi adalah UUID; tidak ada judul, slug, body, profil atau credential. Data dibaca setelah mount, dinormalisasi dengan allowlist, serta tidak dikirim ke database/audit. Buka hanya memperbarui ID terakhir; selesai dan bookmark memerlukan tombol manual. Hitungan dan tautan selalu diiris dengan daftar publik terbaru. ID tersembunyi boleh tetap tersimpan tanpa membocorkan konten atau menambah progres yang terlihat.
 

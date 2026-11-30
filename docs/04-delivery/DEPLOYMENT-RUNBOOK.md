@@ -19,7 +19,7 @@ Men-deploy pilot secara repeatable tanpa membocorkan rahasia, melewati migration
 3. Jalankan backup terenkripsi bila ada migration yang menyentuh struktur atau data.
 4. Terapkan migration dari repository dengan Supabase CLI pada project target. Jangan menempel SQL yang tidak masuk source control ke production.
 5. Jalankan test RLS terhadap environment yang aman dan lakukan smoke test role Admin/Editor.
-6. Buat preview deployment Vercel; cek rute publik, login staf, publish/archival, dan galeri.
+6. Buat preview deployment Vercel; cek rute publik, login staff, publish/archival, dan galeri.
 7. Promote ke production hanya setelah penanggung jawab menyetujui bukti hasil dan perubahan konten.
 8. Catat commit, waktu, actor, migration terakhir, dan hasil smoke test dalam delivery record.
 
@@ -60,8 +60,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Publikasi tag belum terverifikasi di remote.' 
 
 - Beranda dan enam rute Phase 1 merespons serta navigasi mobile berfungsi.
 - Konten Draft/Archived tidak muncul melalui halaman publik.
-- Editor dapat membuat dan menerbitkan konten, tetapi tidak masuk halaman staf Admin dan tidak dapat hard-delete.
-- Admin dapat membaca audit log dan mengelola staf.
+- Editor dapat membuat dan menerbitkan konten, tetapi tidak masuk halaman staff Admin dan tidak dapat hard-delete.
+- Admin dapat membaca audit log dan mengelola staff.
 - Media tanpa consent/yang di-hide tidak muncul, termasuk pada koleksi unduhan baru.
 - Tidak ada error yang menampilkan detail database atau rahasia.
 

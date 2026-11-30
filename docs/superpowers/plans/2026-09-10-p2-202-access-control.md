@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Menyediakan migration Supabase yang dapat diulang untuk profil staf, role Admin/Editor, audit log teredaksi, explicit grants, dan RLS yang dibuktikan melalui pgTAP.
+**Goal:** Menyediakan migration Supabase yang dapat diulang untuk profil staff, role Admin/Editor, audit log teredaksi, explicit grants, dan RLS yang dibuktikan melalui pgTAP.
 
 **Architecture:** Tiga tabel `public` menjadi model data yang tunduk pada RLS, sedangkan helper otorisasi tinggal di schema `private` yang tidak diekspos Data API. Migration dibuat append-only lewat Supabase CLI, diuji pada stack lokal yang bersih, lalu diterapkan sekali ke project remote yang sudah ditautkan setelah verifikasi keamanan lulus.
 
@@ -47,7 +47,7 @@ private.is_admin() returns boolean
 private.is_editor_or_admin() returns boolean
 ```
 
-P2-203 akan memakai tabel tersebut untuk prosedur bootstrap/lifecycle staf. P2-301 dan seterusnya memakai `private.is_editor_or_admin()` pada policy konten. Tidak ada client TypeScript yang boleh membaca atau menulis tabel ini pada P2-202.
+P2-203 akan memakai tabel tersebut untuk prosedur bootstrap/lifecycle staff. P2-301 dan seterusnya memakai `private.is_editor_or_admin()` pada policy konten. Tidak ada client TypeScript yang boleh membaca atau menulis tabel ini pada P2-202.
 
 ### Task 1: Create a red pgTAP schema contract
 

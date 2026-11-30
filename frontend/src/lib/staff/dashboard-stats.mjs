@@ -18,7 +18,7 @@ async function safeRpc(client, name, args) {
 export async function loadDashboardStats(client) {
   const [notifications, pageViews] = await Promise.all([
     safeRpc(client, "notification_category_counts"),
-    safeRpc(client, "page_view_summary", { p_days: 30 }),
+    safeRpc(client, "page_view_summary", { p_days: 90 }),
   ]);
   return {
     notifications: notifications && notifications.map((row) => ({ category: String(row.category), total: Number(row.total) || 0 })),

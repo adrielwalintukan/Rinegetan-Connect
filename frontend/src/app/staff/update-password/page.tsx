@@ -13,7 +13,7 @@ export default function UpdatePasswordPage() {
           Buat password baru
         </h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          Gunakan minimal 8 karakter. Setelah tersimpan, Anda akan diarahkan ke portal staf.
+          Gunakan minimal 8 karakter. Setelah tersimpan, Anda akan diarahkan ke portal staff.
         </p>
         <div className="mt-8">
           <UpdatePasswordForm />

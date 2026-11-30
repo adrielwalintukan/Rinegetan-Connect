@@ -68,6 +68,9 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    // DateTimeInput is a custom picker backed by a hidden input, so the browser does not enforce "required".
+    if (!form.service_date) { setError("Pilih tanggal ibadah."); return; }
+    if (!form.start_time) { setError("Isi jam mulai."); return; }
     try {
       await onSave(normalizeWorshipForm({ ...form, roles: rows.map((row) => ({ ...row, names: row.names.split("\n") })) }), initialData?.id);
       onClose();
@@ -156,7 +159,7 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
 
           <SelectDropdown label="Tampilkan di situs?" name="status" value={form.status} onChange={(value) => set("status", value)}
             options={[
-              { value: "draft", label: "Draft (Hanya Staf)", description: "Belum tampak oleh jemaat" },
+              { value: "draft", label: "Draft (Hanya Staff)", description: "Belum tampak oleh jemaat" },
               { value: "published", label: "Terbit (Publik)", description: "Tampil di halaman Kegiatan" },
               { value: "archived", label: "Arsip", description: "Disembunyikan dari situs" },
             ]} />

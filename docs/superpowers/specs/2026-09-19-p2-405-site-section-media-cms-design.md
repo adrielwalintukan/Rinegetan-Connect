@@ -4,7 +4,7 @@
 
 Pada Phase 1 dan awal Phase 2, gambar-gambar seksi halaman publik (seperti Hero Beranda, Sambutan "Selamat Datang di GMAHK Rinegetan", seksi pelajaran di halaman Sekolah Sabat, dan seksi profil komunitas di halaman Tentang Kami) masih bersifat statis (*hardcoded*) di dalam berkas `frontend/src/data/content.js`.
 
-Dokumen ini mendefinisikan arsitektur dan spesifikasi teknis untuk implementasi milestone **P2-405 — Pengelolaan media dan banner seksi halaman publik (Site Section Media CMS)**. Fitur ini memungkinkan staf dengan peran **Editor** dan **Admin** untuk:
+Dokumen ini mendefinisikan arsitektur dan spesifikasi teknis untuk implementasi milestone **P2-405 — Pengelolaan media dan banner seksi halaman publik (Site Section Media CMS)**. Fitur ini memungkinkan staff dengan peran **Editor** dan **Admin** untuk:
 1. Memilih foto dari galeri media (`public.media_assets`) untuk dijadikan banner seksi halaman publik.
 2. Mengunggah foto baru secara langsung dari kartu seksi yang otomatis diproses melalui pipeline derivatif Sharp (pembersihan EXIF/GPS, kompresi, dan pengecekan kuota 1 GB).
 3. Mereset konfigurasi gambar seksi kembali ke gambar bawaan (*default fallback*).
@@ -15,14 +15,14 @@ Dokumen ini mendefinisikan arsitektur dan spesifikasi teknis untuk implementasi 
 ## 2. Batasan Lingkup (*Scope & Non-Scope*)
 
 ### Dalam Lingkup (In-Scope):
-- **Database:** Tabel `public.site_section_media`, RLS policy untuk publik (read) dan staf (write/mutate), serta audit trigger mutasi.
+- **Database:** Tabel `public.site_section_media`, RLS policy untuk publik (read) dan staff (write/mutate), serta audit trigger mutasi.
 - **Rute API:**
-  - `POST /api/staff/settings/section-media` — endpoint staf untuk mengaitkan aset foto ke seksi halaman atau mereset ke default.
+  - `POST /api/staff/settings/section-media` — endpoint staff untuk mengaitkan aset foto ke seksi halaman atau mereset ke default.
 - **Lapisan Kueri & Revalidasi:**
   - Fungsi kueri publik `getSiteSectionMedia()` di `frontend/src/lib/public/queries.mjs`.
   - Revalidasi tag `site-section-media` dan rute terkait (`/`, `/sekolah-sabat`, `/tentang-kami`).
-- **Antarmuka CMS Staf:**
-  - Sub-panel/tab "Banner Halaman" pada portal staf `/staff`.
+- **Antarmuka CMS Staff:**
+  - Sub-panel/tab "Banner Halaman" pada portal staff `/staff`.
   - 4 kartu konfigurasi seksi: `home_hero`, `home_welcome`, `sekolah_sabat`, `tentang_kami`.
   - Modal pemilih foto dari galeri media dan tombol unggah langsung.
 - **Integrasi Komponen Publik:**
@@ -76,7 +76,7 @@ export interface SectionMediaItem {
 export type SiteSectionMediaMap = Record<string, SectionMediaItem>;
 ```
 
-### 4.2 Endpoint Staf: `POST /api/staff/settings/section-media`
+### 4.2 Endpoint Staff: `POST /api/staff/settings/section-media`
 - **Payload:**
   ```json
   {
@@ -94,7 +94,7 @@ export type SiteSectionMediaMap = Record<string, SectionMediaItem>;
 
 ---
 
-## 5. Antarmuka CMS Staf (`/staff`)
+## 5. Antarmuka CMS Staff (`/staff`)
 
 1. **Panel Banner Halaman:**
    - 4 Kartu Seksi:
@@ -129,13 +129,13 @@ export type SiteSectionMediaMap = Record<string, SectionMediaItem>;
 
 1. **Database & RLS Contract Tests:**
    - Migrasi berhasil diaplikasikan ke Supabase lokal.
-   - Role `anon` hanya bisa membaca (`select`), staf `editor` dan `admin` bisa mengubah (`insert`/`update`/`delete`), non-staf ditolak.
+   - Role `anon` hanya bisa membaca (`select`), staff `editor` dan `admin` bisa mengubah (`insert`/`update`/`delete`), non-staff ditolak.
 2. **API & Route Contract Tests:**
-   - Test endpoint `POST /api/staff/settings/section-media` dengan token staf valid dan tidak valid.
+   - Test endpoint `POST /api/staff/settings/section-media` dengan token staff valid dan tidak valid.
    - Test validasi `section_key` dan `asset_id`.
    - Test revalidasi cache publik.
 3. **Public Component Integration Tests:**
    - Memastikan `Hero`, `WelcomeSection`, `SekolahSabatPage`, dan `TentangKamiPage` merender gambar kustom saat tersedia, dan fallback saat tidak tersedia.
 4. **Visual Browser Verification:**
-   - Membuka portal staf, mengganti gambar Hero Beranda dan Sambutan.
+   - Membuka portal staff, mengganti gambar Hero Beranda dan Sambutan.
    - Membuka halaman beranda publik dan memverifikasi gambar berhasil diperbarui secara visual.

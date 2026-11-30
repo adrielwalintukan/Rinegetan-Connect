@@ -21,7 +21,7 @@
 
 1. Overflow 25px pada Kontak320; validasi elemen penyebab dengan pengukuran nyata sebelum memilih patch.
 2. Kedua form sebelum/sesudah submit, error/long text, widget Turnstile flexible dan native date/number pada lima viewport.
-3. Assertion staff-courses504 masih berada di Kontak sebelum login; jangan mengasumsikan nav staf penyebab. Uji tab pastoral Admin/Editor sesuai scope untuk memastikan.
+3. Assertion staff-courses504 masih berada di Kontak sebelum login; jangan mengasumsikan nav staff penyebab. Uji tab pastoral Admin/Editor sesuai scope untuk memastikan.
 4. Query pastoral Admin berjalan paralel tanpa dijalankan untuk Editor/nonstaf atau mengubah safe errors/hasil.
 5. Production gates, copy draft dan boundary trusted ingress tetap terpisah dari keberhasilan CI.
 

@@ -76,7 +76,7 @@ export async function attachLessonPdf({ session, admin }, { lessonId, path, sour
   } catch (error) {
     await bucket.remove([path]).catch(() => {});
     if (error instanceof CourseMutationError) throw error;
-    throw new CourseMutationError("PDF gagal dipasang. Pastikan Anda masih masuk sebagai staf, lalu coba lagi.", 500);
+    throw new CourseMutationError("PDF gagal dipasang. Pastikan Anda masih masuk sebagai staff, lalu coba lagi.", 500);
   }
 }
 

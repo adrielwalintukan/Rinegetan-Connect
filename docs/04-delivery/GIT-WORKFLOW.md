@@ -43,7 +43,7 @@ Workflow Continuous Integration berjalan pada pull request dan push ke `developm
 
 - **Frontend Quality Gate & Build:** install deterministik, typecheck, lint, production build, dan Node unit/contract/security test.
 - **Database pgTAP & RLS Tests:** Supabase lokal, migration dari database kosong, dan suite pgTAP.
-- **Browser regression (Playwright):** alur publik, aksesibilitas, reader, dan CMS staf di Chromium terhadap build production dengan Supabase lokal dan data sintetis. Rincian di [Strategi Pengujian](../06-quality/TEST-STRATEGY.md#regresi-browser-di-ci).
+- **Browser regression (Playwright):** alur publik, aksesibilitas, reader, dan CMS staff di Chromium terhadap build production dengan Supabase lokal dan data sintetis. Rincian di [Strategi Pengujian](../06-quality/TEST-STRATEGY.md#regresi-browser-di-ci).
 - **Backend syntax:** instalasi dependency dan pemeriksaan sintaks backend.
 - **Release source branch:** pada pull request ke `main`, gagal bila branch asal bukan `development` milik repository ini; pada event lain langkahnya dilewati dan job tetap lulus.
 

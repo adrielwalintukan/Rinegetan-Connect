@@ -5,18 +5,18 @@
 | Kelas | Contoh | Pengendalian |
 | --- | --- | --- |
 | Publik | Pengumuman Published, jadwal, artikel, foto berizin | RLS read-only anon, validasi publish |
-| Internal | Draft, audit ringkas, profil staf | RLS staf; least privilege |
+| Internal | Draft, audit ringkas, profil staff | RLS staff; least privilege |
 | Privat pastoral | Permohonan doa, respons pastoral, data kunjungan | Admin saja; tidak dicari/diekspor Editor |
 | Sensitif operasional | Password, access token, service-role key, SMTP key | Hanya secret manager/server; tidak pernah client/log |
 
-## Auth dan staf
+## Auth dan staff
 
 - Tidak ada pendaftaran publik maupun OAuth pada Phase 2.
 - Admin pertama dibuat melalui dashboard Supabase oleh pemilik project dan dipetakan ke role Admin melalui migration/prosedur bootstrap yang terdokumentasi.
 - Admin mengundang Editor; undangan mengarah ke set-password melalui alur Auth resmi.
-- Reset password memakai email; tidak ada staf yang melihat atau menyalin password orang lain.
-- Session dipastikan server-side untuk halaman staf; setiap operasi mutasi memverifikasi user, role, dan status aktif.
-- Nonaktifkan staf dengan pencabutan role/status; jangan menghapus audit history.
+- Reset password memakai email; tidak ada staff yang melihat atau menyalin password orang lain.
+- Session dipastikan server-side untuk halaman staff; setiap operasi mutasi memverifikasi user, role, dan status aktif.
+- Nonaktifkan staff dengan pencabutan role/status; jangan menghapus audit history.
 
 ## Proteksi form Phase 3
 
@@ -54,7 +54,7 @@ Form doa dan kunjungan (P3-005) memakai alur yang sama lewat helper bersama `lib
 
 ## Cache perangkat dan service worker (P5-001)
 
-- Service worker hanya didaftarkan dari layout publik. Area staf tidak pernah memiliki service worker, sehingga halaman terautentikasi tidak dapat tersimpan di perangkat dan diputar ulang ke pengguna lain.
+- Service worker hanya didaftarkan dari layout publik. Area staff tidak pernah memiliki service worker, sehingga halaman terautentikasi tidak dapat tersimpan di perangkat dan diputar ulang ke pengguna lain.
 - `/staff`, `/api`, `/auth`, `/sekolah-sabat`, dan `/pelajari-alkitab` ada di daftar tolak di dalam worker: tidak pernah ditulis ke cache dan tidak pernah dilayani dari cache. Daftar ini ditegakkan di dalam worker, bukan disimpulkan dari rute yang kebetulan tidak di-precache.
 - Hanya navigasi halaman ke rute shell publik yang di-cache. `fetch()` ke URL yang sama tidak disimpan, sehingga respons API tidak ikut terseret.
 - Cache perangkat tidak memuat PII, data pastoral, atau materi Sekolah Sabat. Offline materi tetap tertutup oleh gate P4-005.

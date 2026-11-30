@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
@@ -33,10 +33,12 @@ import { StudyInterestManager } from "./StudyInterestManager";
 import { PastoralRetentionPanel, PrayerRequestManager, VisitManager } from "./PastoralManagers";
 import type { PastoralCounts, PrayerRequest, StudyInterestLead, VisitSubmission } from "@/types/forms";
 import { StaffSidebar } from "./StaffSidebar";
+import { StaffTopbar } from "./StaffTopbar";
+import { buildSearchIndex, buildStaffNotifications } from "@/lib/staff/portal-header";
 import { DashboardOverview } from "./DashboardOverview";
 import { WorshipServiceManager } from "./WorshipServiceManager";
 import type { WorshipService } from "@/lib/worship/services";
-import type { DashboardStats } from "@/lib/staff/dashboard-stats";
+import { witaToday, type DashboardStats } from "@/lib/staff/dashboard-stats";
 import { STAFF_DEVICE_KEY } from "@/lib/analytics/page-view";
 import type { ContentStatus } from "@/types/content";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
@@ -403,16 +405,40 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       { id: "prayer" as TabType, label: "Doa", icon: HandHeart },
       { id: "visit" as TabType, label: "Kunjungan", icon: DoorOpen },
       { id: "audit" as TabType, label: "Log Audit", icon: History },
-      { id: "staff" as TabType, label: "Kelola Staf", icon: Users },
+      { id: "staff" as TabType, label: "Kelola Staff", icon: Users },
     ] : []),
   ];
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setMenuOpen(false), [setMenuOpen]);
+  // Both are cheap (a few hundred rows at most), so they are rebuilt on render.
+  const searchEntries = buildSearchIndex({
+    tabs: tabs.map(({ id, label }) => ({ id, label })),
+    sources: { announcements, events, schedules, departments, courses: initialCourses, lessons: initialCourseLessons, worship: initialWorshipServices },
+  });
+  const notifications = buildStaffNotifications({
+    role, prayer: initialPrayerRequests, visits: initialVisits, interest: initialStudyInterest, imports: initialCourseImports, worship: initialWorshipServices, today: witaToday(),
+  });
+  const activeLabel = tabs.find((t) => t.id === activeTab)?.label ?? "Portal Staff";
+
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-20 lg:pl-64">
-      <StaffSidebar tabs={tabs} activeTab={activeTab} onSelect={handleTabChange} role={role} userEmail={userEmail} badges={badges} />
+    <div className="min-h-screen bg-slate-50 pb-20 lg:pl-64">
+      <StaffSidebar tabs={tabs} activeTab={activeTab} onSelect={handleTabChange} badges={badges} open={menuOpen} onClose={closeMenu} menuButton={menuButton} />
+      <StaffTopbar
+        title={activeLabel}
+        role={role}
+        userEmail={userEmail}
+        index={searchEntries}
+        notifications={notifications}
+        onSelectTab={handleTabChange}
+        onOpenMenu={() => setMenuOpen(true)}
+        menuOpen={menuOpen}
+        menuButtonRef={menuButton}
+      />
 
       {/* Main Workspace */}
-      <main className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10">
+      <main className="mx-auto w-full max-w-7xl px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8">
         {/* Toast notification banner */}
         {notification && (
           <div
@@ -434,7 +460,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-bold text-navy sm:text-2xl">{tabs.find((t) => t.id === activeTab)?.label}</h1>
+          <h1 className="text-xl font-bold text-navy sm:text-2xl">{activeLabel}</h1>
 
           {/* Create Button (only for content tabs) */}
           {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (

@@ -18,7 +18,7 @@ Platform dapat dibangun dan diuji sebagai pilot tanpa biaya, tetapi tidak boleh 
 
 ## Lingkungan
 
-- Development: data sintetis, akun staf pengujian, bucket nonpublik, dan migration lokal/preview.
+- Development: data sintetis, akun staff pengujian, bucket nonpublik, dan migration lokal/preview.
 - Production: project Supabase Singapore, Vercel project produksi, secret terpisah, data gereja nyata.
 - Jangan mencampur data pastoral produksi ke development atau preview deployment.
 - Rekam project reference di vault operasional setelah proyek dibuat, bukan di repository.

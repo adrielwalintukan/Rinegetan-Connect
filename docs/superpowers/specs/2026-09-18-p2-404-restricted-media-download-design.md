@@ -32,7 +32,7 @@ Fitur ini mencakup:
 - Pengujian otomatis (unit & route test) untuk memastikan seluruh kriteria kelayakan dan batas rate limit terverifikasi.
 
 ### Di Luar Lingkup (Non-Scope):
-- Pengunduhan file master asli resolusi penuh (resolusi master hanya untuk arsip internal staf gereja).
+- Pengunduhan file master asli resolusi penuh (resolusi master hanya untuk arsip internal staff gereja).
 - Pembuatan antrean job background asynchronous (telah disepakati menggunakan *streaming on-the-fly* yang lebih ringan dan efisien untuk kapasitas pilot gereja).
 
 ---

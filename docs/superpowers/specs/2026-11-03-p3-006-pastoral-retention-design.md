@@ -40,9 +40,9 @@ Satu migration aditif `20261103010000_p3_006_pastoral_retention.sql`. Tidak ada 
 - `lib/forms/pastoral-admin.mjs`: `recordPastoralAccess(client, counts)`, `loadExpiredPastoralCounts(client)`, `purgeExpiredPastoralData(client, role)` (403 untuk non-Admin, error database lewat `publicErrorMessage`).
 - `page.tsx`: setelah `Promise.all`, Admin memanggil `recordPastoralAccess` dengan jumlah baris yang berhasil dimuat. **Fail-closed:** bila audit gagal, ketiga daftar pastoral tidak dikirim ke klien dan ditampilkan pesan gagal muat. Jumlah kedaluwarsa dimuat bersamaan.
 - `lib/staff/audit.mjs`: `loadAuditLogs` mengecualikan `pastoral.viewed` dari 50 entri utama dan memuat 20 entri `pastoral.viewed` terbaru secara terpisah.
-- `POST /api/staff/pastoral-retention`: autentikasi staf aktif, Admin saja, tanpa body, lalu memanggil RPC purge dan mengembalikan jumlah terhapus. Pola error sama dengan route PATCH pastoral.
+- `POST /api/staff/pastoral-retention`: autentikasi staff aktif, Admin saja, tanpa body, lalu memanggil RPC purge dan mengembalikan jumlah terhapus. Pola error sama dengan route PATCH pastoral.
 
-## UI staf (tab Log Audit, Admin saja)
+## UI staff (tab Log Audit, Admin saja)
 
 - Panel **Retensi data pastoral** di atas linimasa. Panel menampilkan jumlah data yang melewati cut-off per jenis (Minat belajar, Doa, Kunjungan) dan teks kebijakan "Data dihapus sebelum genap 24 bulan; tidak dapat diperpanjang." Tombol **Hapus data kedaluwarsa** nonaktif bila jumlahnya 0 dan membuka `DeleteConfirmationDialog` yang sudah ada. Setelah sukses, portal memanggil `router.refresh()`.
 - Daftar **Akses data pastoral** menampilkan waktu, aktor, dan jumlah per tabel dengan pola tampilan `AuditLogViewer`.

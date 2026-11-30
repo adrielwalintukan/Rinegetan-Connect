@@ -40,6 +40,21 @@
   .img-frame { @apply overflow-hidden rounded-xl border border-navy/[0.08] bg-navy-100; }
 }
 
+/* Staff portal scrollbars: thin and calm on the navy sidebar (pattern from SAKIP), neutral in light popovers. */
+@layer components {
+  .staff-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.18) transparent; overscroll-behavior: contain; }
+  .staff-scroll:hover, .staff-scroll:focus-within { scrollbar-color: rgb(255 255 255 / 0.35) transparent; }
+  .staff-scroll::-webkit-scrollbar { width: 6px; }
+  .staff-scroll::-webkit-scrollbar-track { background: transparent; }
+  .staff-scroll::-webkit-scrollbar-button { display: none; height: 0; }
+  .staff-scroll::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / 0.18); border-radius: 9999px; }
+  .staff-scroll:hover::-webkit-scrollbar-thumb, .staff-scroll:focus-within::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / 0.35); }
+  .staff-scroll-light { scrollbar-width: thin; scrollbar-color: rgb(10 37 64 / 0.2) transparent; overscroll-behavior: contain; }
+  .staff-scroll-light::-webkit-scrollbar { width: 6px; }
+  .staff-scroll-light::-webkit-scrollbar-button { display: none; height: 0; }
+  .staff-scroll-light::-webkit-scrollbar-thumb { background-color: rgb(10 37 64 / 0.2); border-radius: 9999px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

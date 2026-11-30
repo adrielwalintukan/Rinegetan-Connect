@@ -127,14 +127,14 @@ Expected: FAIL karena route handler belum dibuat.
 - [x] **Step 3: Implement upload route handler**
 
 Buat `frontend/src/app/api/staff/media/upload/route.ts`:
-1. Memverifikasi sesi staf (`editor` atau `admin`).
+1. Memverifikasi sesi staff (`editor` atau `admin`).
 2. Menghitung penggunaan kuota terkini dari `media_assets` (jika kuota >= 85%, tolak dengan `storage_quota_frozen`).
 3. Menerima multipart data (`file`, `alt_text`, `caption`, `subject_age_group`, `album_id`).
 4. Memvalidasi guardrails dan menghasilkan derivatif JPEG bersih.
 5. Memastikan penambahan ukuran file tidak melampaui hard cap 1 GB.
 6. Mengunggah derivatif ke bucket `'media'`.
 7. Mencatat record ke `public.media_assets` dan `public.album_assets` (jika `album_id` ada).
-8. Mencatat audit log mutasi staf.
+8. Mencatat audit log mutasi staff.
 
 - [x] **Step 4: Run test suite to verify passes**
 

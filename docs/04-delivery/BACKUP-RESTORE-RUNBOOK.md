@@ -77,7 +77,7 @@ Jika tujuan memakai sinkronisasi cloud, tunggu sinkronisasi selesai lalu verifik
 2. Validasi checksum dan decrypt di lingkungan tepercaya.
 3. Restore database lalu migrasikan hanya jika runbook skenario mengharuskannya.
 4. Cocokkan row count kategori non-sensitif, migration version, kebijakan RLS, serta sampling media manifest.
-5. Uji sign-in staf dummy, konten Published, dan penolakan akses privat untuk non-Admin.
+5. Uji sign-in staff dummy, konten Published, dan penolakan akses privat untuk non-Admin.
 6. Hapus lingkungan restore mengikuti kebijakan setelah verifikasi dan catat durasi, masalah, serta tindakan.
 
 ## Catatan teknis restore (dari drill P2-502, 15 Okt 2026)

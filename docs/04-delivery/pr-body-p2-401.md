@@ -46,7 +46,7 @@ Modul ini meletakkan fondasi arsitektur basis data relasional di Supabase untuk 
 3. **Supabase Storage Bucket & Object RLS:**
    - Bucket `media` didaftarkan berstatus privat (`public = false`, limit 15MB, restricted mime types).
    - Policy `media_storage_public_read`: Pengunjung publik hanya dapat mengunduh/melihat object yang terdaftar pada `public.media_assets` dengan status `published`, `consent_status = 'approved'`, dan `hidden_at IS NULL`.
-   - Staf Editor/Admin memiliki hak upload dan pembaruan terproteksi peran.
+   - Staff Editor/Admin memiliki hak upload dan pembaruan terproteksi peran.
    - Admin memiliki hak eksklusif penghapusan permanen.
 
 ---

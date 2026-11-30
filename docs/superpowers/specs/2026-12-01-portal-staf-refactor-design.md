@@ -1,14 +1,14 @@
-# Rancangan: Refactor Portal Staf (`/staff`)
+# Rancangan: Refactor Portal Staff (`/staff`)
 
 Tanggal: 2026-12-01. Status: draf, menunggu persetujuan pemilik.
 
 ## 1. Maksud dan alasan
 
-Pemilik dan staf jemaat mengelola situs lewat Portal Staf. Saat ini navigasinya berupa 12 tab horizontal yang terpotong di kanan. Beberapa form juga meminta isian teknis ("slug") yang tidak dipahami pemilik. Selain itu, jadwal petugas ibadah masih disebar manual lewat WhatsApp dan belum bisa dilihat jemaat di situs, padahal salah satu tujuan situs adalah membantu anggota jemaat melihat jadwal.
+Pemilik dan staff jemaat mengelola situs lewat Portal Staff. Saat ini navigasinya berupa 12 tab horizontal yang terpotong di kanan. Beberapa form juga meminta isian teknis ("slug") yang tidak dipahami pemilik. Selain itu, jadwal petugas ibadah masih disebar manual lewat WhatsApp dan belum bisa dilihat jemaat di situs, padahal salah satu tujuan situs adalah membantu anggota jemaat melihat jadwal.
 
 Hasil yang diinginkan:
 - Portal terasa seperti dashboard biasa: sidebar kiri, halaman awal berisi ringkasan, nyaman di HP.
-- Staf bisa mengisi susunan petugas per ibadah dengan form yang sesuai jenisnya. Jemaat bisa melihatnya di situs, dan staf bisa menyalinnya sebagai teks WhatsApp.
+- Staff bisa mengisi susunan petugas per ibadah dengan form yang sesuai jenisnya. Jemaat bisa melihatnya di situs, dan staff bisa menyalinnya sebagai teks WhatsApp.
 - Form tidak lagi meminta slug.
 - Materi Pelajari Alkitab bisa berupa PDF.
 
@@ -67,8 +67,8 @@ Keputusan pemilik (2026-12-01): pendekatan di atas disetujui; jenis ibadah seper
   - **Konten**: Pengumuman, Kegiatan, Jadwal Rutin, Jadwal Pelayanan (mulai PR 3), Departemen, Pelajari Alkitab
   - **Media**: Media & Galeri, Banner Halaman
   - **Jemaat** (admin): Minat belajar, Doa, Kunjungan. Ada badge jumlah status `new`.
-  - **Pengaturan** (admin): Log Audit, Kelola Staf
-- Desktop (`lg` ke atas): sidebar tetap di kiri, lebar sekitar 256 px, latar navy dengan item aktif amber. Logo dan "Portal Staf" ada di atas; email, peran, dan Keluar ada di bawah.
+  - **Pengaturan** (admin): Log Audit, Kelola Staff
+- Desktop (`lg` ke atas): sidebar tetap di kiri, lebar sekitar 256 px, latar navy dengan item aktif amber. Logo dan "Portal Staff" ada di atas; email, peran, dan Keluar ada di bawah.
 - Mobile dan tablet: top bar berisi logo, judul menu aktif, dan tombol menu. Tombol membuka drawer dari kiri dengan latar gelap. Fokus terkunci di dalam drawer dan Esc atau ketuk latar menutupnya. Drawer tertutup otomatis setelah menu dipilih. Pola drawer meniru `GlobalNav.jsx` dan `Modal` yang sudah ada.
 - Tab baru `dashboard` menjadi bawaan **hanya bila** tidak ada `?tab=` dan tidak ada tab tersimpan di `localStorage`. Nilai `?tab=` lama tetap valid. Cek `role !== "admin"` di `page.tsx` dan `handleTabChange` tetap.
 - Tombol "Tambah ..." pindah ke header konten menu aktif. Perilakunya sama.
@@ -79,10 +79,10 @@ Semuanya dari data yang sudah dimuat `page.tsx`, kecuali dua RPC baru.
 | Kartu/diagram | Sumber | Siapa |
 | --- | --- | --- |
 | Permohonan doa, kunjungan, dan minat belajar **baru** (status `new`) beserta tautan ke menunya | `initialPrayerRequests`, `initialVisits`, `initialStudyInterest` | Admin |
-| Konten Draft/Terbit/Arsip per jenis (Pengumuman, Kegiatan, Jadwal Rutin, Departemen, Course), batang bertumpuk | data konten yang sudah dimuat | Semua staf |
-| Agenda 7 hari ke depan: Kegiatan Terbit (`starts_at`) dan, sejak PR 3, Jadwal Pelayanan | data yang sudah dimuat | Semua staf |
-| Langganan notifikasi per kategori | RPC `notification_category_counts()` | Semua staf |
-| Kunjungan halaman 30 hari (batang harian) dan 10 halaman teratas | RPC `page_view_summary(30)` | Semua staf |
+| Konten Draft/Terbit/Arsip per jenis (Pengumuman, Kegiatan, Jadwal Rutin, Departemen, Course), batang bertumpuk | data konten yang sudah dimuat | Semua staff |
+| Agenda 7 hari ke depan: Kegiatan Terbit (`starts_at`) dan, sejak PR 3, Jadwal Pelayanan | data yang sudah dimuat | Semua staff |
+| Langganan notifikasi per kategori | RPC `notification_category_counts()` | Semua staff |
+| Kunjungan halaman 30 hari (batang harian) dan 10 halaman teratas | RPC `page_view_summary(30)` | Semua staff |
 
 Bila RPC gagal, kartunya menampilkan "Data belum tersedia" tanpa pesan error mentah, dan kartu lain tetap tampil. Saat datanya nol, kartu menampilkan keadaan kosong yang jelas, bukan diagram kosong.
 
@@ -90,11 +90,11 @@ Bila RPC gagal, kartunya menampilkan "Data belum tersedia" tanpa pesan error men
 - `public.notification_category_counts()` mengembalikan `(category text, total bigint)`. `security definer`, `search_path = ''`. Isinya: bila `not private.is_editor_or_admin()` maka raise; selain itu `select unnest(categories), count(*) ... group by 1`. Hasilnya tidak memuat endpoint maupun kunci. `execute` hanya untuk `authenticated`.
 - Tabel `public.page_view_daily (day date, path text, views bigint not null default 0, primary key (day, path))`. Ada check panjang `path` 1 sampai 200, harus diawali `/`, dan tanpa `?` atau `#`. RLS aktif, semua hak dicabut dari `anon` dan `authenticated`.
 - `public.record_page_view(p_path text)`: `security definer`, upsert `views = views + 1` untuk `current_date` zona `Asia/Makassar`. `execute` hanya untuk `service_role`.
-- `public.page_view_summary(p_days int)`: staf saja (dicek seperti di atas). Mengembalikan total harian dan 10 path teratas untuk `p_days` hari terakhir, dengan `p_days` dibatasi 1 sampai 90.
+- `public.page_view_summary(p_days int)`: staff saja (dicek seperti di atas). Mengembalikan total harian dan 10 path teratas untuk `p_days` hari terakhir, dengan `p_days` dibatasi 1 sampai 90.
 - Penghitung bukan konten editorial, jadi tidak perlu trigger audit. Ini keputusan builder dan perlu dicatat di PR.
 - pgTAP `p6_001_staff_dashboard.test.sql` menguji:
-  - `anon` dan `authenticated` non-staf ditolak untuk kedua RPC ringkasan.
-  - Staf menerima jumlah yang benar.
+  - `anon` dan `authenticated` non-staff ditolak untuk kedua RPC ringkasan.
+  - Staff menerima jumlah yang benar.
   - `record_page_view` menolak `authenticated`, sedangkan `service_role` bisa menaikkan angka.
   - Check `path` menolak `?`.
 
@@ -105,7 +105,7 @@ Bila RPC gagal, kartunya menampilkan "Data belum tersedia" tanpa pesan error men
   - Permintaan dilewati (204) bila User-Agent cocok dengan pola bot umum atau header `Sec-Purpose`/`Purpose` berisi `prefetch`.
   - Pemanggilan memakai klien `service_role` yang sudah ada di server. Bila RPC gagal, route tetap membalas 204 dan error dicatat di server, karena hitungan tidak boleh mengganggu pengunjung.
 - Klien: komponen kecil di `app/(public)/layout.tsx` yang memanggil `navigator.sendBeacon` setiap `usePathname` berubah.
-- Kunjungan staf tidak dihitung. Saat Portal Staf dibuka, `localStorage` diberi penanda `rc_staff_device=1`, dan komponen pencatat tidak mengirim apa pun bila penanda itu ada. Penandanya hanya per perangkat, tanpa data pribadi, dan tidak perlu cek sesi di server.
+- Kunjungan staff tidak dihitung. Saat Portal Staff dibuka, `localStorage` diberi penanda `rc_staff_device=1`, dan komponen pencatat tidak mengirim apa pun bila penanda itu ada. Penandanya hanya per perangkat, tanpa data pribadi, dan tidak perlu cek sesi di server.
 - Tidak ada cookie, IP, atau User-Agent yang disimpan, jadi tidak ada data pribadi.
 - `shortcut: siapa pun bisa menaikkan angka dengan memanggil route berulang; data tidak bocor tetapi angka bisa tidak akurat. Tambah rate limit (pola form_rate_events) bila angka terlihat dipalsukan.`
 - Test Node mencakup normalisasi path, penolakan prefix, dan deteksi bot.
@@ -186,7 +186,7 @@ public.worship_services
   - hapus permanen hanya admin, lewat `delete_content_with_reason` yang sudah ada (tabel ini ditambahkan ke daftar yang diizinkan).
 - Trigger audit memakai pola `record_content_mutation_audit` yang sudah ada.
 - Hari tidak disimpan; nama hari dihitung dari `service_date`.
-- Tidak ada unique constraint, karena dua Kelompok Kecil bisa berlangsung di hari yang sama. Daftar staf menandai entri dengan jenis, tanggal, dan jam yang sama sebagai "Kemungkinan ganda".
+- Tidak ada unique constraint, karena dua Kelompok Kecil bisa berlangsung di hari yang sama. Daftar staff menandai entri dengan jenis, tanggal, dan jam yang sama sebagai "Kemungkinan ganda".
 - pgTAP `p6_003_worship_services.test.sql` menguji:
   - RLS `anon`: draft tidak terlihat;
   - Editor boleh insert;
@@ -194,7 +194,7 @@ public.worship_services
   - audit tercatat;
   - hapus dengan alasan.
 
-### 7.4 Portal staf
+### 7.4 Portal staff
 - Menu "Jadwal Pelayanan" di kelompok Konten.
 - Daftar dikelompokkan per tanggal, dengan filter jenis dan filter "Akan datang/Lewat".
 - Tombol aksi per baris:
@@ -240,7 +240,7 @@ public.worship_services
   - `attachment_source text null`, yaitu sumber/izin materi, wajib diisi bila `attachment_path` ada (check);
   - `attachment_size bigint null`.
 - Check `course_lessons_published_body_check` dilonggarkan: Terbit boleh bila `body` berisi teks **atau** `attachment_path` tidak null.
-- Unggah lewat route staf baru dengan klien sesi:
+- Unggah lewat route staff baru dengan klien sesi:
   - validasi tipe dan ukuran di server, termasuk byte awal `%PDF-`;
   - nama objek `lessons/<lesson_id>/<uuid>.pdf`;
   - policy `storage.objects` hanya mengizinkan `insert` dan `delete` untuk `is_editor_or_admin`.
@@ -248,7 +248,7 @@ public.worship_services
   - diizinkan hanya bila lesson dan course-nya Terbit;
   - membaca dengan service role setelah status dicek;
   - header `Content-Type: application/pdf` dan `Content-Disposition: inline`;
-  - Staf boleh melihat draft: route mengecek `private.is_editor_or_admin()` lewat klien sesi, lalu membaca objek dengan service role. Tidak ada policy `select` di `storage.objects` untuk bucket ini.
+  - Staff boleh melihat draft: route mengecek `private.is_editor_or_admin()` lewat klien sesi, lalu membaca objek dengan service role. Tidak ada policy `select` di `storage.objects` untuk bucket ini.
 - Halaman lesson publik menampilkan tombol "Buka PDF (x MB)" di atas teks. Bila hanya ada PDF, tampil pesan pendek beserta tombolnya.
 - Mengganti atau menghapus PDF juga menghapus objek lama.
 - Audit `course_lessons` yang sudah ada otomatis mencatat perubahan kolom.

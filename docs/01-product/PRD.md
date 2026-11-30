@@ -23,7 +23,7 @@ Produk menggunakan bahasa Indonesia, zona waktu Asia/Makassar, dan desain mobile
 | --- | --- | --- |
 | Pengunjung publik | Jadwal, kegiatan, media, pelayanan, Pelajari Alkitab, Sekolah Sabat | Baca konten Published; kirim form yang diizinkan |
 | Editor | Mengelola komunikasi publik | Membuat, mengubah, menerbitkan, mengarsipkan seluruh konten publik |
-| Admin | Tata kelola dan perlindungan data | Semua hak Editor; kelola staf, pengaturan, penghapusan permanen, audit, data doa dan pengunjung |
+| Admin | Tata kelola dan perlindungan data | Semua hak Editor; kelola staff, pengaturan, penghapusan permanen, audit, data doa dan pengunjung |
 
 Editor dapat langsung menerbitkan konten karena gereja memilih alur ringan. Penghapusan permanen hanya oleh Admin dan harus tercatat. Peran disimpan di tabel database yang terlindungi, bukan di metadata pengguna yang dapat dimanipulasi dari klien.
 
@@ -33,7 +33,7 @@ Semua konten publik menggunakan status:
 
 Draft → Published → Archived
 
-Draft hanya terlihat staf yang berwenang. Published dapat dibaca publik sesuai tanggal publikasi dan aturan visibilitas. Archived tidak ditampilkan ke publik, tetap dapat dipulihkan oleh staf, dan tidak sama dengan penghapusan permanen.
+Draft hanya terlihat staff yang berwenang. Published dapat dibaca publik sesuai tanggal publikasi dan aturan visibilitas. Archived tidak ditampilkan ke publik, tetap dapat dipulihkan oleh staff, dan tidak sama dengan penghapusan permanen.
 
 ## 5. Ruang lingkup roadmap
 
@@ -49,10 +49,10 @@ Tujuan: memindahkan aplikasi React/CRACO ke Next.js App Router + TypeScript dan 
 
 Fitur:
 
-- Login staf berbasis undangan email dan reset password; tanpa daftar publik maupun OAuth.
+- Login staff berbasis undangan email dan reset password; tanpa daftar publik maupun OAuth.
 - Admin dan Editor beserta audit aktivitas.
 - CMS untuk pengumuman, kegiatan, jadwal, departemen, media, album, dan aset.
-- Pengelolaan foto/banner seksi halaman publik (Hero beranda, Sambutan/Tentang jemaat, Sekolah Sabat, Tentang Kami) oleh Admin dan Editor melalui portal staf tanpa deploy/edit source code.
+- Pengelolaan foto/banner seksi halaman publik (Hero beranda, Sambutan/Tentang jemaat, Sekolah Sabat, Tentang Kami) oleh Admin dan Editor melalui portal staff tanpa deploy/edit source code.
 - Jadwal mingguan berulang serta pengecualian untuk tanggal tertentu.
 - Galeri foto publik dengan album dan kategori: Ibadah, Pemuda, Sekolah Sabat, Pelayanan, Penginjilan, Sosial, dan Departemen bila relevan.
 - Persetujuan foto, status dapat diunduh, turunan JPEG yang telah dibersihkan dari EXIF/geolocation, serta unduhan satu foto, album, atau kategori.
@@ -104,7 +104,7 @@ Fitur:
 | --- | --- |
 | Aksesibilitas | Target WCAG 2.2 AA, keyboard lengkap, fokus terlihat, teks alternatif bermakna |
 | Performa | Gambar responsif/teroptimasi; konten publik di-cache; JavaScript klien minimum |
-| Keamanan | RLS per tabel, grants least privilege, rahasia hanya server, audit mutasi staf |
+| Keamanan | RLS per tabel, grants least privilege, rahasia hanya server, audit mutasi staff |
 | Privasi | Persetujuan jelas, minimisasi data, penghapusan/review terjadwal, hak akses berbasis peran |
 | SEO | Metadata per halaman, canonical setelah domain tersedia, sitemap, robots, Open Graph |
 | Operasi | Migrasi reproducible, backup manual terenkripsi bulanan dan sebelum migrasi, uji pemulihan |
