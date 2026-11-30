@@ -23,11 +23,12 @@ test("public site carries no invented local facts or internal project jargon", (
   assert.doesNotMatch(content, /812-3456-7890|halo@gmahkrinegetan\.org/);
 });
 
-test("staff portal uses the official symbol and a single-row tab bar", () => {
+test("staff portal uses the official symbol and a sidebar navigation", () => {
   const dashboard = read("src/components/staff/StaffDashboard.tsx");
-  assert.match(dashboard, /<AdventistSymbol/);
-  assert.doesNotMatch(dashboard, /<Shield /);
-  assert.match(dashboard, /flex-nowrap[^"]*overflow-x-auto/);
+  const sidebar = read("src/components/staff/StaffSidebar.tsx");
+  assert.match(dashboard, /<StaffSidebar/);
+  assert.match(sidebar, /<AdventistSymbol/);
+  assert.doesNotMatch(dashboard + sidebar, /<Shield /);
   for (const page of ["login", "forgot-password", "update-password"]) {
     assert.match(read(`src/app/staff/${page}/page.tsx`), /<AdventistSymbol/, page);
   }

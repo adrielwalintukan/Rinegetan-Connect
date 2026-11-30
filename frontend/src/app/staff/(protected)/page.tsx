@@ -10,6 +10,7 @@ import type { Course, CourseImport, CourseLesson } from "@/types/courses";
 import type { ContentItem } from "@/components/staff/ContentTable";
 import { loadAuditLogs, loadPastoralAccessLogs } from "@/lib/staff/audit";
 import { loadCourseCollection } from "@/lib/courses/queries";
+import { loadDashboardStats } from "@/lib/staff/dashboard-stats";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
 import type { StaffMember } from "@/components/staff/StaffManager";
 
@@ -44,6 +45,7 @@ export default async function StaffHomePage({
     visitRes,
     accessLogsRes,
     expiredRes,
+    dashboardStats,
   ] = await Promise.all([
     client
       .from("announcements")
@@ -80,6 +82,7 @@ export default async function StaffHomePage({
     (async () => staff.role === "admin" ? await loadPastoralRows(client, "visitor_submissions") : { data: [], error: false })(),
     loadPastoralAccessLogs(client, staff.role),
     (async () => staff.role === "admin" ? await loadExpiredPastoralCounts(client) : { data: null, error: false })(),
+    loadDashboardStats(client),
   ]);
 
   // Fail closed: pastoral rows reach the browser only after their access audit is written.
@@ -140,6 +143,7 @@ export default async function StaffHomePage({
       initialPastoralAccessLogs={accessLogsRes.data}
       expiredPastoralCounts={expiredRes.data as PastoralCounts | null}
       expiredPastoralError={expiredRes.error ? "Jumlah data kedaluwarsa gagal dimuat. Silakan coba muat ulang." : null}
+      dashboardStats={dashboardStats}
       coursesError={coursesRes.error || lessonsRes.error ? "Materi gagal dimuat. Silakan coba muat ulang." : null}
     />
   );
