@@ -118,7 +118,7 @@ export function StaffSidebar(props: StaffSidebarProps) {
   useEffect(() => {
     if (!open) return;
     document.body.style.overflow = "hidden";
-    panel.current?.querySelector<HTMLElement>('[aria-current="page"], button')?.focus();
+    (panel.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? panel.current?.querySelector<HTMLElement>("button"))?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);

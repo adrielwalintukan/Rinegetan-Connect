@@ -61,7 +61,7 @@ export function DashboardOverview({ role, announcements, events, schedules, depa
   return (
     <div className="space-y-4 sm:space-y-6">
       {role === "admin" && (
-        <section aria-label="Permohonan jemaat" className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <section aria-label="Permohonan jemaat" className="grid grid-cols-3 gap-2 sm:gap-4">
           {pastoral.map((item) => {
             const Icon = item.icon;
             return (
@@ -69,16 +69,16 @@ export function DashboardOverview({ role, announcements, events, schedules, depa
                 key={item.id}
                 type="button"
                 onClick={() => onOpenTab(item.id)}
-                className={`${card} group flex min-h-11 items-center gap-4 text-left transition hover:border-navy-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy`}
+                className={`${card} group flex min-h-11 flex-col items-start gap-1 !p-3 text-left sm:flex-row sm:items-center sm:gap-4 sm:!p-5 transition hover:border-navy-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy`}
               >
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.value > 0 ? "bg-sabbath-100 text-sabbath-700" : "bg-slate-100 text-slate-500"}`}>
+                <span className={`hidden h-11 w-11 shrink-0 items-center sm:flex justify-center rounded-xl ${item.value > 0 ? "bg-sabbath-100 text-sabbath-700" : "bg-slate-100 text-slate-500"}`}>
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-3xl font-bold leading-none text-navy">{item.value}</span>
-                  <span className="mt-1 block text-sm text-slate-600">{item.label}</span>
+                  <span className="block text-2xl font-bold leading-none text-navy sm:text-3xl">{item.value}</span>
+                  <span className="mt-1 block text-xs leading-snug text-slate-600 sm:text-sm">{item.label}</span>
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-navy motion-reduce:transition-none" aria-hidden="true" />
+                <ArrowRight className="hidden h-4 w-4 shrink-0 text-slate-400 sm:block transition group-hover:translate-x-0.5 group-hover:text-navy motion-reduce:transition-none" aria-hidden="true" />
               </button>
             );
           })}
