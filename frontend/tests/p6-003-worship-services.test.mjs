@@ -114,3 +114,24 @@ test("staff list and form render the roster safely for each role", async () => {
   assert.match(home, /Di rumah/);
   assert.match(home, /Senin, 7 Desember 2026/);
 });
+
+test("public section folds long rosters, hides empty roles and renders nothing without data", async () => {
+  const React = (await import("react")).default;
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { tsxLoader } = await import("./helpers/load-tsx.mjs");
+  const { WorshipScheduleSection } = tsxLoader({})("src/components/sections/WorshipScheduleSection.tsx");
+  const html = (services) => renderToStaticMarkup(React.createElement(WorshipScheduleSection, { services }));
+  assert.equal(html([]), "");
+  const markup = html([sabat, bwa]);
+  assert.match(markup, /Jadwal Pelayanan Ibadah/);
+  assert.match(markup, /<dt[^>]*>Khotbah<\/dt><dd[^>]*>Pdt\. Contoh<\/dd>/);
+  assert.match(markup, /<details[^>]*>[\s\S]*Lihat semua petugas \(3\)/);
+  assert.match(markup, /<ol[^>]*><li>Nama A<\/li><li>Nama B<\/li><\/ol>/);
+  assert.doesNotMatch(markup, /Doa Syafaat/);
+  assert.match(markup, /Atas nama Kel\. Contoh/);
+  assert.match(markup, /min-h-11/);
+  const { getUpcomingWorshipServices } = await import("../src/lib/public/queries.mjs");
+  const saved = { url: process.env.NEXT_PUBLIC_SUPABASE_URL };
+  delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  try { assert.deepEqual(await getUpcomingWorshipServices(), []); } finally { if (saved.url) process.env.NEXT_PUBLIC_SUPABASE_URL = saved.url; }
+});

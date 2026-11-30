@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import KegiatanPage from "@/components/pages/KegiatanPage";
-import { getPublishedEvents } from "@/lib/public/queries";
+import { getPublishedEvents, getUpcomingWorshipServices } from "@/lib/public/queries";
 
 export const revalidate = 60;
 
@@ -18,6 +18,6 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const events = await getPublishedEvents();
-  return <KegiatanPage initialEvents={events} />;
+  const [events, worship] = await Promise.all([getPublishedEvents(), getUpcomingWorshipServices()]);
+  return <KegiatanPage initialEvents={events} worshipServices={worship} />;
 }

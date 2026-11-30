@@ -1,6 +1,6 @@
 // frontend/src/lib/worship/services.ts
 export {
-  SERVICE_TYPES, serviceType, templateRoles, formatServiceDate, formatTime, formatTimeRange, filledRoles, leadRoles,
+  SERVICE_TYPES, serviceType, templateRoles, formatServiceDate, formatTime, formatTimeRange,
   normalizeWorshipForm, lastStartTime, possibleDuplicates, whatsappText,
 } from "./services.mjs";
 import * as impl from "./services.mjs";
@@ -25,5 +25,7 @@ export interface WorshipService {
   updated_at?: string;
 }
 
+export const filledRoles = impl.filledRoles as (service: Pick<WorshipService, "roles">) => WorshipRole[];
+export const leadRoles = impl.leadRoles as (service: Pick<WorshipService, "roles">) => WorshipRole[];
 export const upcomingServices = impl.upcomingServices as (services: WorshipService[], today: string, days?: number) => WorshipService[];
 export const duplicateForNextWeek = impl.duplicateForNextWeek as (service: WorshipService) => Omit<WorshipService, "id" | "updated_at">;

@@ -7,6 +7,7 @@ export {
   getPublishedEvents,
   getPublishedSchedules,
   getPublishedDepartments,
+  getUpcomingWorshipServices,
   getPublicMediaAlbums,
   getPublicMediaAssets,
   getSiteSectionMedia,
