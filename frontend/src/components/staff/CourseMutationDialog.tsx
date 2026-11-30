@@ -7,6 +7,7 @@ import type { Course, CourseLesson } from "@/types/courses";
 import type { CourseForm, LessonForm } from "@/lib/courses/mutations";
 import { courseTextLengthError } from "@/lib/courses/mutations";
 import { slugify } from "@/lib/content/slug";
+import { LessonPdfPanel } from "./LessonPdfPanel";
 
 interface Props {
   kind: "course" | "lesson";
@@ -18,11 +19,12 @@ interface Props {
   isSaving: boolean;
   onClose: () => void;
   onSave: (data: CourseForm | LessonForm) => Promise<void>;
+  onAttachmentChange?: () => void;
 }
 const field = "mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-navy focus:outline-none focus:ring-2 focus:ring-navy disabled:bg-slate-100";
 const button = "min-h-11 min-w-11 rounded-xl px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-50";
 
-export function CourseMutationDialog({ kind, courseId, courseTitle, courseSlug, initialData, isOpen, isSaving, onClose, onSave }: Props) {
+export function CourseMutationDialog({ kind, courseId, courseTitle, courseSlug, initialData, isOpen, isSaving, onClose, onSave, onAttachmentChange }: Props) {
   const [form, setForm] = useState(() => ({ title: initialData?.title ?? "", slug: initialData?.slug ?? "", summary: initialData?.summary ?? "", body: initialData && "body" in initialData ? initialData.body : "", position: initialData && "position" in initialData ? String(initialData.position) : "1" }));
   const [initial] = useState(() => JSON.stringify(form));
   const saving = useRef(false);
@@ -90,6 +92,9 @@ export function CourseMutationDialog({ kind, courseId, courseTitle, courseSlug, 
           <p className="text-xs text-slate-600">Nomor urut harus unik dalam course dan boleh bercelah. Nomor yang sudah digunakan akan ditolak.</p>
           <label className="block text-sm font-semibold text-slate-700">Isi lesson<textarea name="body" value={form.body} onChange={change} rows={9} className={field} disabled={isSaving} /></label>
           <p className="text-xs text-slate-600">Teks berparagraf, maksimal 50.000 karakter. HTML dan Markdown ditampilkan sebagai teks.</p>
+          {initialData && "course_id" in initialData
+            ? <LessonPdfPanel lesson={initialData} disabled={isSaving} onChanged={() => onAttachmentChange?.()} />
+            : <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">PDF materi bisa ditambahkan setelah lesson disimpan: buka Edit pada lesson ini.</p>}
         </>}
         {discard ? <div role="alert" className="rounded-xl bg-amber-50 p-3"><p className="text-sm text-amber-900">Buang perubahan yang belum disimpan?</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" ref={continueEditing} onClick={() => { setDiscard(false); panel.current?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus(); }} className={`${button} border border-slate-300`}>Lanjutkan edit</button><button type="button" onClick={onClose} className={`${button} bg-red-600 text-white`}>Buang perubahan</button></div></div> : <div className="flex flex-wrap justify-end gap-2"><button type="button" disabled={isSaving} onClick={requestClose} className={`${button} border border-slate-300`}>Batal</button><button type="submit" disabled={isSaving} className={`${button} bg-navy text-white`}>{isSaving ? "Menyimpan..." : "Simpan materi"}</button></div>}
       </form>
