@@ -6,11 +6,13 @@ import { clientErrorMessage } from "@/lib/api/errors";
 import type { Course, CourseLesson } from "@/types/courses";
 import type { CourseForm, LessonForm } from "@/lib/courses/mutations";
 import { courseTextLengthError } from "@/lib/courses/mutations";
+import { slugify } from "@/lib/content/slug";
 
 interface Props {
   kind: "course" | "lesson";
   courseId?: string;
   courseTitle?: string;
+  courseSlug?: string;
   initialData?: Course | CourseLesson;
   isOpen: boolean;
   isSaving: boolean;
@@ -20,7 +22,7 @@ interface Props {
 const field = "mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-navy focus:outline-none focus:ring-2 focus:ring-navy disabled:bg-slate-100";
 const button = "min-h-11 min-w-11 rounded-xl px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-50";
 
-export function CourseMutationDialog({ kind, courseId, courseTitle, initialData, isOpen, isSaving, onClose, onSave }: Props) {
+export function CourseMutationDialog({ kind, courseId, courseTitle, courseSlug, initialData, isOpen, isSaving, onClose, onSave }: Props) {
   const [form, setForm] = useState(() => ({ title: initialData?.title ?? "", slug: initialData?.slug ?? "", summary: initialData?.summary ?? "", body: initialData && "body" in initialData ? initialData.body : "", position: initialData && "position" in initialData ? String(initialData.position) : "1" }));
   const [initial] = useState(() => JSON.stringify(form));
   const saving = useRef(false);
@@ -28,6 +30,9 @@ export function CourseMutationDialog({ kind, courseId, courseTitle, initialData,
   const continueEditing = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [discard, setDiscard] = useState(false);
+  // New items follow the title until staff choose "Ubah alamat"; existing items keep their address.
+  const [editSlug, setEditSlug] = useState(false);
+  const slugLocked = Boolean(initialData?.published_at);
   useEffect(() => { if (discard) continueEditing.current?.focus(); }, [discard]);
   useEffect(() => { if (isSaving) panel.current?.focus(); }, [isSaving]);
   const dirty = JSON.stringify(form) !== initial;
@@ -38,7 +43,11 @@ export function CourseMutationDialog({ kind, courseId, courseTitle, initialData,
     const timer = window.setTimeout(() => panel.current?.querySelector<HTMLInputElement>("input")?.focus(), 0);
     return () => { window.clearTimeout(timer); previous?.focus(); };
   }, [isOpen]);
-  const change = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(prev => ({ ...prev, [event.target.name]: event.target.value }));
+  const change = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = event.target;
+    setForm(prev => ({ ...prev, [name]: value, ...(name === "title" && !initialData && !editSlug ? { slug: value.trim() ? slugify(value, 200) : "" } : {}) }));
+  };
+  const pagePath = kind === "course" ? `/pelajari-alkitab/${form.slug || "…"}` : `/pelajari-alkitab/${courseSlug || "…"}/${form.slug || "…"}`;
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (isSaving || saving.current) return;
@@ -67,8 +76,14 @@ export function CourseMutationDialog({ kind, courseId, courseTitle, initialData,
       {error && <p role="alert" className="mt-3 break-words rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <form onSubmit={submit} className="mt-4 space-y-4">
         <label className="block text-sm font-semibold text-slate-700">Judul<input name="title" value={form.title} onChange={change} required className={field} disabled={isSaving} /></label>
-        <label className="block text-sm font-semibold text-slate-700">Slug<input name="slug" value={form.slug} onChange={change} required maxLength={220} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Gunakan huruf kecil, angka, dan tanda hubung" disabled={isSaving || Boolean(initialData?.published_at)} className={field} /></label>
-        {initialData?.published_at && <p className="text-xs text-slate-600">Slug terkunci setelah publikasi pertama.</p>}
+        {slugLocked || editSlug ? <>
+          <label className="block text-sm font-semibold text-slate-700">Alamat halaman<input name="slug" value={form.slug} onChange={change} required maxLength={220} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Gunakan huruf kecil, angka, dan tanda hubung" disabled={isSaving || slugLocked} className={field} /></label>
+          <p className="text-xs text-slate-600">{slugLocked ? "Alamat terkunci setelah publikasi pertama supaya tautan yang sudah dibagikan tetap berfungsi." : "Huruf kecil, angka, dan tanda hubung (-) saja."}</p>
+        </> : <div className="rounded-xl bg-slate-50 p-3 text-sm">
+          <p className="text-slate-600">Alamat halaman <span className="text-xs">(dibuat otomatis dari judul)</span></p>
+          <p className="mt-1 break-all font-mono text-xs text-navy">{pagePath}</p>
+          <button type="button" onClick={() => setEditSlug(true)} disabled={isSaving} className="mt-1 min-h-11 text-sm font-semibold text-navy underline underline-offset-2">Ubah alamat</button>
+        </div>}
         <label className="block text-sm font-semibold text-slate-700">Ringkasan<textarea name="summary" value={form.summary} onChange={change} rows={3} className={field} disabled={isSaving} /></label>
         {kind === "lesson" && <>
           <label className="block text-sm font-semibold text-slate-700">Nomor urut<input name="position" type="number" min={1} step={1} required value={form.position} onChange={change} className={field} disabled={isSaving} /></label>

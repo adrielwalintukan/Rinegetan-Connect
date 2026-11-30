@@ -90,7 +90,7 @@ test("only Admin deletes; validation and role check precede all queries", async 
 test("missing rows and database failures become safe errors with clear conflicts", async () => {
   for (const [result, status, pattern] of [
     [{ data: null }, 404, /ditemukan/], [{ error: { code: "PGRST116" } }, 404, /ditemukan/],
-    [{ error: { code: "23505" } }, 409, /slug.*nomor urut/i], [{ error: { code: "23503" } }, 409, /terkait|lesson/i],
+    [{ error: { code: "23505" } }, 409, /alamat halaman.*nomor urut/i], [{ error: { code: "23503" } }, 409, /terkait|lesson/i],
     [{ error: { code: "23514" } }, 400, /valid|lengkap/i], [{ error: { code: "42501" } }, 403, /izin/i], [{ error: { code: "XX000" } }, 500, /kesalahan/i],
   ]) {
     const client = clientFor({ ...result, ...(result.error ? { error: { ...result.error, message: "PRIVATE_SENTINEL", details: "PRIVATE_SENTINEL" } } : {}) });

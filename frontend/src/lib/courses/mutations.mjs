@@ -88,7 +88,7 @@ export function parseCourseMutation(value) {
 function mutationFailure(error) {
   if (error instanceof CourseMutationError) return error;
   const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
-  if (code === "23505") return new CourseMutationError("Slug atau nomor urut lesson sudah dipakai. Gunakan slug atau nomor urut lain.", 409);
+  if (code === "23505") return new CourseMutationError("Alamat halaman atau nomor urut lesson sudah dipakai. Pilih \"Ubah alamat\" atau ganti nomor urut.", 409);
   if (code === "23503") return new CourseMutationError("Data terkait tidak ditemukan atau course masih memiliki lesson. Periksa course induk dan hapus lesson terlebih dahulu bila ingin menghapus course.", 409);
   const status = code === "PGRST116" ? 404 : code === "42501" ? 403 : ["23502", "23514", "22P02", "22003"].includes(code) ? 400 : 500;
   return new CourseMutationError(publicErrorMessage(error), status);
