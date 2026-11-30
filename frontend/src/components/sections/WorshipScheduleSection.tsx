@@ -13,7 +13,6 @@ export function WorshipScheduleSection({ services }: { services: WorshipService[
         {services.map((service) => {
           const people = filledRoles(service);
           const lead = leadRoles(service);
-          let section: string | undefined;
           return (
             <li key={service.id} className="card-surface flex flex-col rounded-2xl p-5 sm:p-6">
               <span className="chip self-start !bg-navy-50 text-navy">{serviceType(service.service_type).label}</span>
@@ -43,9 +42,8 @@ export function WorshipScheduleSection({ services }: { services: WorshipService[
                     <ChevronDown className="ml-auto h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                   </summary>
                   <dl className="mt-2 space-y-2 text-sm">
-                    {people.map((role) => {
-                      const header = role.section && role.section !== section ? role.section : null;
-                      section = role.section;
+                    {people.map((role, index) => {
+                      const header = role.section && role.section !== people[index - 1]?.section ? role.section : null;
                       return (
                         <div key={`${role.section ?? ""}-${role.role}`}>
                           {header && <p className="mt-3 text-xs font-bold uppercase tracking-wider text-sabbath-700">{header}</p>}

@@ -135,3 +135,13 @@ test("public section folds long rosters, hides empty roles and renders nothing w
   delete process.env.NEXT_PUBLIC_SUPABASE_URL;
   try { assert.deepEqual(await getUpcomingWorshipServices(), []); } finally { if (saved.url) process.env.NEXT_PUBLIC_SUPABASE_URL = saved.url; }
 });
+
+test("fixed-day services warn when dated on another weekday", async () => {
+  const { weekdayWarning } = await import("../src/lib/worship/services.mjs");
+  assert.equal(weekdayWarning("sabat", "2026-11-28"), null);
+  assert.match(weekdayWarning("sabat", "2026-11-27"), /hari Jumat, bukan Sabat/);
+  assert.equal(weekdayWarning("rabu_malam", "2026-12-02"), null);
+  assert.match(weekdayWarning("rabu_malam", "2026-12-03"), /bukan Rabu/);
+  assert.equal(weekdayWarning("bwa", "2026-12-03"), null);
+  assert.equal(weekdayWarning("sabat", ""), null);
+});

@@ -6,7 +6,7 @@ import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { DateTimeInput } from "@/components/ui/DateTimeInput";
 import { clientErrorMessage } from "@/lib/api/errors";
-import { SERVICE_TYPES, formatServiceDate, normalizeWorshipForm, serviceType, templateRoles, type WorshipService } from "@/lib/worship/services";
+import { SERVICE_TYPES, formatServiceDate, normalizeWorshipForm, serviceType, templateRoles, weekdayWarning, type WorshipService } from "@/lib/worship/services";
 
 const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-slate-200 p-3 text-sm text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy";
 const LABEL = "block text-sm font-semibold text-slate-700";
@@ -76,7 +76,6 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
     }
   };
 
-  let lastSection: string | undefined;
   return (
     <Modal isOpen={isOpen} onClose={onClose} className={MODAL_BACKDROP} labelledBy="worship-form-title">
       <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto overflow-x-hidden rounded-2xl bg-white p-5 pb-8 shadow-2xl sm:p-6">
@@ -92,11 +91,15 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
             options={SERVICE_TYPES.map((entry) => ({ value: entry.type, label: entry.label }))} disabled={isSaving} />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <DateTimeInput type="date" name="service_date" label="Tanggal" value={form.service_date} onChange={change} required
+            <DateTimeInput type="date" name="service_date" label="Tanggal" badge="" placeholder="Pilih tanggal" value={form.service_date} onChange={change} required
               helperText={form.service_date ? formatServiceDate(form.service_date) : undefined} />
             <DateTimeInput type="time" name="start_time" label="Jam mulai" badge="WITA" value={form.start_time} onChange={change} required />
             <DateTimeInput type="time" name="end_time" label="Jam selesai (opsional)" badge="WITA" value={form.end_time} onChange={change} />
           </div>
+
+          {weekdayWarning(form.service_type, form.service_date) && (
+            <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{weekdayWarning(form.service_type, form.service_date)}</p>
+          )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -115,8 +118,7 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
             <p className="text-xs text-slate-500">Kosongkan bila belum ada. Untuk beberapa orang, tulis satu nama per baris.</p>
             <div className="mt-3 space-y-3">
               {rows.map((row, index) => {
-                const header = row.section && row.section !== lastSection ? row.section : null;
-                lastSection = row.section;
+                const header = row.section && row.section !== rows[index - 1]?.section ? row.section : null;
                 const id = `worship-role-${index}`;
                 return (
                   <div key={index}>

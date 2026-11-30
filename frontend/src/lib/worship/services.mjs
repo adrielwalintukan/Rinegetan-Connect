@@ -59,6 +59,18 @@ export function formatServiceDate(isoDate) {
   return `${DAYS[weekday]}, ${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+/** Only Sabbath and Wednesday-evening services have a fixed weekday (owner, 2026-12-01). */
+const FIXED_WEEKDAY = { sabat: 6, rabu_malam: 3 };
+
+/** Warning text when a fixed-day service is dated on another weekday, else null. @param {string} type @param {string} isoDate */
+export function weekdayWarning(type, isoDate) {
+  const expected = FIXED_WEEKDAY[/** @type {keyof typeof FIXED_WEEKDAY} */ (type)];
+  if (expected === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return weekday === expected ? null : `Tanggal ini hari ${DAYS[weekday]}, bukan ${DAYS[expected]}. Periksa kembali tanggalnya.`;
+}
+
 /** "19.00" from "19:00" or "19:00:00". @param {string | null | undefined} time */
 export function formatTime(time) {
   return time ? time.slice(0, 5).replace(":", ".") : "";

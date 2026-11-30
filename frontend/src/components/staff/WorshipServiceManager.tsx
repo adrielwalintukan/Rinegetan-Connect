@@ -98,7 +98,7 @@ export function WorshipServiceManager({ initialServices, role, error, onNotifica
         <div role="group" aria-label="Saring waktu" className="flex rounded-xl bg-slate-100 p-1">
           {([["upcoming", "Akan datang"], ["past", "Sudah lewat"]] as const).map(([value, label]) => (
             <button key={value} type="button" aria-pressed={when === value} onClick={() => setWhen(value)}
-              className={`min-h-11 flex-1 rounded-lg px-4 text-sm font-semibold ${when === value ? "bg-white text-navy shadow-sm" : "text-slate-600"}`}>{label}</button>
+              className={`min-h-11 flex-1 whitespace-nowrap rounded-lg px-4 text-sm font-semibold sm:flex-none ${when === value ? "bg-white text-navy shadow-sm" : "text-slate-600"}`}>{label}</button>
           ))}
         </div>
         <label className="sr-only" htmlFor="worship-type-filter">Saring jenis ibadah</label>
