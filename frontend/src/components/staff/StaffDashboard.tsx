@@ -406,7 +406,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         {/* Toast notification banner */}
         {notification && (
           <div
-            role="status"
             className={`mb-6 flex items-center justify-between rounded-xl p-3 text-xs font-semibold shadow-sm ${
               notification.type === "success"
                 ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
