@@ -291,9 +291,8 @@ export async function getPublicMediaAlbums() {
   }
 }
 
-export async function getPublicMediaAssets(options = {}) {
+export async function getPublicMediaAssets(options = {}, client = getPublicClient()) {
   const { category = null, albumId = null } = options;
-  const client = getPublicClient();
   if (!client) return [];
   try {
     const query = client
@@ -315,6 +314,8 @@ export async function getPublicMediaAssets(options = {}) {
       .eq("status", "published")
       .eq("consent_status", "approved")
       .is("hidden_at", null)
+      // Servant portraits belong to the Pelayan Jemaat pages, not the gallery or the home page.
+      .neq("category", "pelayan")
       .order("created_at", { ascending: false });
 
     const { data, error } = await query;

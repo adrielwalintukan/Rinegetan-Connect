@@ -11,7 +11,7 @@ export function ServantCard({ entry }: { entry: PublicServant }) {
         {entry.photoUrl ? (
           // The media bucket is private and served through /api/media/file, so next/image's optimiser is not used.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={entry.photoUrl} alt={`Foto ${name}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          <img src={entry.photoUrl} alt={`Foto ${name}`} loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_20%]" />
         ) : (
           <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-navy to-navy-900">
             <span className="flex h-20 w-20 items-center justify-center rounded-full bg-sabbath-500/15 font-serif text-3xl font-medium text-sabbath-400 ring-1 ring-sabbath-500/40 sm:h-24 sm:w-24 sm:text-4xl">

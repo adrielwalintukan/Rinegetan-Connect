@@ -556,6 +556,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({
                         { value: "sosial", label: "Sosial" },
                         { value: "fellowship", label: "Fellowship" },
                         { value: "umum", label: "Umum" },
+                        { value: "pelayan", label: "Pelayan Jemaat" },
                       ]}
                     />
                   </div>
