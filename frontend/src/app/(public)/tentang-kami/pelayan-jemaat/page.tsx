@@ -9,7 +9,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   alternates: { canonical: SERVANTS_BASE },
   title: "Pelayan Jemaat",
-  description: "Pimpinan, majelis, departemen, diakon, dan diakones GMAHK Rinegetan yang melayani jemaat.",
+  description: "Pendeta, pimpinan, majelis, departemen, diakon, dan diakones GMAHK Rinegetan yang melayani jemaat.",
   openGraph: {
     url: SERVANTS_BASE,
     images: ["/opengraph-image"],

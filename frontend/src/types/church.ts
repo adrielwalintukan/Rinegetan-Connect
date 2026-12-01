@@ -1,6 +1,6 @@
 import type { ContentStatus } from "./content";
 
-export type ServantCategory = "pimpinan" | "majelis" | "departemen" | "diakon" | "diakones";
+export type ServantCategory = "pendeta" | "pimpinan" | "majelis" | "departemen" | "diakon" | "diakones";
 
 export interface ChurchPerson {
   id: string;
@@ -21,6 +21,7 @@ export interface ChurchAssignment {
 }
 
 export const SERVANT_CATEGORIES: { value: ServantCategory; label: string }[] = [
+  { value: "pendeta", label: "Pendeta" },
   { value: "pimpinan", label: "Pimpinan Jemaat" },
   { value: "majelis", label: "Majelis Jemaat" },
   { value: "departemen", label: "Departemen" },

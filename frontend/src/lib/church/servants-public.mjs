@@ -1,7 +1,7 @@
 // frontend/src/lib/church/servants-public.mjs
 // Shapes published church_assignments rows for the public Pelayan Jemaat pages. Pure; no database access.
 
-const ROLE_ORDER = ["Ex Officio", "Pemimpin", "Ketua", "Sekretaris", "Bendahara", "Wakil"];
+const ROLE_ORDER = ["Pendeta", "Ex Officio", "Pemimpin", "Ketua", "Sekretaris", "Bendahara", "Wakil"];
 const PIMPINAN_ORDER = ["Ketua Jemaat", "Sekretaris Jemaat", "Bendahara Jemaat"];
 
 const collator = new Intl.Collator("id");

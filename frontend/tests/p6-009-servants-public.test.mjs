@@ -115,11 +115,11 @@ test("group pages render the term, unit headings and the group chips; empty data
 });
 
 test("the five group URLs sit under Tentang, the menu nests them, and the sitemap lists them", () => {
-  assert.deepEqual(SERVANT_PAGES.map((page) => page.slug), ["pimpinan-jemaat", "majelis-jemaat", "departemen", "diakon", "diakones"]);
+  assert.deepEqual(SERVANT_PAGES.map((page) => page.slug), ["pendeta", "pimpinan-jemaat", "majelis-jemaat", "departemen", "diakon", "diakones"]);
   assert.ok(SERVANT_PAGES.every((page) => page.href === `${SERVANTS_BASE}/${page.slug}`));
   const tentang = NAV_GROUPS.find((group) => group.id === "tentang");
   assert.deepEqual(tentang.links.map((link) => link.label), ["Tentang Kami", "Pelayan Jemaat", "Pelayanan", "Kontak"]);
-  assert.equal(tentang.links[1].children.length, 5);
+  assert.equal(tentang.links[1].children.length, 6);
   const sitemap = read("app/sitemap.ts");
   assert.match(sitemap, /SERVANTS_BASE/);
   assert.match(sitemap, /SERVANT_PAGES\.map/);

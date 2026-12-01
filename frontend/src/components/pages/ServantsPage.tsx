@@ -45,7 +45,7 @@ export function ServantsIndexPage({ data }: { data: PublicServants }) {
       <PageHero
         eyebrow={data.termYear ? `Pelayan Jemaat · Periode ${data.termYear}` : "Pelayan Jemaat"}
         title={<>Mereka yang <Accent>melayani</Accent> jemaat</>}
-        description="Para pemimpin, majelis, departemen, diakon, dan diakones GMAHK Rinegetan yang melayani jemaat dengan kasih."
+        description="Para pendeta, pemimpin, majelis, departemen, diakon, dan diakones GMAHK Rinegetan yang melayani jemaat dengan kasih."
       />
       <GroupNav current={null} />
       <section aria-label="Kelompok pelayan jemaat" className="container-site pb-16 pt-8 sm:pb-24">

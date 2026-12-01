@@ -36,6 +36,7 @@ const navLink = (href) => NAV_LINKS.find((link) => link.href === href);
 // Pelayan Jemaat: an index page and one page per group, all under the Tentang menu.
 export const SERVANTS_BASE = "/tentang-kami/pelayan-jemaat";
 export const SERVANT_PAGES = [
+    { slug: "pendeta", category: "pendeta", label: "Pendeta", description: "Pendeta yang melayani jemaat Rinegetan." },
     { slug: "pimpinan-jemaat", category: "pimpinan", label: "Pimpinan Jemaat", description: "Ketua, sekretaris, dan bendahara jemaat." },
     { slug: "majelis-jemaat", category: "majelis", label: "Majelis Jemaat", description: "Pendeta dan anggota majelis yang memimpin jemaat." },
     { slug: "departemen", category: "departemen", label: "Departemen", description: "Pemimpin dan wakil tiap departemen pelayanan." },
