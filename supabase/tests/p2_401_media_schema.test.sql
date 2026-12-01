@@ -11,7 +11,7 @@ select results_eq(
     where enumtypid = to_regtype('public.media_category')
     order by enumsortorder
   $$,
-  array['ibadah', 'pemuda', 'sekolah_sabat', 'sosial', 'fellowship', 'umum']::text[],
+  array['ibadah', 'pemuda', 'sekolah_sabat', 'sosial', 'fellowship', 'umum', 'pelayan']::text[],
   'media_category permits correct categories'
 );
 

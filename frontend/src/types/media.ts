@@ -6,7 +6,8 @@ export type MediaCategory =
   | "sekolah_sabat"
   | "sosial"
   | "fellowship"
-  | "umum";
+  | "umum"
+  | "pelayan";
 
 export type MediaProcessingState = "pending" | "ready" | "failed";
 
