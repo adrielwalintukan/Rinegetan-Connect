@@ -18,6 +18,17 @@ export const CHURCH = {
             href: "https://www.facebook.com/RinegetanSDAC/",
             icon: "facebook",
         },
+        // Links as shared by the church, minus the share-tracking parameters (?lqvp=..., ?si=...).
+        {
+            label: "Instagram",
+            href: "https://www.instagram.com/rinegetanadventistyouth",
+            icon: "instagram",
+        },
+        {
+            label: "YouTube",
+            href: "https://www.youtube.com/@gmahkrinegetan1121",
+            icon: "youtube",
+        },
     ],
 };
 
