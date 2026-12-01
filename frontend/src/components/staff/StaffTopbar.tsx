@@ -15,7 +15,8 @@ const subscribeSeen = (notify: () => void) => {
   return () => { window.removeEventListener("storage", notify); window.removeEventListener(SEEN_EVENT, notify); };
 };
 const iconButton = "relative flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy motion-reduce:transition-none";
-const popover = "absolute right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-navy-900/10";
+const popover = "z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-navy-900/10";
+const popoverBelow = "absolute right-0 top-full mt-2";
 
 /** Closes a popover on outside pointer-down or Escape, returning focus to its trigger. */
 function useDismiss(open: boolean, close: () => void, root: React.RefObject<HTMLElement | null>, trigger: React.RefObject<HTMLElement | null>) {
@@ -198,7 +199,7 @@ export function StaffTopbar({ title, role, userEmail, index, notifications, onSe
               )}
             </button>
             {bellOpen && (
-              <div className={`${popover} fixed inset-x-2 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:w-96`}>
+              <div className={`${popover} fixed inset-x-2 top-[4.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96`}>
                 <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                   <p className="text-sm font-bold text-navy">Notifikasi</p>
                   <span className="text-xs text-slate-500">{notifications.length} perlu ditindaklanjuti</span>
@@ -243,7 +244,7 @@ export function StaffTopbar({ title, role, userEmail, index, notifications, onSe
               <ChevronDown className="hidden h-4 w-4 text-slate-400 lg:block" aria-hidden="true" />
             </button>
             {profileOpen && (
-              <div className={`${popover} w-72`}>
+              <div className={`${popover} ${popoverBelow} w-72`}>
                 <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-4">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-white" aria-hidden="true">{initials}</span>
                   <div className="min-w-0">

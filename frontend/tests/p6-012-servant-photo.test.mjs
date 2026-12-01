@@ -65,6 +65,8 @@ test("the form uploads the photo itself, only after the consent box, and preview
   const edit = render({ assignment, people: [person], assignments: [assignment], photos: [photo] });
   assert.match(edit, /<img src="\/api\/media\/file\/derivatives\/2031\/01\/uji\.jpg" alt="Foto Anton Contoh"/);
   assert.match(edit, /Ganti foto/);
+  assert.match(edit, /Atur foto/, "an existing photo can be reframed");
+  assert.doesNotMatch(empty, /Atur foto/, "nothing to reframe without a photo");
   assert.match(edit, /Lepas foto/);
   assert.match(edit, /Pilih dari foto yang sudah ada/);
   const hidden = render({ assignment, people: [person], assignments: [assignment], photos: [{ ...photo, consent_status: "pending" }] });
