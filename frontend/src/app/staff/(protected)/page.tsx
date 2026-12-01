@@ -12,6 +12,7 @@ import { loadAuditLogs, loadPastoralAccessLogs } from "@/lib/staff/audit";
 import { loadCourseCollection } from "@/lib/courses/queries";
 import { loadDashboardStats } from "@/lib/staff/dashboard-stats";
 import type { WorshipService } from "@/lib/worship/services";
+import type { ChurchAssignment, ChurchPerson } from "@/types/church";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
 import type { StaffMember } from "@/components/staff/StaffManager";
 
@@ -48,6 +49,7 @@ export default async function StaffHomePage({
     expiredRes,
     dashboardStats,
     worshipRes,
+    churchRes,
   ] = await Promise.all([
     client
       .from("announcements")
@@ -93,6 +95,18 @@ export default async function StaffHomePage({
         return { data, error: Boolean(error) };
       } catch {
         return { data: null, error: true };
+      }
+    })(),
+    // Fails on its own, like the roster above. shortcut: the newest 2000 assignments; page by term year if a church ever outgrows it.
+    (async () => {
+      try {
+        const [people, assignments] = await Promise.all([
+          client.from("church_people").select("id,full_name,honorific,photo_asset_id").order("full_name").limit(2000),
+          client.from("church_assignments").select("id,term_year,person_id,category,unit,role,position,status").order("term_year", { ascending: false }).limit(2000),
+        ]);
+        return { people: people.data, assignments: assignments.data, error: Boolean(people.error || assignments.error) };
+      } catch {
+        return { people: null, assignments: null, error: true };
       }
     })(),
   ]);
@@ -158,6 +172,9 @@ export default async function StaffHomePage({
       dashboardStats={dashboardStats}
       initialWorshipServices={(worshipRes.data as WorshipService[]) || []}
       worshipServicesError={worshipRes.error ? "Jadwal pelayanan gagal dimuat. Silakan coba muat ulang." : null}
+      initialChurchPeople={(churchRes.people as ChurchPerson[]) || []}
+      initialChurchAssignments={(churchRes.assignments as ChurchAssignment[]) || []}
+      churchError={churchRes.error ? "Daftar pelayan jemaat gagal dimuat. Silakan coba muat ulang." : null}
       coursesError={coursesRes.error || lessonsRes.error ? "Materi gagal dimuat. Silakan coba muat ulang." : null}
     />
   );

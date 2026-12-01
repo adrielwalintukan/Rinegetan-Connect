@@ -18,10 +18,11 @@ const render = (role, extra = {}) => {
 
 test("editor sees grouped content menus but no congregation or settings menus", () => {
   const markup = render("editor");
-  for (const text of ['aria-label="Buka menu"', 'aria-controls="staff-drawer"', "Ringkasan", "Konten", "Media", "Pengumuman", "Banner Halaman", 'aria-label="Akun staff@example.test"', "Cari menu dan konten portal", 'aria-label="Notifikasi"', "Portal Staff"]) {
+  for (const text of ['aria-label="Buka menu"', 'aria-controls="staff-drawer"', "Ringkasan", "Konten", "Media", "Pengumuman", "Pelayan Jemaat", "Banner Halaman", 'aria-label="Akun staff@example.test"', "Cari menu dan konten portal", 'aria-label="Notifikasi"', "Portal Staff"]) {
     assert.ok(markup.includes(text), text);
   }
-  for (const text of ["Jemaat", "Minat belajar", "Log Audit", "Kelola Staff", "Portal Staf<"]) assert.ok(!markup.includes(text), text);
+  for (const text of ["Minat belajar", "Log Audit", "Kelola Staff", "Portal Staf<"]) assert.ok(!markup.includes(text), text);
+  assert.doesNotMatch(markup, />Jemaat<\/p>/, "the congregation group is for Admin only (the Pelayan Jemaat menu is content)");
   assert.match(markup, /<h1[^>]*>Pengumuman<\/h1>/);
 });
 
