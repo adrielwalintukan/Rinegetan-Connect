@@ -1,9 +1,16 @@
-import BackLink from "@/components/ui/BackLink";
+import Link from "next/link";
+import { ErrorPage, heroOutlineButton } from "@/components/sections/ErrorPage";
 
 export default function ReaderNotFound() {
-  return <section className="container-site py-16">
-    <h1 className="text-3xl font-bold text-navy">Materi tidak ditemukan</h1>
-    <p className="mt-4 text-slate-600">Materi belum tersedia atau sudah ditarik dari publik.</p>
-    <BackLink href="/pelajari-alkitab" className="mt-6">Kembali ke daftar materi</BackLink>
-  </section>;
+  return (
+    <ErrorPage
+      eyebrow="Pelajari Alkitab"
+      title="Materi tidak ditemukan"
+      description="Materi belum tersedia atau sudah ditarik dari publik."
+      actions={<>
+        <Link href="/pelajari-alkitab" className="btn-sabbath min-h-11">Kembali ke daftar materi</Link>
+        <Link href="/" className={heroOutlineButton}>Ke Beranda</Link>
+      </>}
+    />
+  );
 }
