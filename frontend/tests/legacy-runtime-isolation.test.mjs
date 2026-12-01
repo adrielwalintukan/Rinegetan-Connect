@@ -62,8 +62,8 @@ test("global navigation exposes the current page to assistive technology", () =>
 
   assert.equal(
     globalNav.split(activeState).length - 1,
-    2,
-    "Navigasi desktop dan seluler harus menandai rute aktif dengan aria-current",
+    3,
+    "Navigasi desktop (tautan biasa dan induk submenu) dan seluler harus menandai rute aktif dengan aria-current",
   );
 });
 
