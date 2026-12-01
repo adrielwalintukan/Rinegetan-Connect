@@ -16,7 +16,7 @@ Untuk memenuhi kebutuhan dokumentasi warta jemaat GMAHK Rinegetan secara aman, i
 2. **Kepatuhan Privasi Publik (Child & Consent Invariant)**: Seluruh query galeri publik **wajib** hanya menampilkan media yang memenuhi:
    $$\text{status} = 'published' \land \text{consent\_status} = 'approved' \land \text{hidden\_at IS NULL}$$
    Tidak ada media berstatus `draft`, `rejected`, `pending`, `revoked`, atau `hidden` yang boleh bocor ke publik.
-3. **CMS Media Staf Terpadu (`/staff`)**: Pengurus gereja (Editor & Admin) membutuhkan konsol pengelolaan media langsung pada portal staf terpadu, lengkap dengan formulir upload derivatif (terhubung ke P2-402), penegakan aturan perlindungan anak (*child consent guard*), serta penarikan instan (*takedown/hide*) yang mewajibkan alasan jelas.
+3. **CMS Media Staff Terpadu (`/staff`)**: Pengurus gereja (Editor & Admin) membutuhkan konsol pengelolaan media langsung pada portal staff terpadu, lengkap dengan formulir upload derivatif (terhubung ke P2-402), penegakan aturan perlindungan anak (*child consent guard*), serta penarikan instan (*takedown/hide*) yang mewajibkan alasan jelas.
 
 ---
 
@@ -47,7 +47,7 @@ export async function getPublicMediaAssets(options?: {
 Integrasi tag revalidasi pada `triggerPublicRevalidation(entity, path)`:
 - Tag baru: `'media-albums'`, `'media-assets'`
 - Path: `'/media'`
-- Setiap mutasi status publikasi atau upload media baru staf akan otomatis memicu revalidasi tag tersebut.
+- Setiap mutasi status publikasi atau upload media baru staff akan otomatis memicu revalidasi tag tersebut.
 
 ---
 
@@ -85,9 +85,9 @@ Integrasi tag revalidasi pada `triggerPublicRevalidation(entity, path)`:
 
 ---
 
-## 4. CMS Media Staf Terpadu (`StaffDashboard.tsx`)
+## 4. CMS Media Staff Terpadu (`StaffDashboard.tsx`)
 
-### 4.1 Tab Navigasi Staf
+### 4.1 Tab Navigasi Staff
 Menambahkan tab baru `"media"` pada `StaffDashboard` berdampingan dengan tab yang ada:
 - `Pengumuman`
 - `Kegiatan`
@@ -96,7 +96,7 @@ Menambahkan tab baru `"media"` pada `StaffDashboard` berdampingan dengan tab yan
 - **`Media & Galeri`** *(Baru)*
 - `Audit Log`
 
-### 4.2 Tampilan Daftar Media Staf (`MediaManager.tsx`)
+### 4.2 Tampilan Daftar Media Staff (`MediaManager.tsx`)
 1. **Ringkasan Kuota Pilot (1 GB)**:
    - Bar kapasitas kuota real-time (hijau aman <70%, oranye peringatan $\ge 70\%$, merah beku $\ge 85\%$).
 2. **Tabel & Kartu Aset Media**:
@@ -112,14 +112,14 @@ Menambahkan tab baru `"media"` pada `StaffDashboard` berdampingan dengan tab yan
 1. **Pencegahan Penerbitan Foto Anak**:
    - Jika `subject_age_group === 'child'` dan `consent_status !== 'approved'`, tombol / opsi untuk mengubah status menjadi `published` **dinonaktifkan** dengan tooltip peringatan: *"Foto anak wajib memiliki izin (consent approved) sebelum dapat dipublikasikan."*
 2. **Aksi Perubahan Status**:
-   - Staf Editor dan Admin dapat mengubah status `draft` $\leftrightarrow$ `published` $\leftrightarrow$ `archived`.
+   - Staff Editor dan Admin dapat mengubah status `draft` $\leftrightarrow$ `published` $\leftrightarrow$ `archived`.
 3. **Penarikan Instan (*Instant Takedown / Hide*)**:
-   - Staf dapat menyembunyikan foto seketika dengan dialog konfirmasi yang mewajibkan input `hidden_reason` minimal 3 karakter.
+   - Staff dapat menyembunyikan foto seketika dengan dialog konfirmasi yang mewajibkan input `hidden_reason` minimal 3 karakter.
    - Foto seketika hilang dari pandangan publik (`hidden_at = NOW()`).
 4. **Hapus Permanen**:
    - Eksklusif untuk peran `admin` dengan konfirmasi keamanan.
 
-### 4.4 Modal Unggah Media Staf (`MediaUploadDialog.tsx`)
+### 4.4 Modal Unggah Media Staff (`MediaUploadDialog.tsx`)
 - Memanggil endpoint `POST /api/staff/media/upload` (P2-402) via multipart form-data:
   - Input berkas gambar dengan validasi client (JPEG/PNG/WebP, maks 15 MB) dan pratinjau thumbnail sebelum upload.
   - Input teks alternatif (`alt_text`) wajib diisi minimal 3 karakter.
@@ -152,5 +152,5 @@ Menambahkan tab baru `"media"` pada `StaffDashboard` berdampingan dengan tab yan
 
 ### 5.3 Verifikasi Visual Browser Subagent
 - Membuka halaman publik `/media`, menguji filter kategori, menguji pembukaan Lightbox dan navigasi keyboard.
-- Membuka portal staf `/staff`, beralih ke tab `Media & Galeri`, menguji tampilan aset dan dialog upload.
+- Membuka portal staff `/staff`, beralih ke tab `Media & Galeri`, menguji tampilan aset dan dialog upload.
 - Mengambil tangkapan layar (screenshot) sebagai bukti visual untuk deskripsi Pull Request.

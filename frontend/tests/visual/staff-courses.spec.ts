@@ -54,7 +54,7 @@ test('Unicode text boundaries preserve supplementary characters and explain over
   await open(page,local,'editor');
   await card(page,`Course browser ${local.suffix}`).getByRole('button',{name:'Kelola lesson'}).click();
   await openForm(page.getByRole('button',{name:'Tambah Lesson',exact:true}));
-  await page.getByLabel('Slug',{exact:true}).fill(`unicode-${local.suffix}`);
+  await setAddress(page,`unicode-${local.suffix}`);
   const fields=[['Judul',199,'Judul'],['Ringkasan',499,'Ringkasan'],['Isi lesson',49999,'Isi lesson']] as const;
   for(const [name,count] of fields) {
     const input=page.getByRole('textbox',{name,exact:true});
@@ -86,12 +86,12 @@ test('catalog pagination reaches courses and a small parent beyond a thousand gl
   expect(local.execute(`select count(*) from public.courses where created_by='${local.editor}' and slug like 'catalogue-${local.suffix}-%';`)).toBe('1001');
   expect(local.execute(`select count(*) from public.course_lessons where created_by='${local.editor}';`)).toBe('1002');
   await open(page,local,'editor');
-  await page.getByPlaceholder('Cari judul atau slug...').fill(`Course browser ${local.suffix}`);
+  await page.getByPlaceholder('Cari judul…').fill(`Course browser ${local.suffix}`);
   const parent=card(page,`Course browser ${local.suffix}`); await expect(parent).toBeVisible();
   await parent.getByRole('button',{name:'Kelola lesson'}).click();
   await expect(card(page,'1002. Reachable late lesson')).toBeVisible();
   await page.getByRole('button',{name:'Kembali ke daftar course'}).click();
-  await page.getByPlaceholder('Cari judul atau slug...').fill(`Catalogue ${local.suffix} 1001`);
+  await page.getByPlaceholder('Cari judul…').fill(`Catalogue ${local.suffix} 1001`);
   await expect(card(page,`Catalogue ${local.suffix} 1001`)).toBeVisible();
 });
 async function submit(page: Page, expectedStatus = 200) {
@@ -110,8 +110,13 @@ async function status(page: Page, item: Locator, label: string) {
 }
 async function fillCourse(page: Page, title: string, slug: string) {
   await page.getByLabel('Judul',{exact:true}).fill(title);
-  await page.getByLabel('Slug',{exact:true}).fill(slug);
+  await setAddress(page,slug);
   await page.getByRole('textbox',{name:'Ringkasan',exact:true}).fill('Ringkasan sintetis.');
+}
+// The page address follows the title; "Ubah alamat" opens the field for an explicit value.
+async function setAddress(page: Page, slug: string) {
+  await page.getByRole('button',{name:'Ubah alamat',exact:true}).click();
+  await page.getByLabel('Alamat halaman',{exact:true}).fill(slug);
 }
 async function noOverflow(page: Page) {
   const overflow = await page.evaluate(() => ({
@@ -165,7 +170,7 @@ for (const role of ['admin','editor'] as const) test(`${role}: real draft, lesso
   await expect.poll(() => local.publicRows(courseId)).toEqual([]);
   await openForm(lesson.getByRole('button',{name:'Edit lesson',exact:true}));
   await expect(page.getByText('Perubahan langsung berlaku',{exact:false})).toBeVisible();
-  await expect(page.getByLabel('Slug',{exact:true})).toBeDisabled();
+  await expect(page.getByLabel('Alamat halaman',{exact:true})).toBeDisabled();
   await page.getByLabel('Nomor urut',{exact:true}).fill('5');
   await page.getByRole('textbox',{name:'Isi lesson',exact:true}).fill('Revisi Published.\n\nParagraf kedua.');
   const revised=await submit(page); expect(revised.data.status).toBe('published'); expect(revised.data.position).toBe(5);
@@ -187,7 +192,7 @@ for (const role of ['admin','editor'] as const) test(`${role}: real draft, lesso
   await status(page,parent,'Terbitkan');
   await expect.poll(async () => (await local.publicRows(courseId)).length).toBe(1);
   await openForm(parent.getByRole('button',{name:'Edit course',exact:true}));
-  await expect(page.getByLabel('Slug',{exact:true})).toBeDisabled();
+  await expect(page.getByLabel('Alamat halaman',{exact:true})).toBeDisabled();
   await page.getByRole('textbox',{name:'Ringkasan',exact:true}).fill('Revisi course Published langsung berlaku.');
   const parentRevision=await submit(page); expect(parentRevision.data.status).toBe('published');
   await expect(parent).toContainText('Revisi course Published langsung berlaku.');

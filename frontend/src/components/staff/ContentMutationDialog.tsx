@@ -8,6 +8,10 @@ import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { DateTimeInput, toDateTimeLocalValue } from "@/components/ui/DateTimeInput";
 import type { MediaAsset } from "@/types/media";
 
+const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-slate-200 p-3 text-sm text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy";
+const LABEL = "block text-sm font-semibold text-slate-700";
+const OPTIONAL = <span className="font-normal text-slate-500"> (opsional)</span>;
+
 interface ContentMutationDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -43,7 +47,6 @@ function getInitialFormData(
   if (entityType === "announcements") {
     return {
       title: "",
-      slug: "",
       summary: "",
       body: "",
       status: "draft",
@@ -52,7 +55,6 @@ function getInitialFormData(
   if (entityType === "events") {
     return {
       title: "",
-      slug: "",
       summary: "",
       body: "",
       starts_at: "",
@@ -65,7 +67,6 @@ function getInitialFormData(
   if (entityType === "schedules") {
     return {
       name: "",
-      slug: "",
       day_of_week: 6,
       start_time: "08:45:00",
       end_time: "10:00:00",
@@ -76,7 +77,6 @@ function getInitialFormData(
   }
   return {
     name: "",
-    slug: "",
     description: "",
     status: "draft",
   };
@@ -103,13 +103,6 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSlugify = (title: string) => {
-    return title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -149,17 +142,18 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
           type="button"
           onClick={onClose}
           disabled={isSaving}
-          className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-navy"
+          aria-label="Tutup form"
+          className="absolute right-3 top-3 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-navy"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <h3 className="text-lg font-bold text-navy">
+        <h3 className="pr-12 text-lg font-bold text-navy">
           {isEditing ? "Edit" : "Tambah"} {entityLabels[entityType]}
         </h3>
 
         {error && (
-          <div className="mt-3 rounded-xl bg-red-50 p-3 text-xs text-red-600">
+          <div role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
             {error}
           </div>
         )}
@@ -167,43 +161,19 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {/* Title or Name */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="content-title" className={LABEL}>
               {entityType === "departments" || entityType === "schedules"
                 ? "Nama"
                 : "Judul"}
             </label>
             <input
+              id="content-title"
               type="text"
               name={entityType === "departments" || entityType === "schedules" ? "name" : "title"}
               value={String(formData.name || formData.title || "")}
-              onChange={(e) => {
-                handleChange(e);
-                if (!isEditing && !formData.slug) {
-                  setFormData((prev) => ({
-                    ...prev,
-                    slug: handleSlugify(e.target.value),
-                  }));
-                }
-              }}
-              required
-              className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 text-xs text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
-            />
-          </div>
-
-          {/* Slug */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">
-              Slug (URL-friendly)
-            </label>
-            <input
-              type="text"
-              name="slug"
-              value={String(formData.slug || "")}
               onChange={handleChange}
               required
-              pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
-              title="Gunakan huruf kecil, angka, dan tanda hubung (-)"
-              className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 text-xs text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
+              className={FIELD}
             />
           </div>
 
@@ -243,7 +213,7 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
                 <DateTimeInput
                   type="time"
                   name="end_time"
-                  label="Selesai"
+                  label="Selesai (opsional)"
                   badge="WITA"
                   value={String(formData.end_time || "")}
                   onChange={handleChange}
@@ -251,17 +221,18 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="content-location" className={LABEL}>
                   Lokasi
                 </label>
                 <input
+                  id="content-location"
                   type="text"
                   name="location"
                   value={String(formData.location || "")}
                   onChange={handleChange}
                   placeholder="Contoh: Gereja GMAHK Rinegetan"
                   required
-                  className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 text-xs text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
+                  className={FIELD}
                 />
               </div>
             </>
@@ -292,17 +263,18 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="content-venue" className={LABEL}>
                   Lokasi / Tempat Kegiatan
                 </label>
                 <input
+                  id="content-venue"
                   type="text"
                   name="venue"
                   value={String(formData.venue || "")}
                   onChange={handleChange}
                   placeholder="Contoh: Gereja GMAHK Rinegetan / Rumah Keluarga Lengkong"
                   required
-                  className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 text-xs text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
+                  className={FIELD}
                 />
               </div>
 
@@ -334,65 +306,71 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
             </>
           )}
 
-          {/* Summary / Description */}
+          {/* Summary / Description (schedules have no such column, so the field is not shown) */}
+          {entityType !== "schedules" && (
           <div>
-            <label className="block text-xs font-semibold text-slate-700">
-              {entityType === "departments" ? "Deskripsi" : "Ringkasan Singkat"}
+            <label htmlFor="content-summary" className={LABEL}>
+              {entityType === "departments" ? <>Deskripsi{OPTIONAL}</> : "Ringkasan Singkat"}
             </label>
             <textarea
+              id="content-summary"
               name={entityType === "departments" ? "description" : "summary"}
               value={String(formData.description || formData.summary || "")}
               onChange={handleChange}
               required={entityType === "announcements" || entityType === "events"}
               maxLength={entityType === "departments" ? undefined : 500}
               rows={2}
-              className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 text-xs text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
+              className={FIELD}
             />
+            {entityType !== "departments" && <p className="mt-1 text-xs text-slate-500">Tampil di kartu daftar. Maksimal 500 karakter.</p>}
           </div>
+          )}
 
           {/* Body for announcements / events */}
           {(entityType === "announcements" || entityType === "events") && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Isi Lengkap</label>
+              <label htmlFor="content-body" className={LABEL}>Isi Lengkap{entityType === "events" && OPTIONAL}</label>
               <textarea
+                id="content-body"
                 name="body"
                 value={String(formData.body || "")}
                 onChange={handleChange}
                 required={entityType === "announcements"}
                 rows={4}
-                className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 text-xs text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
+                className={FIELD}
               />
             </div>
           )}
 
           {/* Status Selection */}
           <SelectDropdown
-            label="Status Awal"
+            label="Tampilkan di situs?"
             name="status"
             value={String(formData.status || "draft")}
             onChange={(val) => setFormData((prev) => ({ ...prev, status: val }))}
             options={[
-              { value: "draft", label: "Draft (Hanya Staf)", description: "Belum tampak oleh jemaat/publik" },
+              { value: "draft", label: "Draft (Hanya Staff)", description: "Belum tampak oleh jemaat/publik" },
               { value: "published", label: "Terbit (Publik)", description: "Dapat dilihat oleh semua pengunjung" },
               { value: "archived", label: "Arsip", description: "Disembunyikan dari rute publik aktif" },
             ]}
           />
 
-          <div className="flex items-center justify-end gap-2 pt-3">
+          {/* Stays reachable above the keyboard on phones. */}
+          <div className="sticky bottom-0 -mx-5 -mb-8 flex items-center justify-end gap-2 border-t border-slate-100 bg-white px-5 py-3 sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:px-0 sm:pt-3">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-xl bg-navy px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-navy/90 disabled:opacity-50"
+              className="min-h-11 rounded-xl bg-navy px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-navy/90 disabled:opacity-50"
             >
-              {isSaving ? "Menyimpan..." : "Simpan Konten"}
+              {isSaving ? "Menyimpan..." : "Simpan"}
             </button>
           </div>
         </form>

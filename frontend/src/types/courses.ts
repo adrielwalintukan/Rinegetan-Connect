@@ -17,6 +17,10 @@ export interface CourseLesson extends Course {
   course_id: string;
   body: string;
   position: number;
+  /** Optional PDF in the private course-files bucket; path and source are staff-only. */
+  attachment_path?: string | null;
+  attachment_source?: string | null;
+  attachment_size?: number | null;
 }
 
 export type PublicCourse = Pick<Course, "id" | "title" | "slug" | "summary" | "published_at" | "updated_at">;
@@ -25,7 +29,7 @@ export type PublicLessonSummary = Pick<CourseLesson,
   "id" | "course_id" | "title" | "slug" | "summary" | "position" | "published_at" | "updated_at"
 >;
 
-export type PublicLesson = PublicLessonSummary & { body: string };
+export type PublicLesson = PublicLessonSummary & { body: string; attachment_size: number | null };
 
 export interface CourseContent {
   courses: Course[];

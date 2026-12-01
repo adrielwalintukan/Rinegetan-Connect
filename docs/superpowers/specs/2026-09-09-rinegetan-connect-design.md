@@ -8,14 +8,14 @@ Menyediakan fondasi Next.js dan Supabase yang aman, mempertahankan website publi
 
 - Sebagai pengunjung, saya dapat membaca pengumuman, acara, jadwal, departemen, media, dan album foto terkini tanpa akun.
 - Sebagai Editor, saya dapat membuat draf, menerbitkan, mengarsipkan, dan mengoreksi konten publik.
-- Sebagai Admin, saya dapat mengundang/menonaktifkan staf, memeriksa audit trail, dan menghapus permanen secara aman.
+- Sebagai Admin, saya dapat mengundang/menonaktifkan staff, memeriksa audit trail, dan menghapus permanen secara aman.
 - Sebagai pengunjung, saya hanya melihat foto dengan consent publik dan hanya dapat mengunduh aset/koleksi yang secara eksplisit diizinkan.
 
 ## Desain fungsional
 
-### Akses staf
+### Akses staff
 
-Aplikasi memiliki rute masuk staf; pendaftaran publik dinonaktifkan. Admin mengundang Editor dan penerima membuat kata sandi melalui alur Supabase Auth. Rute terlindungi memverifikasi sesi serta peran di server sebelum render atau mutasi.
+Aplikasi memiliki rute masuk staff; pendaftaran publik dinonaktifkan. Admin mengundang Editor dan penerima membuat kata sandi melalui alur Supabase Auth. Rute terlindungi memverifikasi sesi serta peran di server sebelum render atau mutasi.
 
 ### CMS
 

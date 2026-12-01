@@ -27,7 +27,7 @@ Pengunjung browser
 Next.js di Vercel
   ├─ Server Components: query publik dan rendering
   ├─ Route Handlers: validasi, rate limit, Turnstile, unduhan ZIP
-  └─ Admin UI: sesi staf melalui Supabase Auth
+  └─ Admin UI: sesi staff melalui Supabase Auth
        │
        ▼
 Supabase
@@ -86,7 +86,7 @@ Tetapkan satu kontrak tipe untuk status konten, kategori, role, dan payload form
 
 Batas privasi ditegakkan sebagai daftar tolak di dalam worker, bukan sebagai akibat dari rute yang kebetulan tidak di-precache. `/staff`, `/api`, `/auth`, `/sekolah-sabat`, dan `/pelajari-alkitab` tidak pernah masuk cache dan tidak pernah dilayani dari cache. Hanya navigasi halaman (`request.mode === "navigate"`) ke rute shell yang di-cache; `fetch()` ke URL yang sama tidak disimpan.
 
-Worker didaftarkan hanya dari `src/app/(public)/layout.tsx`. Root layout tidak mendaftarkannya, karena root layout juga menaungi area staf dan mendaftarkannya di sana akan memberi halaman terautentikasi sebuah service worker.
+Worker didaftarkan hanya dari `src/app/(public)/layout.tsx`. Root layout tidak mendaftarkannya, karena root layout juga menaungi area staff dan mendaftarkannya di sana akan memberi halaman terautentikasi sebuah service worker.
 
 Versioning memakai build id dari commit (`generateBuildId`), bukan konstanta yang di-bump manual. Nama cache memuat build id, `activate` menghapus seluruh cache lain, dan `/sw.js` dikirim `no-cache` agar rilis tidak bisa dipaku pada shell lama. HTML memakai network-first supaya perubahan konten terlihat pada kunjungan berikutnya; `/_next/static/*` memakai cache-first karena namanya memuat hash isi.
 
@@ -98,7 +98,7 @@ Phase 2 tidak menjalankan form pastoral, pelajaran Sekolah Sabat dari API, PWA, 
 
 ## Reader Alkitab P3-002
 
-Tiga rute `/pelajari-alkitab`, `/pelajari-alkitab/[courseSlug]`, dan `/pelajari-alkitab/[courseSlug]/[lessonSlug]` memakai Server Components. `connection()` menunda query dan metadata sampai ada request. Build tidak menyamarkan kegagalan database reader menjadi katalog kosong. Fetch anonim terpisah dari sesi staf memakai Data Cache eksplisit `force-cache`, revalidate 60 detik dan tag `public-courses`; tidak memakai `force-dynamic` yang membatalkan cache data.
+Tiga rute `/pelajari-alkitab`, `/pelajari-alkitab/[courseSlug]`, dan `/pelajari-alkitab/[courseSlug]/[lessonSlug]` memakai Server Components. `connection()` menunda query dan metadata sampai ada request. Build tidak menyamarkan kegagalan database reader menjadi katalog kosong. Fetch anonim terpisah dari sesi staff memakai Data Cache eksplisit `force-cache`, revalidate 60 detik dan tag `public-courses`; tidak memakai `force-dynamic` yang membatalkan cache data.
 
 Query memakai proyeksi publik tanpa actor, pagination 500 baris sampai lengkap, filter Published dan parent course sebelum lesson. RLS tetap menegakkan akses. Body hanya dibaca untuk lesson yang dibuka; navigasi memakai metadata berurutan, termasuk posisi bercelah. Error query menuju boundary aman, berbeda dari kosong dan tidak ditemukan.
 

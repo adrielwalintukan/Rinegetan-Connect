@@ -82,7 +82,7 @@ export const ContentFilterBar: React.FC<ContentFilterBarProps> = ({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Cari judul atau slug..."
+          placeholder="Cari judul…"
           className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-9 pr-3 text-xs text-navy placeholder:text-slate-400 focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
         />
       </div>

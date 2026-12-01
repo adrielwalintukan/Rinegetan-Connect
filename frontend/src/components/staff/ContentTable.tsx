@@ -64,7 +64,8 @@ export const ContentTable: React.FC<ContentTableProps> = ({
     if (entityType === "events" && item.starts_at) {
       return `${item.starts_at.slice(0, 10)} · ${item.category || "Ibadah"}`;
     }
-    return item.category || item.slug;
+    if (item.category) return item.category;
+    return item.updated_at ? `Diperbarui ${new Date(item.updated_at).toLocaleDateString("id-ID", { timeZone: "Asia/Makassar", day: "numeric", month: "short", year: "numeric" })}` : "—";
   };
 
   return (
@@ -85,7 +86,6 @@ export const ContentTable: React.FC<ContentTableProps> = ({
               <tr key={item.id} className="block space-y-2 p-4 transition-colors hover:bg-slate-50/70 md:table-row md:space-y-0 md:p-0">
                 <td className="block md:table-cell md:px-6 md:py-4">
                   <p className="font-semibold text-slate-900">{getDisplayName(item)}</p>
-                  <p className="font-mono text-[0.6875rem] text-slate-400">/{item.slug}</p>
                 </td>
                 <td className="block text-slate-600 md:table-cell md:px-6 md:py-4">
                   <span>{getSubMeta(item)}</span>

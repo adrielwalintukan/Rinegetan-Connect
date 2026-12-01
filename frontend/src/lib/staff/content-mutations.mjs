@@ -1,6 +1,9 @@
 /**
  * Server-side mutation and validation rules for staff CMS operations.
  */
+import { slugify } from "../content/slug.mjs";
+import { UserFacingError } from "../api/errors.mjs";
+import { normalizeWorshipForm } from "../worship/services.mjs";
 
 export const SUPPORTED_ENTITIES = [
   "announcements",
@@ -8,6 +11,7 @@ export const SUPPORTED_ENTITIES = [
   "departments",
   "schedules",
   "media_assets",
+  "worship_services",
 ];
 
 export const VALID_STATUSES = ["draft", "published", "archived"];
@@ -47,7 +51,7 @@ export function validateDeletePayload(reason) {
  */
 export function assertCanMutateStatus(role) {
   if (role !== "editor" && role !== "admin") {
-    const error = new Error("not_staff: Hanya staf aktif (Editor atau Admin) yang dapat mengelola konten");
+    const error = new Error("not_staff: Hanya staff aktif (Editor atau Admin) yang dapat mengelola konten");
     /** @type {any} */ (error).code = "not_staff";
     throw error;
   }
@@ -108,6 +112,17 @@ export const ALLOWED_FIELDS = {
     "name",
     "slug",
     "description",
+    "status",
+  ],
+  worship_services: [
+    "service_type",
+    "service_date",
+    "start_time",
+    "end_time",
+    "location",
+    "host_family",
+    "notes",
+    "roles",
     "status",
   ],
   media_assets: [
@@ -178,6 +193,9 @@ export function sanitizeSavePayload(entityType, rawData) {
     }
   }
 
+  // Trust boundary: trim every text and drop blank names; the DB check validates the rest.
+  if (entityType === "worship_services") return normalizeWorshipForm(result);
+
   if (result.cover_asset_id === "") {
     result.cover_asset_id = null;
   }
@@ -188,3 +206,40 @@ export function sanitizeSavePayload(entityType, rawData) {
   return result;
 }
 
+
+/** DB length limits per table, minus room for a "-20" suffix. */
+const SLUG_MAX = { announcements: 216, events: 216, schedules: 216, departments: 116 };
+const MAX_SLUG_ATTEMPTS = 20;
+
+/**
+ * Sanitizes a save payload and owns the slug: generated from the title/name on create, never changed on edit.
+ * @param {string} entityType
+ * @param {Record<string, unknown>} rawData
+ * @param {boolean} isUpdate
+ */
+export function prepareSavePayload(entityType, rawData, isUpdate) {
+  const payload = sanitizeSavePayload(entityType, rawData);
+  if (!(entityType in SLUG_MAX)) return payload;
+  if (isUpdate) {
+    delete payload.slug;
+  } else {
+    payload.slug = slugify(payload.title ?? payload.name, SLUG_MAX[/** @type {keyof typeof SLUG_MAX} */ (entityType)]);
+  }
+  return payload;
+}
+
+/**
+ * Inserts, adding -2, -3, ... to the slug while it collides with an existing row.
+ * @param {(payload: Record<string, unknown>) => PromiseLike<{ data: any, error: any }>} insert
+ * @param {Record<string, unknown>} payload
+ */
+export async function insertWithUniqueSlug(insert, payload) {
+  const base = String(payload.slug);
+  for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS; attempt += 1) {
+    const slug = attempt === 1 ? base : `${base}-${attempt}`;
+    const { data, error } = await insert({ ...payload, slug });
+    if (!error) return data;
+    if (error.code !== "23505") throw error;
+  }
+  throw new UserFacingError("Sudah ada terlalu banyak konten dengan judul ini. Gunakan judul lain.");
+}

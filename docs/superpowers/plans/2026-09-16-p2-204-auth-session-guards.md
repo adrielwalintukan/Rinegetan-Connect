@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Menyediakan sign-in staf, acceptance undangan, reset password, refresh session berbasis cookie, logout, dan protected staff route tanpa public signup.
+**Goal:** Menyediakan sign-in staff, acceptance undangan, reset password, refresh session berbasis cookie, logout, dan protected staff route tanpa public signup.
 
 **Architecture:** Browser form memakai `createBrowserSupabaseClient`; callback, protected route, dan Route Handler memakai SSR client berbasis cookie. `frontend/src/proxy.ts` hanya memperbarui cookie dan melakukan optimistic redirect memakai `getClaims()`; validasi final Admin/Editor dilakukan server melalui `profiles` dan `staff_roles`.
 

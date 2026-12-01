@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof StaffAccessError) {
       return Response.json(
-        { error: error.code, message: "Sesi Anda berakhir atau akun tidak memiliki akses staf." },
+        { error: error.code, message: "Sesi Anda berakhir atau akun tidak memiliki akses staff." },
         { status: error.code === "not_authenticated" ? 401 : 403 },
       );
     }

@@ -49,7 +49,7 @@ Penomoran dan cakupan issue mengikuti [Issue Backlog Phase 2](PHASE-2-ISSUE-BACK
 
 ## Sprint 3 — CMS konten dan jadwal
 
-**Tujuan:** Menggantikan data contoh untuk informasi gereja yang dikelola staf.
+**Tujuan:** Menggantikan data contoh untuk informasi gereja yang dikelola staff.
 
 | Issue | Hasil |
 | --- | --- |
@@ -82,7 +82,7 @@ Penomoran dan cakupan issue mengikuti [Issue Backlog Phase 2](PHASE-2-ISSUE-BACK
 | --- | --- |
 | P2-501 | Quality gate dan CI: build, typecheck, lint, unit, E2E, accessibility, dan RLS coverage |
 | P2-502 | Deployment, backup/restore drill, logging, dan rollback smoke test |
-| P2-506 | Refactor UI publik dan portal staf mobile-first |
+| P2-506 | Refactor UI publik dan portal staff mobile-first |
 | P2-503 | Review Phase 2, PR kode menuju development, dan pilot checklist |
 
 **Exit criteria:** semua verifikasi hijau, backup/restore drill tercatat, runbook teruji, dan review mengonfirmasi seluruh exit criteria Phase 2.

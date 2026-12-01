@@ -5,7 +5,8 @@ import {
   SUPPORTED_ENTITIES,
   validateStatusTransition,
   assertCanMutateStatus,
-  sanitizeSavePayload,
+  prepareSavePayload,
+  insertWithUniqueSlug,
 } from "./content-mutations.mjs";
 import { UserFacingError } from "@/lib/api/errors";
 
@@ -14,7 +15,8 @@ export type ContentEntityType =
   | "events"
   | "departments"
   | "schedules"
-  | "media_assets";
+  | "media_assets"
+  | "worship_services";
 
 export interface StatusMutationParams {
   role: string;
@@ -77,7 +79,7 @@ export async function executeSaveContent(
     throw new UserFacingError(`Entitas tidak valid: ${params.entityType}`);
   }
 
-  const payload = sanitizeSavePayload(params.entityType, params.data);
+  const payload = prepareSavePayload(params.entityType, params.data, Boolean(params.id));
 
   if (params.id) {
     const { data, error } = await client
@@ -92,16 +94,15 @@ export async function executeSaveContent(
     }
     return data;
   } else {
-    const { data, error } = await client
-      .from(params.entityType)
-      .insert(payload)
-      .select()
-      .single();
-
-    if (error) {
-      throw error;
+    if (!("slug" in payload)) {
+      const { data, error } = await client.from(params.entityType).insert(payload).select().single();
+      if (error) throw error;
+      return data;
     }
-    return data;
+    return insertWithUniqueSlug(
+      (row) => client.from(params.entityType).insert(row).select().single(),
+      payload
+    );
   }
 }
 

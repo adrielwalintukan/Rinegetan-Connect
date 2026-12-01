@@ -4,7 +4,7 @@
 
 **Goal:** Menyediakan migration Supabase yang dapat diulang untuk skema CMS konten publik (`departments`, `announcements`, `events`), status enum (`draft`, `published`, `archived`), explicit grants, audit logging otomatis, dan Row Level Security (RLS) yang dibuktikan melalui pgTAP test serta TypeScript contract.
 
-**Architecture:** Tiga tabel konten publik (`departments`, `announcements`, `events`) tunduk pada RLS deny-by-default. Publik anonim hanya diizinkan membaca (`SELECT`) record dengan status `published`. Staf `editor` dapat membuat draft, memperbarui, dan mengarsipkan (soft-archive) tetapi dilarang melakukan `DELETE` permanen. Staf `admin` memiliki hak penuh termasuk penghapusan permanen. Setiap mutasi konten dicatat otomatis ke tabel `public.audit_logs`.
+**Architecture:** Tiga tabel konten publik (`departments`, `announcements`, `events`) tunduk pada RLS deny-by-default. Publik anonim hanya diizinkan membaca (`SELECT`) record dengan status `published`. Staff `editor` dapat membuat draft, memperbarui, dan mengarsipkan (soft-archive) tetapi dilarang melakukan `DELETE` permanen. Staff `admin` memiliki hak penuh termasuk penghapusan permanen. Setiap mutasi konten dicatat otomatis ke tabel `public.audit_logs`.
 
 **Tech Stack:** Supabase CLI 2.117.0, PostgreSQL 17, pgTAP, Next.js 16.3.4, Node.js 22.
 

@@ -1,6 +1,6 @@
-# Spesifikasi Desain P2-303: CMS Staf dan Audit Mutation
+# Spesifikasi Desain P2-303: CMS Staff dan Audit Mutation
 
-- **Issue:** P2-303 — CMS staf dan audit mutation
+- **Issue:** P2-303 — CMS staff dan audit mutation
 - **Sprint:** 3
 - **Status:** Draf Desain Disetujui
 - **Tanggal:** 2026-09-17
@@ -11,19 +11,19 @@
 
 ## 1. Latar Belakang & Tujuan
 
-Setelah skema database dan RLS untuk konten publik (`announcements`, `events`, `departments`) dan jadwal (`schedules`, `schedule_exceptions`) selesai dibangun di P2-301 dan P2-302, tahap berikutnya adalah menyediakan antarmuka manajemen konten (CMS) yang aman, efisien, dan ramah pengguna bagi staf gereja GMAHK Rinegetan di `/staff`.
+Setelah skema database dan RLS untuk konten publik (`announcements`, `events`, `departments`) dan jadwal (`schedules`, `schedule_exceptions`) selesai dibangun di P2-301 dan P2-302, tahap berikutnya adalah menyediakan antarmuka manajemen konten (CMS) yang aman, efisien, dan ramah pengguna bagi staff gereja GMAHK Rinegetan di `/staff`.
 
 Sesuai kriteria penerimaan P2-303:
 1. **Editor:** Dapat membuat draft, mempublikasikan (*publish*), dan mengarsipkan (*archive*) konten pengumuman, kegiatan, dan jadwal, serta mengembalikan ke status sebelumnya.
 2. **Admin:** Memiliki seluruh hak Editor, ditambah hak eksklusif untuk melakukan **penghapusan permanen (*permanent delete*)** dengan dialog konfirmasi dan pencatatan alasan (*reason*). Editor dilarang melakukan delete fisik.
-3. **Audit Mutation:** Setiap mutasi konten menghasilkan rekaman terredaksi pada tabel `public.audit_logs`, dan staf dapat meninjau linimasa mutasi tersebut melalui tab Log Audit.
+3. **Audit Mutation:** Setiap mutasi konten menghasilkan rekaman terredaksi pada tabel `public.audit_logs`, dan staff dapat meninjau linimasa mutasi tersebut melalui tab Log Audit.
 4. **Konsistensi UI:** Memanfaatkan Design System proyek (`container-site`, palet `navy`, `sabbath`, `cream`, komponen modular di `frontend/src/components/staff/`).
 
 ---
 
 ## 2. Arsitektur Otorisasi & Server Boundary
 
-### 2.1. Otoritas Berdasarkan Peran Staf
+### 2.1. Otoritas Berdasarkan Peran Staff
 
 | Aksi | Editor | Admin | Catatan Keamanan |
 | --- | --- | --- | --- |
@@ -52,11 +52,11 @@ Mutasi konten dijalankan melalui endpoint server yang aman di bawah `/api/staff/
 
 ---
 
-## 3. Struktur Antarmuka Staf (`/staff`)
+## 3. Struktur Antarmuka Staff (`/staff`)
 
-### 3.1. Halaman Utama Portal Staf (`frontend/src/app/staff/(protected)/page.tsx`)
+### 3.1. Halaman Utama Portal Staff (`frontend/src/app/staff/(protected)/page.tsx`)
 Menggantikan placeholder dengan dasbor manajemen lengkap berbasis server-component yang mengambil data awal terautentikasi dan merender komponen interaktif:
-- Mengambil sesi staf aktif (`role`, `user`).
+- Mengambil sesi staff aktif (`role`, `user`).
 - Mengambil ringkasan konten awal dari Supabase.
 - Meneruskan data ke komponen `StaffDashboard`.
 
@@ -107,7 +107,7 @@ Menggantikan placeholder dengan dasbor manajemen lengkap berbasis server-compone
 
 ### 4.2. Pencegahan Kebocoran Sensitif
 - Tidak ada token, secret key, atau data privat jemaat yang dicatat atau diekspos ke klien.
-- Respons mutasi hanya mengembalikan data publik/staf terautentikasi.
+- Respons mutasi hanya mengembalikan data publik/staff terautentikasi.
 
 ---
 

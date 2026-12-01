@@ -7,7 +7,7 @@ Modul ini menyediakan pipeline pemrosesan media berbasis `sharp` yang efisien, a
 2. **Pembersihan Metadata Privasi (EXIF/GPS)**: Menghapus 100% informasi lokasi GPS, data kamera, dan metadata personal lainnya.
 3. **Pipeline In-Memory JPEG Derivative**: Mengompresi gambar ke standar web (maksimal 1920x1920 px, kualitas JPEG 82) langsung di dalam memori tanpa pernah menyimpan file master/asli mentah pada storage pilot.
 4. **Pemantauan Kuota Storage 1 GB**: Menghitung ambang batas storage (70% Warning, 85% Freeze, 100% Exceeded) untuk mencegah eksploitasi kapasitas storage proyek.
-5. **Staff Upload API Route**: Endpoint terproteksi `POST /api/staff/media/upload` untuk staf editor dan admin.
+5. **Staff Upload API Route**: Endpoint terproteksi `POST /api/staff/media/upload` untuk staff editor dan admin.
 
 ---
 
@@ -60,4 +60,4 @@ Modul ini menyediakan pipeline pemrosesan media berbasis `sharp` yang efisien, a
 ---
 
 ## 📝 Catatan Tambahan
-Issue P2-402 berfokus pada infrastruktur backend dan pipeline pemrosesan media. Tidak ada perubahan UI pada issue ini. Antarmuka pengguna (Galeri Publik dan CMS Media Staf) akan dibangun pada issue selanjutnya: **`P2-403 — Galeri publik dan CMS media`**.
+Issue P2-402 berfokus pada infrastruktur backend dan pipeline pemrosesan media. Tidak ada perubahan UI pada issue ini. Antarmuka pengguna (Galeri Publik dan CMS Media Staff) akan dibangun pada issue selanjutnya: **`P2-403 — Galeri publik dan CMS media`**.

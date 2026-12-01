@@ -4,7 +4,7 @@
 
 **Goal:** Editor/Admin mengunggah satu berkas JSON course ke staging `course_imports`; Admin menyetujui lisensi sehingga course + lesson Draft dibuat secara atomik, atau menolak dengan alasan.
 
-**Architecture:** Parser murni (`lib/courses/imports.mjs`) memvalidasi berkas; database (`course_imports`, trigger, RLS, fungsi `approve_course_import` security definer) menegakkan aturan yang sama walau API dilewati. API staf tipis memakai client sesi. UI panel impor di tab Pelajari Alkitab memuat metadata, preview diambil per id.
+**Architecture:** Parser murni (`lib/courses/imports.mjs`) memvalidasi berkas; database (`course_imports`, trigger, RLS, fungsi `approve_course_import` security definer) menegakkan aturan yang sama walau API dilewati. API staff tipis memakai client sesi. UI panel impor di tab Pelajari Alkitab memuat metadata, preview diambil per id.
 
 **Tech Stack:** Next.js 16 App Router, React 19, Tailwind 3, Supabase (Postgres 17, RLS, pgTAP, CLI 2.122.0), Node test runner, Playwright.
 
@@ -636,7 +636,7 @@ git commit -m "feat(db): staging course_imports dan persetujuan lisensi Admin (P
 
 ---
 
-### Task 3: Operasi DB dan API staf
+### Task 3: Operasi DB dan API staff
 
 **Files:**
 - Create: `frontend/src/lib/courses/import-actions.mjs`, `frontend/src/lib/courses/import-actions.ts`
@@ -655,7 +655,7 @@ git commit -m "feat(db): staging course_imports dan persetujuan lisensi Admin (P
   - API: `POST /api/staff/course-imports` (body = isi berkas mentah) → `{ success: true, data: CourseImport }`; `GET /api/staff/course-imports/[id]` → `{ success: true, data: CourseImportPayload }`; `POST /api/staff/course-imports/[id]` body `{ action, note? }` → `{ success: true, data }`.
 
 **Acceptance Criteria:**
-- Sesi tidak ada/kadaluarsa 401, staf tidak aktif/bukan staf 403, tanpa query mutasi.
+- Sesi tidak ada/kadaluarsa 401, staff tidak aktif/bukan staff 403, tanpa query mutasi.
 - Editor approve/reject 403 sebelum query; berkas tidak valid 400/413 sebelum query; slug bentrok 409; id bukan UUID 400.
 - Error database tidak bocor ke respons.
 
@@ -803,7 +803,7 @@ export function importId(value) {
 }
 /** @param {'admin' | 'editor'} role */
 function staffOnly(role) {
-  if (role !== "admin" && role !== "editor") throw new CourseImportError("Hanya staf aktif yang dapat mengimpor materi.", 403);
+  if (role !== "admin" && role !== "editor") throw new CourseImportError("Hanya staff aktif yang dapat mengimpor materi.", 403);
 }
 
 /** Insert a validated file as pending staging; lifecycle columns are set by the database.
@@ -889,7 +889,7 @@ import { publicErrorMessage } from "@/lib/api/errors";
 
 export function staffError(error: StaffAccessError): Response {
   return Response.json(
-    { error: error.code === "not_authenticated" ? "Sesi berakhir. Silakan masuk kembali." : "Hanya staf aktif yang dapat mengelola materi." },
+    { error: error.code === "not_authenticated" ? "Sesi berakhir. Silakan masuk kembali." : "Hanya staff aktif yang dapat mengelola materi." },
     { status: error.code === "not_authenticated" ? 401 : 403 },
   );
 }
@@ -920,7 +920,7 @@ type Context = { params: Promise<{ id: string }> };
 function failure(error: unknown): Response {
   if (error instanceof StaffAccessError) {
     return Response.json(
-      { error: error.code === "not_authenticated" ? "Sesi berakhir. Silakan masuk kembali." : "Hanya staf aktif yang dapat mengelola materi." },
+      { error: error.code === "not_authenticated" ? "Sesi berakhir. Silakan masuk kembali." : "Hanya staff aktif yang dapat mengelola materi." },
       { status: error.code === "not_authenticated" ? 401 : 403 },
     );
   }
@@ -966,7 +966,7 @@ git commit -m "feat(api): unggah, preview, dan keputusan impor course (P3-003)" 
 
 ---
 
-### Task 4: UI panel impor di portal staf
+### Task 4: UI panel impor di portal staff
 
 **Files:**
 - Create: `frontend/src/components/staff/CourseImportPanel.tsx`, `frontend/src/components/staff/CourseImportDialogs.tsx`
@@ -1220,7 +1220,7 @@ export function CourseImportPanel({ imports, role, error, onNotification }: Prop
 }
 ```
 
-- [ ] **Step 5: Sambungkan ke CourseManager, StaffDashboard, dan halaman staf**
+- [ ] **Step 5: Sambungkan ke CourseManager, StaffDashboard, dan halaman staff**
 
 `CourseManager.tsx`: tambah props `imports?: CourseImport[]; importsError?: string | null; currentUserId: string;`, import `CourseImportPanel` dan tipe `CourseImport`, lalu di dalam `<section>` tepat sebelum `<div className="flex flex-wrap items-center justify-between gap-3">` daftar course:
 
@@ -1355,7 +1355,7 @@ Expected: semua test lulus (termasuk test lama).
 
 ```bash
 git add frontend/tests/visual/staff-courses.spec.ts
-git commit -m "test(e2e): alur impor course staf dan batas publik (P3-003)" -m "Refs #46"
+git commit -m "test(e2e): alur impor course staff dan batas publik (P3-003)" -m "Refs #46"
 ```
 
 ---

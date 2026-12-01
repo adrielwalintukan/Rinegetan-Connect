@@ -74,7 +74,7 @@
 - **Dependencies:** P2-201
 - **Acceptance criteria:** hanya Admin/Editor; role bukan user metadata; policy/grant explicit; audit redacted; RLS tests membuktikan allow dan deny.
 
-### P2-203 — Bootstrap Admin dan lifecycle staf
+### P2-203 — Bootstrap Admin dan lifecycle staff
 
 - **Label:** feature, auth, security, priority:critical
 - **Sprint:** 2
@@ -106,7 +106,7 @@
 - **Dependencies:** P2-301
 - **Acceptance criteria:** recurrence mingguan, add/override/cancel per tanggal, dan tampilan Asia/Makassar diuji.
 
-### P2-303 — CMS staf dan audit mutation
+### P2-303 — CMS staff dan audit mutation
 
 - **Label:** feature, frontend, auth, priority:critical
 - **Sprint:** 3
@@ -160,7 +160,7 @@
 - **Sprint:** 4
 - **Status:** selesai
 - **Dependencies:** P2-403
-- **Acceptance criteria:** admin dan editor dapat memilih/mengubah gambar seksi halaman publik (Hero beranda, Selamat Datang, Sekolah Sabat, Tentang Kami) melalui portal staf `/staff`; gambar tersimpan di Supabase Storage/media_assets; perubahan langsung ter-revalidasi ke halaman publik dengan fallback statis jika belum dikonfigurasi; audit log mutasi tercatat.
+- **Acceptance criteria:** admin dan editor dapat memilih/mengubah gambar seksi halaman publik (Hero beranda, Selamat Datang, Sekolah Sabat, Tentang Kami) melalui portal staff `/staff`; gambar tersimpan di Supabase Storage/media_assets; perubahan langsung ter-revalidasi ke halaman publik dengan fallback statis jika belum dikonfigurasi; audit log mutasi tercatat.
 
 ### P2-501 — Quality gate dan CI Phase 2
 
@@ -178,13 +178,13 @@
 - **Dependencies:** P2-501
 - **Acceptance criteria:** migration deploy/rollback runbook dijalankan; backup terenkripsi dibuat; restore nonproduksi dicatat; smoke test pilot lulus.
 
-### P2-506 — Refactor UI publik dan portal staf mobile-first
+### P2-506 — Refactor UI publik dan portal staff mobile-first
 
 - **Label:** feature, ui, accessibility, priority:high
 - **Sprint:** 5
 - **Status:** selesai (PR #25)
 - **Dependencies:** P2-502
-- **Acceptance criteria:** semua permukaan publik dan portal staf (Admin/Editor, seluruh fitur) nyaman di 320–1440px tanpa scroll horizontal; simbol Advent resmi dipakai di portal staf dan login; navbar portal satu baris dan konsisten antar tab; tabel menjadi kartu dan dialog menjadi bottom sheet di HP; tidak ada konten/fakta lokal karangan (kegiatan, khotbah, nama orang, kontak) — data lokal hanya dari CMS atau yang terverifikasi gereja; formulir yang belum tersimpan tidak boleh mengaku terkirim.
+- **Acceptance criteria:** semua permukaan publik dan portal staff (Admin/Editor, seluruh fitur) nyaman di 320–1440px tanpa scroll horizontal; simbol Advent resmi dipakai di portal staff dan login; navbar portal satu baris dan konsisten antar tab; tabel menjadi kartu dan dialog menjadi bottom sheet di HP; tidak ada konten/fakta lokal karangan (kegiatan, khotbah, nama orang, kontak) — data lokal hanya dari CMS atau yang terverifikasi gereja; formulir yang belum tersimpan tidak boleh mengaku terkirim.
 
 ### P2-503 — Review dan PR kode Phase 2
 

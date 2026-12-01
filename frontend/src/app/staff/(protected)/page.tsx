@@ -10,6 +10,8 @@ import type { Course, CourseImport, CourseLesson } from "@/types/courses";
 import type { ContentItem } from "@/components/staff/ContentTable";
 import { loadAuditLogs, loadPastoralAccessLogs } from "@/lib/staff/audit";
 import { loadCourseCollection } from "@/lib/courses/queries";
+import { loadDashboardStats } from "@/lib/staff/dashboard-stats";
+import type { WorshipService } from "@/lib/worship/services";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
 import type { StaffMember } from "@/components/staff/StaffManager";
 
@@ -44,6 +46,8 @@ export default async function StaffHomePage({
     visitRes,
     accessLogsRes,
     expiredRes,
+    dashboardStats,
+    worshipRes,
   ] = await Promise.all([
     client
       .from("announcements")
@@ -80,6 +84,17 @@ export default async function StaffHomePage({
     (async () => staff.role === "admin" ? await loadPastoralRows(client, "visitor_submissions") : { data: [], error: false })(),
     loadPastoralAccessLogs(client, staff.role),
     (async () => staff.role === "admin" ? await loadExpiredPastoralCounts(client) : { data: null, error: false })(),
+    loadDashboardStats(client),
+    // shortcut: newest 300 rosters only (about 6 years of weekly entries); add paging if the list ever needs older ones.
+    (async () => {
+      // Fails on its own: a missing table or a dropped connection must not take the whole portal down.
+      try {
+        const { data, error } = await client.from("worship_services").select("*").order("service_date", { ascending: false }).limit(300);
+        return { data, error: Boolean(error) };
+      } catch {
+        return { data: null, error: true };
+      }
+    })(),
   ]);
 
   // Fail closed: pastoral rows reach the browser only after their access audit is written.
@@ -140,6 +155,9 @@ export default async function StaffHomePage({
       initialPastoralAccessLogs={accessLogsRes.data}
       expiredPastoralCounts={expiredRes.data as PastoralCounts | null}
       expiredPastoralError={expiredRes.error ? "Jumlah data kedaluwarsa gagal dimuat. Silakan coba muat ulang." : null}
+      dashboardStats={dashboardStats}
+      initialWorshipServices={(worshipRes.data as WorshipService[]) || []}
+      worshipServicesError={worshipRes.error ? "Jadwal pelayanan gagal dimuat. Silakan coba muat ulang." : null}
       coursesError={coursesRes.error || lessonsRes.error ? "Materi gagal dimuat. Silakan coba muat ulang." : null}
     />
   );

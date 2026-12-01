@@ -89,11 +89,11 @@ from public.media_assets;
 
 ---
 
-## 5. Spesifikasi Endpoint Upload Staf
+## 5. Spesifikasi Endpoint Upload Staff
 
 ### `POST /api/staff/media/upload`
 
-- **Otorisasi:** Hanya dapat dipanggil oleh staf berstatus aktif dengan peran `editor` atau `admin`.
+- **Otorisasi:** Hanya dapat dipanggil oleh staff berstatus aktif dengan peran `editor` atau `admin`.
 - **Content-Type:** `multipart/form-data`
 - **Field Permintaan:**
   - `file` (File, wajib): File gambar.
@@ -102,7 +102,7 @@ from public.media_assets;
   - `subject_age_group` (String, opsional): `'general'` (default) atau `'child'`.
   - `album_id` (UUID, opsional): Jika foto langsung dimasukkan ke suatu album.
 - **Alur Eksekusi:**
-  1. Validasi session staf dan role via `requireStaffAuth()`.
+  1. Validasi session staff dan role via `requireStaffAuth()`.
   2. Periksa kuota storage: jika kuota >= 85%, tolak dengan `storage_quota_frozen`.
   3. Validasi mime type, ukuran buffer, dan integritas dimensi gambar.
   4. Jalankan pipeline `sharp` untuk menghasilkan buffer JPEG derivatif bersih.

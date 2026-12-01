@@ -267,10 +267,10 @@ Re-export `frontend/src/lib/forms/study-interest.ts` mengikuti pola `frontend/sr
 - Audit `study_interest.created` (insert) dan `study_interest.status_changed` (status berubah) di `public.audit_logs` dengan `changes = {status}` saja.
 - `check_form_rate`: hapus event form itu yang lebih tua dari 24 jam; `pg_advisory_xact_lock(hashtext(p_form || p_ip_hash))`; hitung event dalam window; bila `< p_limit` insert event dan `true`, selain itu `false`.
 
-- [ ] **Step 1: Tulis pgTAP** `supabase/tests/p3_004_study_interest.test.sql` meniru struktur `supabase/tests/p3_003_course_imports.test.sql` (user sintetis `...@example.invalid` dengan UUID prefix `91000000-...`, Admin aktif, Editor, Admin nonaktif, non-staf; `begin; select no_plan(); ... rollback;`). Kasus wajib:
+- [ ] **Step 1: Tulis pgTAP** `supabase/tests/p3_004_study_interest.test.sql` meniru struktur `supabase/tests/p3_003_course_imports.test.sql` (user sintetis `...@example.invalid` dengan UUID prefix `91000000-...`, Admin aktif, Editor, Admin nonaktif, non-staff; `begin; select no_plan(); ... rollback;`). Kasus wajib:
   - `set local role service_role`: insert lead valid berhasil; insert dengan kontak `'besok saja'`, nama 101 karakter, nama `' x'` (belum terpangkas) → `23514`.
   - anon: `select`/`insert` lead → `42501`; `select * from form_rate_events` → `42501`; `select check_form_rate(...)` → `42501`.
-  - authenticated non-staf dan Editor: `select` lead mengembalikan 0 baris; `update` mengembalikan 0 baris; `insert` → `42501`; `delete` → `42501`; `check_form_rate` → `42501`.
+  - authenticated non-staff dan Editor: `select` lead mengembalikan 0 baris; `update` mengembalikan 0 baris; `insert` → `42501`; `delete` → `42501`; `check_form_rate` → `42501`.
   - Admin nonaktif: 0 baris.
   - Admin: melihat lead; `update set status = 'contacted'` berhasil dan `handled_by` = Admin, `handled_at` terisi; `update set name = 'x'` → `23514` `study_interest_immutable`; `status = 'unknown'` → `23514`.
   - Audit: ada `study_interest.created` dan `study_interest.status_changed`; `select count(*) from audit_logs where entity_type = 'study_interest_leads' and (changes ? 'name' or changes ? 'contact' or changes ? 'message')` = 0.
@@ -412,7 +412,7 @@ export async function POST(request: Request): Promise<Response> {
 
 ---
 
-### Task 5: Tab staf "Minat belajar" (Admin) dan route status
+### Task 5: Tab staff "Minat belajar" (Admin) dan route status
 
 **Files:**
 - Create: `frontend/src/lib/forms/study-interest-admin.mjs` (+ `.ts`), `frontend/src/components/staff/StudyInterestManager.tsx`, `frontend/src/app/api/staff/study-interest/[id]/route.ts`

@@ -13,7 +13,7 @@ Menyediakan fondasi skema database, otorisasi eksplisit, dan Row Level Security 
 2. `announcements` (Warta dan pengumuman jemaat)
 3. `events` (Agenda dan kegiatan gereja)
 
-Desain ini memastikan konten berstatus `draft` dan `archived` terlindungi dari akses publik, mutasi staf diaudit secara otomatis, dan editor dapat mengelola konten tanpa memiliki akses penghapusan permanen (hanya `admin`).
+Desain ini memastikan konten berstatus `draft` dan `archived` terlindungi dari akses publik, mutasi staff diaudit secara otomatis, dan editor dapat mengelola konten tanpa memiliki akses penghapusan permanen (hanya `admin`).
 
 ---
 
@@ -31,7 +31,7 @@ Desain ini memastikan konten berstatus `draft` dan `archived` terlindungi dari a
 - TypeScript database types dan boundary test di `frontend/`.
 
 ### Di Luar Scope:
-- UI pengelolaan CMS staf (`/staff/cms/*`) — dikerjakan pada P2-303.
+- UI pengelolaan CMS staff (`/staff/cms/*`) — dikerjakan pada P2-303.
 - Logika recurrence jadwal mingguan dan exception WITA — dikerjakan pada P2-302.
 - Media Storage, upload file, dan galeri aset — dikerjakan pada Sprint 4 (P2-401–P2-404).
 - Public Next.js fetching dan revalidation cache — dikerjakan pada P2-304.
@@ -117,7 +117,7 @@ GRANT SELECT ON TABLE public.departments TO anon, authenticated;
 GRANT SELECT ON TABLE public.announcements TO anon, authenticated;
 GRANT SELECT ON TABLE public.events TO anon, authenticated;
 
--- Akses mutasi staf authenticated (dibatasi oleh RLS)
+-- Akses mutasi staff authenticated (dibatasi oleh RLS)
 GRANT INSERT, UPDATE, DELETE ON TABLE public.departments TO authenticated;
 GRANT INSERT, UPDATE, DELETE ON TABLE public.announcements TO authenticated;
 GRANT INSERT, UPDATE, DELETE ON TABLE public.events TO authenticated;

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { GridGuides } from "@/components/layout/CreationGrid";
 import { LessonLearningActions } from "@/components/learning/LessonLearningActions";
 import BackLink from "@/components/ui/BackLink";
+import { FileText } from "lucide-react";
+import { formatPdfSize, lessonPdfUrl } from "@/lib/courses/lesson-pdf";
 import { getPublicCourse, getPublicCourseLessons, getPublicLesson } from "@/lib/courses/public-queries";
 
 type Props = { params: Promise<{ courseSlug: string; lessonSlug: string }> };
@@ -50,6 +52,9 @@ export default async function BibleLesson({ params }: Props) {
         <p className="label-eyebrow mt-6">Pelajaran {lesson.position}</p>
         <h1 className="mt-3 text-3xl font-bold text-navy sm:text-4xl">{lesson.title}</h1>
         {lesson.summary && <p className="mt-5 whitespace-pre-line text-lg leading-relaxed text-slate-600">{lesson.summary}</p>}
+        {lesson.attachment_size ? <a href={lessonPdfUrl(lesson.id)} target="_blank" rel="noopener" className="btn-secondary mt-6 inline-flex min-h-11 items-center gap-2">
+          <FileText aria-hidden="true" className="h-5 w-5" />Buka PDF materi ({formatPdfSize(lesson.attachment_size)})
+        </a> : null}
         <div data-testid="lesson-body" className="mt-8 space-y-6 text-base leading-8 text-navy sm:text-lg">
           {lesson.body.replace(/\r\n?/g, "\n").split(/\n[\t ]*\n/).filter(paragraph => paragraph.trim()).map((paragraph, i) => <p key={i} className="whitespace-pre-line">{paragraph}</p>)}
         </div>

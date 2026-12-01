@@ -31,6 +31,8 @@ function loadTsx(path, boundaries = {}) {
     if (id === "@/lib/courses/import-actions") return require(resolve(root, "src/lib/courses/import-actions.mjs"));
     if (id === "@/lib/forms/study-interest-admin") return require(resolve(root, "src/lib/forms/study-interest-admin.mjs"));
     if (id === "@/lib/forms/pastoral-admin") return require(resolve(root, "src/lib/forms/pastoral-admin.mjs"));
+    if (id === "@/lib/staff/dashboard-stats") return require(resolve(root, "src/lib/staff/dashboard-stats.mjs"));
+    if (id === "@/lib/analytics/page-view") return require(resolve(root, "src/lib/analytics/page-view.mjs"));
     return require(id);
   }, testModule, testModule.exports);
   return testModule.exports;
@@ -103,6 +105,13 @@ function dashboard(role, initialTab) {
     "./StaffManager": { StaffManager: nullComponent },
     "./StudyInterestManager": { StudyInterestManager: nullComponent },
     "./PastoralManagers": { PastoralRetentionPanel: nullComponent, PrayerRequestManager: nullComponent, VisitManager: nullComponent },
+    // The real sidebar, so menu visibility is checked against what staff actually see.
+    "./StaffSidebar": loadTsx("src/components/staff/StaffSidebar.tsx", { "@/components/identity/AdventistSymbol": { AdventistSymbol: nullComponent } }),
+    "./DashboardOverview": { DashboardOverview: () => React.createElement("p", null, "Ringkasan dashboard") },
+    "./WorshipServiceManager": { WorshipServiceManager: nullComponent },
+    "./StaffTopbar": { StaffTopbar: nullComponent },
+    "@/lib/staff/portal-header": require(resolve(root, "src/lib/staff/portal-header.mjs")),
+    "@/lib/staff/dashboard-stats": require(resolve(root, "src/lib/staff/dashboard-stats.mjs")),
     "@/components/identity/AdventistSymbol": { AdventistSymbol: nullComponent },
     "@/lib/api/errors": require(resolve(root, "src/lib/api/errors.mjs")),
   });
@@ -183,7 +192,7 @@ test("admin pastoral rows are withheld when the access audit cannot be written",
 test("admin pastoral rows are shown after a count-only access audit", async () => {
   const db = database();
   const result = await pageResult("admin", db, "prayer");
-  assert.deepEqual(db.rpcs.map(([name]) => name).sort(), ["expired_pastoral_counts", "record_pastoral_access"]);
+  assert.deepEqual(db.rpcs.map(([name]) => name).sort(), ["expired_pastoral_counts", "notification_category_counts", "page_view_summary", "record_pastoral_access"]);
   assert.deepEqual(result.props.initialPrayerRequests, [auditEntry]);
   assert.equal(result.props.prayerRequestsError, null);
   assert.deepEqual(result.props.expiredPastoralCounts, { study_interest_leads: 0, prayer_requests: 0, visitor_submissions: 0 });
@@ -198,7 +207,8 @@ test("editor pastoral URLs start zero private form queries", async () => {
     assert.deepEqual(result.props.initialPrayerRequests, []);
     assert.deepEqual(result.props.initialVisits, []);
     assert.equal(result.props.initialTab, "announcements");
-    assert.deepEqual(db.rpcs, []);
+    // Only the count-only dashboard aggregates; no pastoral RPC.
+    assert.deepEqual(db.rpcs.map(([name]) => name).sort(), ["notification_category_counts", "page_view_summary"]);
   }
 });
 
@@ -238,7 +248,7 @@ test("audit timezone conversion honors explicit offsets and invalid timestamps r
 test("editor dashboard has no audit tab or audit content even with an initial audit selection", () => {
   const markup = dashboard("editor", "audit");
   assert.doesNotMatch(markup, /Log Audit|Linimasa Mutasi|content.updated/);
-  assert.match(markup, /Tambah Pengumuman/);
+  assert.match(markup, /Ringkasan dashboard/);
 });
 
 test("admin dashboard retains access to the audit tab and real occurred_at entries", () => {
@@ -256,7 +266,7 @@ test("editor ignores audit selections from both browser URL and local storage", 
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => "audit" } });
     const markup = dashboard("editor", undefined);
     assert.doesNotMatch(markup, /Log Audit|Linimasa Mutasi|content.updated/);
-    assert.match(markup, /Tambah Pengumuman/);
+    assert.match(markup, /Ringkasan dashboard/);
   } finally {
     if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
     else delete globalThis.window;

@@ -152,7 +152,7 @@ export async function POST(request: Request) {
     if (err instanceof StaffAccessError) {
       const status = err.code === "not_authenticated" ? 401 : 403;
       return Response.json(
-        { error: err.code, message: "Sesi Anda berakhir atau akun tidak memiliki akses staf." },
+        { error: err.code, message: "Sesi Anda berakhir atau akun tidak memiliki akses staff." },
         { status }
       );
     }

@@ -44,7 +44,7 @@ P2-201 tidak menerapkan migrasi remote dan tidak menjalankan `db push`, `migrati
 
 ## P2-202 — staff access foundation
 
-Migration `20260910151013_p2_202_access_control.sql` menyediakan enum `admin`/`editor`, `profiles`, `staff_roles`, `audit_logs`, helper authorization di schema `private`, trigger timestamp, explicit grants, dan RLS read-only. Tidak ada signup publik, user nyata, seed staf, client write, Storage, atau service-role key.
+Migration `20260910151013_p2_202_access_control.sql` menyediakan enum `admin`/`editor`, `profiles`, `staff_roles`, `audit_logs`, helper authorization di schema `private`, trigger timestamp, explicit grants, dan RLS read-only. Tidak ada signup publik, user nyata, seed staff, client write, Storage, atau service-role key.
 
 Jalankan dari root repository setelah container runtime lokal aktif. Karena proses `npm --prefix frontend` berjalan dari direktori `frontend`, path test memakai `../supabase/tests`:
 
@@ -70,7 +70,7 @@ npm run supabase --prefix frontend -- db push --linked --skip-vault
 
 Setelah push, verifikasi migration list dan Advisors remote secara read-only. Jangan menjalankan pgTAP fixture terhadap `--linked`; seluruh fixture test P2-202 hanya untuk database lokal dan selalu di-rollback.
 
-## P2-203 — bootstrap dan lifecycle staf
+## P2-203 — bootstrap dan lifecycle staff
 
 Migration `20260916135514_p2_203_staff_bootstrap.sql` menambahkan tiga RPC terkontrol: `bootstrap_first_admin(text)`, `provision_invited_editor(uuid, text)`, dan `deactivate_staff(uuid, text)`. Ketiganya memakai `SECURITY DEFINER`, validasi Admin aktif, advisory lock yang relevan, audit log ter-redaksi, dan `EXECUTE` hanya untuk `authenticated`; tidak ada grant DML tabel kepada client.
 

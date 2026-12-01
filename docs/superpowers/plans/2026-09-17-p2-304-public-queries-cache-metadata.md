@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Menghubungkan seluruh rute publik website GMAHK Rinegetan ke query Supabase berstatus `published`, menyediakan mekanisme cache Next.js dan revalidasi instan on-demand saat mutasi staf terjadi, merender komponen *Empty State* tematik saat data belum ada, serta melengkapi seluruh rute publik dengan metadata SEO terstandarisasi.
+**Goal:** Menghubungkan seluruh rute publik website GMAHK Rinegetan ke query Supabase berstatus `published`, menyediakan mekanisme cache Next.js dan revalidasi instan on-demand saat mutasi staff terjadi, merender komponen *Empty State* tematik saat data belum ada, serta melengkapi seluruh rute publik dengan metadata SEO terstandarisasi.
 
-**Architecture:** Modul server `queries.ts` mengeksekusi query publik menggunakan client Supabase anonim murni yang di-cache via Next.js `unstable_cache` (`revalidate: 60`, tags: `public-content`, `public-events`, `public-schedules`, `public-departments`, `public-announcements`). Rute mutasi staf memicu `revalidateTag` & `revalidatePath` seketika. Halaman publik Server Components menyuplai data riil ke komponen UI dengan graceful fallback ke `EmptyState.tsx`. Seluruh 7 rute publik mengekspor metadata SEO lengkap.
+**Architecture:** Modul server `queries.ts` mengeksekusi query publik menggunakan client Supabase anonim murni yang di-cache via Next.js `unstable_cache` (`revalidate: 60`, tags: `public-content`, `public-events`, `public-schedules`, `public-departments`, `public-announcements`). Rute mutasi staff memicu `revalidateTag` & `revalidatePath` seketika. Halaman publik Server Components menyuplai data riil ke komponen UI dengan graceful fallback ke `EmptyState.tsx`. Seluruh 7 rute publik mengekspor metadata SEO lengkap.
 
 **Tech Stack:** Next.js 16 (App Router, Turbopack, unstable_cache), TypeScript, Supabase SSR / Client, Tailwind CSS, Lucide React, Node.js native test runner.
 
@@ -13,8 +13,8 @@
 ## Global Constraints
 
 - Query publik dilarang membaca data berstatus selain `published`.
-- Modul query publik tidak boleh memanggil `cookies()` agar dapat di-cache secara statis dan ISR oleh Next.js tanpa membocorkan sesi staf.
-- Mutasi staf di `/api/staff/content/*` wajib memicu revalidasi tag cache publik dan path terkait.
+- Modul query publik tidak boleh memanggil `cookies()` agar dapat di-cache secara statis dan ISR oleh Next.js tanpa membocorkan sesi staff.
+- Mutasi staff di `/api/staff/content/*` wajib memicu revalidasi tag cache publik dan path terkait.
 - Komponen `EmptyState` harus menggunakan Design System gereja (`navy`, `sabbath`, `cream`, `container-site`).
 - Setiap rute publik wajib memiliki objek `metadata: Metadata` lengkap (Title, Description, OpenGraph `id_ID`).
 - Kualitas kode wajib memenuhi: 0 lint errors, 100% test:routes pass, dan Next.js production build bersih.
