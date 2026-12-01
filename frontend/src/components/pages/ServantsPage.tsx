@@ -19,7 +19,7 @@ const empty = (
 function GroupNav({ current }: { current: string | null }) {
   return (
     <nav aria-label="Kelompok pelayan jemaat" className="container-site pt-2">
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap justify-center gap-2">
         {[{ slug: null, label: "Semua", href: SERVANTS_BASE }, ...pages].map((entry) => (
           <li key={entry.href}>
             <Link
@@ -81,11 +81,17 @@ export function ServantsGroupPage({ page, data }: { page: ServantPage; data: Pub
         description={page.description}
       />
       <GroupNav current={page.slug} />
-      <div className="container-site space-y-12 pb-16 pt-8 sm:pb-24">
+      <div className="container-site space-y-16 pb-16 pt-10 sm:pb-24">
         {groups.length === 0 ? empty : groups.map((group) => (
           <section key={group.unit} aria-labelledby={named ? `unit-${group.unit}` : undefined}>
-            {named && <h2 id={`unit-${group.unit}`} className="mb-5 border-b border-navy/10 pb-3 text-2xl font-bold tracking-tight text-navy">{group.unit}</h2>}
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {named && (
+              <div className="mb-8 text-center">
+                <h2 id={`unit-${group.unit}`} className="text-xl font-bold uppercase tracking-[0.18em] text-navy sm:text-2xl">{group.unit}</h2>
+                <span aria-hidden="true" className="mx-auto mt-3 block h-0.5 w-12 rounded-full bg-sabbath-500" />
+              </div>
+            )}
+            {/* Centred rows like the UNKLAB faculty pages: a short last row stays in the middle. */}
+            <ul className="flex flex-wrap justify-center gap-x-6 gap-y-10">
               {group.people.map((entry) => <ServantCard key={entry.id} entry={entry} />)}
             </ul>
           </section>

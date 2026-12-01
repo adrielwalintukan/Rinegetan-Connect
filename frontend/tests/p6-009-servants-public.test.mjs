@@ -104,6 +104,8 @@ test("group pages render the term, unit headings and the group chips; empty data
   assert.match(html, /<h1[^>]*>Pimpinan Jemaat<\/h1>/);
   assert.match(html, /<h2[^>]*>Ketua Jemaat<\/h2>/);
   assert.match(html, /aria-current="page"[^>]*>Pimpinan Jemaat</);
+  assert.match(html, /<ul class="flex flex-wrap justify-center/, "rows are centred");
+  assert.match(html, /<h2[^>]*text-center|class="mb-8 text-center"/, "unit headings are centred");
   for (const page of SERVANT_PAGES) assert.ok(html.includes(`href="${page.href}"`), page.href);
   const empty = renderToStaticMarkup(React.createElement(ServantsGroupPage, { page: pimpinan, data: { termYear: null, entries: [] } }));
   assert.match(empty, /data-testid="servants-empty"/);
