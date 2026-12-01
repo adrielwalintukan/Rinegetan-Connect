@@ -9,7 +9,7 @@ import { createJpegDerivative } from "@/lib/media/derivative";
 import { publicErrorMessage } from "@/lib/api/errors";
 import { isConsentStatus, recordConsent } from "@/lib/media/consent";
 
-const MEDIA_CATEGORIES = ["ibadah", "pemuda", "sekolah_sabat", "sosial", "fellowship", "umum"];
+const MEDIA_CATEGORIES = ["ibadah", "pemuda", "sekolah_sabat", "sosial", "fellowship", "umum", "pelayan"];
 
 export async function POST(request: Request) {
   try {
