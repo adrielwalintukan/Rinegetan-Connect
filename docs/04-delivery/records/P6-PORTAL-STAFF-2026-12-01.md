@@ -34,3 +34,27 @@ PR #153 sampai #160 di `development`, dirilis lewat PR #161 (rencana tag `v2.3.0
 - Kode baru memilih `attachment_size` di halaman lesson publik, jadi migration `p6_004` wajib sudah masuk sebelum frontend baru dipromosikan. Syarat ini sudah terpenuhi.
 - Rilis frontend (merge #161 dan promote Vercel) beserta smoke test staff dilakukan sesudah catatan ini; tambahkan hasilnya di sini.
 - Arsip backup baru ini masih hanya di laptop pemilik backup (lihat tindak lanjut salinan kedua di runbook).
+
+## Tambahan 1 Desember 2026 (siang): Pelayan Jemaat (migration p6_008 dan p6_011)
+
+Dikerjakan oleh sesi agent atas permintaan eksplisit pemilik ("merge dan lakukan migration").
+
+| Langkah | Hasil |
+| --- | --- |
+| Kode | PR #165 (data dan Portal Staff), #166 (halaman publik dan kelompok Pendeta), dan #167 (Instagram dan YouTube) di `development` (commit `9e6cfbc`); CI hijau sebelum merge |
+| `supabase migration list --linked` sebelum push | hanya `20261204000000` dan `20261205000000` tertunda |
+| Backup terenkripsi pra-migration | `rinegetan-20261201T054648Z.tar.age`, 225.528 B, SHA-256 `d04d0f1b5c00164ff7327797384b9f9320752cf97681fd6433b3b83e3227a57e`; roles + schema + data (`--use-copy`) + manifest; dienkripsi ke public key pemilik backup (kunci privat tidak dibaca); plaintext dihapus; uji dekripsi oleh pemilik belum dilakukan |
+| Isi data saat backup | `auth.users` 3, `media_assets` 4, `audit_logs` 98, `course_lessons` 1, `page_view_daily` 8 |
+| `supabase db push --linked --dry-run` | tepat `p6_008_church_servants` dan `p6_011_church_pastors`, tanpa seed dan roles |
+| `supabase db push --linked` | berhasil; `migration list` sinkron, tidak ada yang tertunda |
+
+Pemeriksaan pasca-push (query baca saja):
+- `church_people` dan `church_assignments` ada dengan RLS aktif; keduanya kosong (0/0).
+- Constraint kategori memuat `pendeta`, `pimpinan`, `majelis`, `departemen`, `diakon`, `diakones`.
+- `import_church_assignments`: `authenticated` boleh, `anon` tidak.
+- `anon` hanya `select` pada `church_assignments` (RLS membatasi ke yang Terbit) dan tidak bisa insert ke `church_people`.
+- `authenticated` tetap tidak bisa insert ke `audit_logs`.
+
+Catatan:
+- Kode baru baru dideploy ke production setelah PR rilis `development` ke `main` di-merge. Sampai saat itu situs production belum memiliki halaman Pelayan Jemaat atau menu impor.
+- Daftar pelayan jemaat 2027 belum diimpor; Admin menempelkannya lewat Portal Staff setelah rilis, memeriksa pratinjau (termasuk peringatan ejaan mirip), lalu menerbitkan.
