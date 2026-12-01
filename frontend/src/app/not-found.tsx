@@ -6,7 +6,8 @@ import { ErrorPage, heroOutlineButton } from "@/components/sections/ErrorPage";
 
 export const metadata: Metadata = { title: "Halaman tidak ditemukan", robots: { index: false } };
 
-// Any unknown URL lands here; the public header and footer stay so visitors can keep browsing.
+// URLs that match no route render outside (public)/layout.tsx, so the site header and footer are added here.
+// notFound() inside a public page uses app/(public)/not-found.tsx, which must not repeat them.
 export default function NotFound() {
   return (
     <PageShell>

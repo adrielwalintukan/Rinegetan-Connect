@@ -28,6 +28,8 @@ test("every boundary exists and none prints the raw error message", () => {
   const notFound = read("app/not-found.tsx");
   assert.match(notFound, /PageShell/);
   assert.match(notFound, /robots: \{ index: false \}/);
+  // (public)/layout.tsx already renders the header and footer; wrapping again showed a double header.
+  assert.doesNotMatch(read("app/(public)/not-found.tsx"), /PageShell/);
   for (const file of ["app/error.tsx", "app/(public)/error.tsx", "app/global-error.tsx", "app/(public)/pelajari-alkitab/error.tsx"]) {
     const source = read(file);
     assert.match(source, /"use client"/, file);
