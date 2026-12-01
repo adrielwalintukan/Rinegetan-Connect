@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useId, useRef, useState } from "react";
-import { ImagePlus, Trash2, X } from "lucide-react";
+import { Crop, ImagePlus, Trash2, X } from "lucide-react";
+import { PhotoAdjuster } from "@/components/staff/PhotoAdjuster";
 import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { clientErrorMessage } from "@/lib/api/errors";
 import { getMediaPublicUrl } from "@/lib/media/url";
-import { PHOTO_ACCEPT, PHOTO_ENDPOINT, photoFields, photoProblem, scaleToFit } from "@/lib/church/servant-photo";
+import { PHOTO_ACCEPT, PHOTO_ENDPOINT, photoFields, photoProblem } from "@/lib/church/servant-photo";
 import type { MediaAsset } from "@/types/media";
 import { SERVANT_CATEGORIES, type ChurchAssignment, type ChurchPerson, type ServantCategory } from "@/types/church";
 
@@ -15,20 +16,6 @@ const LABEL = "block text-sm font-semibold text-slate-700";
 const OPTIONAL = <span className="font-normal text-slate-500"> (opsional)</span>;
 const key = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCase();
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
-
-/** Shrinks a photo in the browser so the upload stays far below Vercel's ~4.5 MB request limit. */
-async function shrink(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file); // applies the EXIF orientation
-  const { width, height } = scaleToFit(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Browser tidak dapat memproses foto ini.");
-  context.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Foto gagal diproses."))), "image/jpeg", 0.88));
-}
 
 export interface ServantSave {
   person: { id: string | null; full_name: string; honorific: string; photo_asset_id: string };
@@ -67,6 +54,7 @@ export function ServantDialog({ isOpen, isSaving, assignment, people, assignment
   const [consent, setConsent] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [adjust, setAdjust] = useState<{ src: string; revoke: boolean } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   if (!isOpen) return null;
 
@@ -76,27 +64,40 @@ export function ServantDialog({ isOpen, isSaving, assignment, people, assignment
   const eligiblePhotos = [...photos, ...uploaded].filter((asset) => asset.consent_status === "approved" && asset.status === "published" && !asset.hidden_at);
   const currentPhoto = eligiblePhotos.find((asset) => asset.id === form.photo_asset_id) ?? null;
 
-  const upload = async (file: File) => {
+  const closeAdjust = () => {
+    if (adjust?.revoke) URL.revokeObjectURL(adjust.src);
+    setAdjust(null);
+  };
+
+  // A chosen file is framed first (move, zoom, straighten); the framed result is what gets uploaded.
+  const pick = (file: File) => {
     setPhotoError(null);
     const problem = photoProblem(file);
     if (problem) return setPhotoError(problem);
     if (!form.full_name.trim()) return setPhotoError("Isi nama dulu, lalu pilih foto.");
+    closeAdjust();
+    setAdjust({ src: URL.createObjectURL(file), revoke: true });
+    if (fileInput.current) fileInput.current.value = "";
+  };
+
+  const upload = async (framed: Blob) => {
+    setPhotoError(null);
     setUploading(true);
     try {
       const body = new FormData();
-      body.append("file", await shrink(file), "foto.jpg");
+      body.append("file", framed, "foto.jpg");
       for (const [name, value] of Object.entries(photoFields(form.full_name))) body.append(name, value);
       const response = await fetch(PHOTO_ENDPOINT, { method: "POST", body });
       const json = await response.json().catch(() => ({}));
       if (!response.ok || !json.data) throw new Error(typeof json.message === "string" ? json.message : "Foto gagal diunggah. Silakan coba lagi.");
       setUploaded((prev) => [...prev, json.data as MediaAsset]);
       set("photo_asset_id", json.data.id);
+      closeAdjust();
       if (json.warning) setPhotoError(String(json.warning));
     } catch (err) {
       setPhotoError(clientErrorMessage(err, "Foto gagal diunggah. Silakan coba lagi."));
     } finally {
       setUploading(false);
-      if (fileInput.current) fileInput.current.value = "";
     }
   };
 
@@ -193,11 +194,17 @@ export function ServantDialog({ isOpen, isSaving, assignment, people, assignment
                 </label>
                 <div className="flex flex-wrap gap-2">
                   <input ref={fileInput} id="servant-photo-file" type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-label="Pilih berkas foto"
-                    onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); }} />
+                    onChange={(e) => { const file = e.target.files?.[0]; if (file) pick(file); }} />
                   <button type="button" onClick={() => fileInput.current?.click()} disabled={!consent || uploading || isSaving}
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-navy/20 px-4 text-sm font-semibold text-navy hover:bg-navy-50 disabled:opacity-50">
                     <ImagePlus className="h-4 w-4" aria-hidden="true" />{uploading ? "Mengunggah..." : currentPhoto ? "Ganti foto" : "Unggah foto"}
                   </button>
+                  {currentPhoto && (
+                    <button type="button" onClick={() => { closeAdjust(); setAdjust({ src: getMediaPublicUrl(currentPhoto.storage_path), revoke: false }); }} disabled={!consent || uploading || isSaving}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-navy/20 px-4 text-sm font-semibold text-navy hover:bg-navy-50 disabled:opacity-50">
+                      <Crop className="h-4 w-4" aria-hidden="true" />Atur foto
+                    </button>
+                  )}
                   {currentPhoto && (
                     <button type="button" onClick={() => set("photo_asset_id", "")} disabled={uploading || isSaving}
                       className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">
@@ -210,6 +217,7 @@ export function ServantDialog({ isOpen, isSaving, assignment, people, assignment
             <p id="servant-photo-help" className="mt-3 text-xs text-slate-500">
               {consent ? "Pilih foto JPG, PNG, atau WebP. Foto dikecilkan otomatis dan disimpan setelah Anda menekan Simpan." : "Centang persetujuan dulu untuk mengaktifkan tombol unggah."} Foto potret tidak muncul di galeri.
             </p>
+            {adjust && <div className="mt-3"><PhotoAdjuster src={adjust.src} busy={uploading} onCancel={closeAdjust} onConfirm={(blob) => void upload(blob)} /></div>}
             {photoError && <p role="alert" className="mt-2 break-words rounded-xl bg-red-50 p-3 text-sm text-red-700">{photoError}</p>}
             {eligiblePhotos.length > 0 && (
               <details className="mt-3 text-sm">
