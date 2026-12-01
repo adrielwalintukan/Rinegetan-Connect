@@ -26,6 +26,8 @@ test("Supported entities and valid statuses constants are defined correctly", ()
     "schedules",
     "media_assets",
     "worship_services",
+    "church_people",
+    "church_assignments",
   ]);
   assert.deepEqual(VALID_STATUSES, ["draft", "published", "archived"]);
 });

@@ -18,6 +18,7 @@ import {
   Users,
   LayoutDashboard,
   ClipboardList,
+  UsersRound,
 } from "lucide-react";
 import { CourseManager } from "./CourseManager";
 import type { Course, CourseImport, CourseLesson } from "@/types/courses";
@@ -37,6 +38,8 @@ import { StaffTopbar } from "./StaffTopbar";
 import { buildSearchIndex, buildStaffNotifications } from "@/lib/staff/portal-header";
 import { DashboardOverview } from "./DashboardOverview";
 import { WorshipServiceManager } from "./WorshipServiceManager";
+import { ServantManager } from "./ServantManager";
+import type { ChurchAssignment, ChurchPerson } from "@/types/church";
 import type { WorshipService } from "@/lib/worship/services";
 import { witaToday, type DashboardStats } from "@/lib/staff/dashboard-stats";
 import { STAFF_DEVICE_KEY } from "@/lib/analytics/page-view";
@@ -77,6 +80,9 @@ interface StaffDashboardProps {
   dashboardStats?: DashboardStats | null;
   initialWorshipServices?: WorshipService[];
   worshipServicesError?: string | null;
+  initialChurchPeople?: ChurchPerson[];
+  initialChurchAssignments?: ChurchAssignment[];
+  churchError?: string | null;
 }
 
 export type TabType =
@@ -87,6 +93,7 @@ export type TabType =
   | "schedules"
   | "worship"
   | "departments"
+  | "servants"
   | "media"
   | "banners"
   | "audit"
@@ -127,6 +134,9 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   dashboardStats,
   initialWorshipServices = [],
   worshipServicesError,
+  initialChurchPeople = [],
+  initialChurchAssignments = [],
+  churchError,
 }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>(() => {
@@ -138,6 +148,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       "schedules",
       "worship",
       "departments",
+      "servants",
       "media",
       "banners",
       ...(role === "admin" ? (["interest", "prayer", "visit", "audit", "staff"] as const) : []),
@@ -398,6 +409,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
     { id: "schedules" as TabType, label: "Jadwal Rutin", icon: Clock },
     { id: "worship" as TabType, label: "Jadwal Pelayanan", icon: ClipboardList },
     { id: "departments" as TabType, label: "Departemen", icon: Building },
+    { id: "servants" as TabType, label: "Pelayan Jemaat", icon: UsersRound },
     { id: "media" as TabType, label: "Media & Galeri", icon: ImageIcon },
     { id: "banners" as TabType, label: "Banner Halaman", icon: LayoutTemplate },
     ...(role === "admin" ? [
@@ -463,7 +475,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           <h1 className="text-xl font-bold text-navy sm:text-2xl">{activeLabel}</h1>
 
           {/* Create Button (only for content tabs) */}
-          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
             <button
               type="button"
               onClick={() => {
@@ -497,6 +509,8 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
             />
           ) : activeTab === "worship" ? (
             <WorshipServiceManager initialServices={initialWorshipServices} role={role} error={worshipServicesError} onNotification={showNotification} />
+          ) : activeTab === "servants" ? (
+            <ServantManager people={initialChurchPeople} assignments={initialChurchAssignments} photos={initialMediaAssets} role={role} error={churchError} onNotification={showNotification} />
           ) : activeTab === "courses" ? (
             <CourseManager courses={initialCourses} lessons={initialCourseLessons} role={role} onNotification={showNotification} error={coursesError} imports={initialCourseImports} importsError={courseImportsError} />
           ) : activeTab === "interest" ? (
@@ -565,7 +579,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       </main>
 
       {/* Dialogs */}
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <ContentMutationDialog
           key={`${activeTab}_${editingItem?.id || "new"}`}
           isOpen={isMutationOpen}
@@ -581,7 +595,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         />
       )}
 
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <DeleteConfirmationDialog
           isOpen={isDeleteOpen}
           onClose={() => {
