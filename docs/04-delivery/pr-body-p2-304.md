@@ -1,7 +1,7 @@
 ## 🎯 Ringkasan Perubahan (Issue P2-304)
 
 Pull Request ini menyelesaikan issue backlog Sprint 3 **`P2-304 — Query publik, cache/revalidation, empty states, dan metadata`**. 
-Seluruh komponen halaman publik kini terintegrasi langsung dengan database Supabase secara aman, dilengkapi on-demand revalidation hooks saat konten dimutasi oleh tim staf, menampilkan **thematic EmptyState** murni saat data belum tersedia, serta menyertakan konfigurasi metadata SEO standar industri untuk ketujuh rute publik.
+Seluruh komponen halaman publik kini terintegrasi langsung dengan database Supabase secara aman, dilengkapi on-demand revalidation hooks saat konten dimutasi oleh tim staff, menampilkan **thematic EmptyState** murni saat data belum tersedia, serta menyertakan konfigurasi metadata SEO standar industri untuk ketujuh rute publik.
 
 ---
 
@@ -40,11 +40,11 @@ Daftar kelas dan jadwal diskusi mingguan terstruktur rapi dengan link navigasi.
 
 ### 2. On-Demand Cache Invalidation & ISR
 - Query publik dibungkus tag cache: `public-content`, `public-announcements`, `public-events`, `public-schedules`, `public-departments`.
-- Fungsi `triggerPublicRevalidation(entityType)` diintegrasikan ke tiga endpoint mutasi staf:
+- Fungsi `triggerPublicRevalidation(entityType)` diintegrasikan ke tiga endpoint mutasi staff:
   - `POST /api/staff/content/status` (perubahan status draft <-> published <-> archived)
   - `POST /api/staff/content/save` (pembuatan dan pengeditan konten)
   - `POST /api/staff/content/delete` (soft delete / permanent delete)
-- Ketika staf mempublikasikan atau mengubah konten, tag cache dan rute terkait (`/`, `/kegiatan`, `/sekolah-sabat`, `/pelayanan`) seketika direvalidasi via `revalidateTag` & `revalidatePath`.
+- Ketika staff mempublikasikan atau mengubah konten, tag cache dan rute terkait (`/`, `/kegiatan`, `/sekolah-sabat`, `/pelayanan`) seketika direvalidasi via `revalidateTag` & `revalidatePath`.
 
 ### 3. Reusable Thematic `EmptyState` Component
 - Dibuat komponen modular [`frontend/src/components/ui/EmptyState.tsx`](file:///c:/Users/Acer/Documents/Adriel%20Walintukan%20-%20Document/Project/Rinegetan-Connect/frontend/src/components/ui/EmptyState.tsx) sesuai Church Design System tokens:
@@ -82,7 +82,7 @@ Daftar kelas dan jadwal diskusi mingguan terstruktur rapi dengan link navigasi.
 
 ## 📋 Checklist Reviewer
 - [x] Query publik memfilter data `published` saja dan aman dari kebocoran draft/arsip.
-- [x] API mutasi konten staf memicu revalidasi tag `public-content` dan `public-{entityType}`.
+- [x] API mutasi konten staff memicu revalidasi tag `public-content` dan `public-{entityType}`.
 - [x] Halaman menampilkan EmptyState ramah jemaat ketika belum ada item terbit.
 - [x] Seluruh 7 rute publik memiliki metadata SEO valid dengan tag OpenGraph.
 - [x] Tidak ada secrets atau environment variables sensitif yang terpapar ke client.

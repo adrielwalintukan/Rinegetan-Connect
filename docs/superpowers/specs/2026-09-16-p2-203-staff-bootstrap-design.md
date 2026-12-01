@@ -1,20 +1,20 @@
 # P2-203 Staff Bootstrap dan Lifecycle — Design
 
 **Status:** Draft implementasi, disetujui untuk ditulis pada 2026-09-16  
-**Issue:** P2-203 — Bootstrap Admin dan lifecycle staf  
+**Issue:** P2-203 — Bootstrap Admin dan lifecycle staff  
 **Branch:** `feature/p2-203-staff-bootstrap`
 
 ## Tujuan
 
-Menyediakan jalur bootstrap Admin pertama dan lifecycle Admin/Editor yang dapat diulang, diaudit, dan tidak membuka pendaftaran publik. Jalur ini hanya untuk staf internal; tidak ada role Member, public signup, atau operasi konten CMS di P2-203.
+Menyediakan jalur bootstrap Admin pertama dan lifecycle Admin/Editor yang dapat diulang, diaudit, dan tidak membuka pendaftaran publik. Jalur ini hanya untuk staff internal; tidak ada role Member, public signup, atau operasi konten CMS di P2-203.
 
 ## Scope
 
 ### Termasuk
 
 - Konfigurasi Supabase Auth lokal dengan signup publik dan email signup dinonaktifkan.
-- Prosedur database terkontrol untuk bootstrap Admin pertama, provisioning Editor yang sudah diundang, dan deactivation staf.
-- Validasi bahwa hanya Admin aktif yang dapat mengelola staf.
+- Prosedur database terkontrol untuk bootstrap Admin pertama, provisioning Editor yang sudah diundang, dan deactivation staff.
+- Validasi bahwa hanya Admin aktif yang dapat mengelola staff.
 - Proteksi Admin terakhir agar tidak dapat dinonaktifkan.
 - Audit log ter-redaksi untuk setiap mutasi lifecycle.
 - Server-only Supabase admin client untuk memanggil Auth Admin API saat mengirim undangan.
@@ -49,7 +49,7 @@ Pemilik project membuat user Auth pertama melalui Dashboard atau Auth Admin API.
 
 Route server menerima email dan display name, memvalidasi input, lalu memastikan caller adalah Admin aktif memakai client SSR berbasis cookie. Route memakai client admin dengan `SUPABASE_SECRET_KEY` hanya untuk `auth.admin.inviteUserByEmail`. User ID hasil invite dipasangkan melalui `public.provision_invited_editor(target_user_id, display_name)`, yang memeriksa bahwa target Auth user ada, belum memiliki profile/role, dan caller adalah Admin aktif. Jika provisioning gagal setelah invite berhasil, route menghapus user Auth yang baru dibuat sebagai kompensasi dan mengembalikan error generik tanpa membocorkan secret atau payload internal.
 
-### 4. Deactivation staf
+### 4. Deactivation staff
 
 `public.deactivate_staff(target_user_id, reason)` hanya dapat dipanggil Admin aktif dan hanya menonaktifkan target dengan role Editor. Fungsi mengubah `profiles.is_active = false` dan menulis audit `staff.deactivated`. Admin tidak dapat menonaktifkan Admin lain atau dirinya sendiri melalui fungsi ini, sehingga akun Admin terakhir tidak dapat terkunci karena operasi lifecycle biasa. Status aktif menjadi bagian dari setiap helper authorization sehingga sesi lama tidak lagi memiliki akses aplikasi setelah deactivation.
 
@@ -131,7 +131,7 @@ Test harus membuktikan:
 
 - Bootstrap Admin pertama dapat dilakukan satu kali tanpa public signup.
 - Admin dapat mengundang dan memasangkan Editor melalui server-only path.
-- Admin dapat menonaktifkan Editor; akses database dan aplikasi staf nonaktif terblokir.
+- Admin dapat menonaktifkan Editor; akses database dan aplikasi staff nonaktif terblokir.
 - Setiap lifecycle mutation memiliki audit log ter-redaksi.
 - Tidak ada service/secret key pada bundle browser, response, fixture, atau repository.
 - Seluruh migration/test/runbook dapat dijalankan ulang pada Supabase local workflow.

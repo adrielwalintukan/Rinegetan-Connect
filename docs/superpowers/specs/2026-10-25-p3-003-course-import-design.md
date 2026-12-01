@@ -9,7 +9,7 @@
 | Keputusan | Pilihan |
 | --- | --- |
 | Lingkup | Pelajari Alkitab (Course → Lesson P3-001). Bukan Sekolah Sabat; Adventech tetap Phase 4. |
-| Sumber | Berkas yang disiapkan staf dari sumber apa pun; sumber dan lisensi diisi per impor. Tidak ada koneksi ke situs/API pihak ketiga. |
+| Sumber | Berkas yang disiapkan staff dari sumber apa pun; sumber dan lisensi diisi per impor. Tidak ada koneksi ke situs/API pihak ketiga. |
 | Format | Satu berkas JSON berisi satu course dan lesson-lessonnya. |
 | Batas | Berkas maksimal 2 MB; 1–100 lesson per course. |
 | Peran | Editor dan Admin mengimpor; hanya Admin menyetujui lisensi. |
@@ -18,11 +18,11 @@
 
 ## Tujuan dan ukuran selesai
 
-Staf dapat memasukkan satu seri materi dari luar tanpa mengetik ulang, dengan jaminan:
+Staff dapat memasukkan satu seri materi dari luar tanpa mengetik ulang, dengan jaminan:
 
 - Semua hasil impor masuk staging (`course_imports`) lalu Draft; tidak ada hasil langsung Published.
 - Validasi mencakup struktur, URL, bahasa, duplikasi, sumber dan lisensi.
-- Staf meninjau preview sebelum keputusan; perbaikan isi setelah Draft memakai CMS P3-001.
+- Staff meninjau preview sebelum keputusan; perbaikan isi setelah Draft memakai CMS P3-001.
 - Sumber/lisensi tercatat dan disetujui Admin sebelum materi masuk tabel course, sehingga tidak dapat diterbitkan sebelum review hak pakai.
 - Publik tidak pernah melihat data staging maupun course hasil impor sebelum diterbitkan lewat lifecycle biasa.
 
@@ -61,7 +61,7 @@ Satu parser (`lib/courses/imports.mjs`) dipakai API; pesan kesalahan berbahasa I
 | Struktur | Objek dengan kunci persis seperti format; kunci lain ditolak; `format` harus `rinegetan-course-import/1` |
 | Teks | Normalisasi dan batas sama dengan CMS P3-001: judul 1–200, ringkasan ≤ 500, isi lesson 1–50.000 karakter (wajib terisi), tanpa karakter NUL; slug pola P3-001 maksimal 220 |
 | Posisi | Bilangan bulat 1–2.147.483.647 |
-| Bahasa | `language` wajib `"id"`; isi tidak dideteksi otomatis, staf memeriksa di preview |
+| Bahasa | `language` wajib `"id"`; isi tidak dideteksi otomatis, staff memeriksa di preview |
 | URL | Opsional; bila ada hanya `https://`, maksimal 2.048 karakter, tanpa userinfo, harus terurai oleh `URL` |
 | Sumber/lisensi | `source.name`, `source.rights_holder`, `license.name` wajib (1–200); `license.notes` opsional ≤ 1.000 |
 | Duplikasi dalam berkas | Slug lesson dan nomor urut lesson unik |
@@ -109,9 +109,9 @@ Approve hanya lewat fungsi ini. Update langsung oleh Admin hanya untuk penolakan
 ## API dan UI
 
 - `POST /api/staff/course-imports` — Editor/Admin; validasi lalu insert `pending`. Kesalahan validasi 400, slug bentrok 409.
-- `POST /api/staff/course-imports/[id]` dengan aksi `approve` atau `reject` (alasan) — Admin. Setelah approve, UI me-refresh daftar course staf.
-- Daftar impor memuat metadata saja (tanpa payload), maksimal 50 terbaru dengan `pending` di atas, lewat client sesi (RLS). Payload untuk preview diambil per `id` saat staf membuka **Lihat preview**.
-- Tab Pelajari Alkitab di portal staf:
+- `POST /api/staff/course-imports/[id]` dengan aksi `approve` atau `reject` (alasan) — Admin. Setelah approve, UI me-refresh daftar course staff.
+- Daftar impor memuat metadata saja (tanpa payload), maksimal 50 terbaru dengan `pending` di atas, lewat client sesi (RLS). Payload untuk preview diambil per `id` saat staff membuka **Lihat preview**.
+- Tab Pelajari Alkitab di portal staff:
   - Tombol **Impor JSON** (Editor/Admin) membuka dialog unggah memakai pola modal yang ada; berkas dibaca di browser dan dikirim sebagai JSON; kesalahan tampil per field.
   - Daftar **Impor** (status pending di atas) dengan sumber, pemegang hak, dan lisensi; **Lihat preview** menampilkan course dan lesson sebagai teks berparagraf seperti reader (dirender React sebagai teks, bukan HTML).
   - Bila pengunggah dan penyetuju orang yang sama, tampil label "Diunggah dan disetujui oleh orang yang sama"; Admin tetap boleh menyetujui impornya sendiri.
@@ -123,7 +123,7 @@ Approve hanya lewat fungsi ini. Update langsung oleh Admin hanya untuk penolakan
 
 - **pgTAP:** grant/RLS per peran (anon ditolak, Editor tidak dapat approve/reject, tidak ada delete); insert langsung dengan status/metadata palsu dipaksa `pending`; payload melebihi batas/jumlah lesson tidak cocok ditolak; slug yang sudah dipakai course ditolak saat insert; payload dan data lisensi immutable; Admin tidak dapat update langsung ke `approved`; approve membuat course + lesson Draft dari field yang diizinkan saja dan menautkan `course_id`; approve kedua pada impor yang sama ditolak; slug bentrok membatalkan seluruh approve; audit tercatat tanpa payload.
 - **Unit (Node):** parser untuk berkas valid dan setiap aturan yang dilanggar (ukuran, kunci asing, format, bahasa, URL, teks, posisi/slug ganda, sumber/lisensi kosong, jumlah lesson).
-- **Kontrak/route:** rute baru menolak staf tidak aktif dan peran yang salah.
+- **Kontrak/route:** rute baru menolak staff tidak aktif dan peran yang salah.
 - **Playwright (suite staff-courses, CI):** Editor mengimpor dan melihat preview; Editor tidak melihat tombol keputusan; Admin menolak dengan alasan; Admin menyetujui lalu course Draft tampil; anonim tidak melihat course sebelum terbit; 320 px dan keyboard.
 
 ## Di luar scope

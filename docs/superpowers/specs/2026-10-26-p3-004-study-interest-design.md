@@ -94,14 +94,14 @@ Logika validasi dan alur ada di `frontend/src/lib/forms/study-interest.mjs` (+ `
 - Honeypot `website` disembunyikan secara visual dan dari pembaca layar (`aria-hidden`, `tabIndex={-1}`, `autoComplete="off"`).
 - Tanpa overflow pada 320 px; target sentuh minimal 44 px.
 
-## UI staf
+## UI staff
 
-- Tab **Minat belajar** hanya untuk Admin, pola sama dengan tab Audit/Staf (Editor tidak melihat tab dan server tidak memuat datanya untuk Editor).
+- Tab **Minat belajar** hanya untuk Admin, pola sama dengan tab Audit/Staff (Editor tidak melihat tab dan server tidak memuat datanya untuk Editor).
 - Daftar 50 lead terbaru: nama, kontak, pesan (teks biasa), tanggal masuk beserta usia lead, status; pengubah status (`Baru`, `Sudah dihubungi`, `Selesai`) lewat `PATCH /api/staff/study-interest/[id]` (Admin, `Content-Type: application/json`, validasi status).
 
 ## Pengujian
 
-- **Node:** validasi field dan batas, consent kosong, kunci tak dikenal, honeypot, Turnstile gagal/tanpa secret/timeout (fail-closed), kedua batas rate 429, `Content-Type` salah 415, format kontak, HMAC IP tidak sama dengan IP polos, error DB generik, tidak ada isi form di log, body > 8 KB 413, route staf menolak non-Admin.
+- **Node:** validasi field dan batas, consent kosong, kunci tak dikenal, honeypot, Turnstile gagal/tanpa secret/timeout (fail-closed), kedua batas rate 429, `Content-Type` salah 415, format kontak, HMAC IP tidak sama dengan IP polos, error DB generik, tidak ada isi form di log, body > 8 KB 413, route staff menolak non-Admin.
 - **pgTAP:** anon/authenticated non-Admin/Editor tidak bisa select/insert/update/delete lead; Admin bisa select dan update status; kolom lain immutable; `form_rate_events` dan `check_form_rate` tertutup bagi anon/authenticated; `check_form_rate` memblokir submit ke-6 (dan percobaan ke-21) dalam satu jam; penghapusan user yang pernah menangani lead berhasil dan mengosongkan `handled_by`; constraint kontak menolak teks bebas; audit tanpa nama/kontak/pesan.
 - **Playwright:** submit valid dengan test key Cloudflare yang selalu lulus; consent kosong menampilkan error; Admin melihat lead dan mengubah status; Editor tidak melihat tab; 320 px tanpa overflow.
 
@@ -129,7 +129,7 @@ Akun Member, email notifikasi, ekspor, penghapusan dan retensi otomatis (P3-006)
 - Retensi: tanpa delete di P3-004; gate rilis production = copy disahkan + P3-006 atau runbook hapus manual; daftar lead menampilkan usia lead.
 
 ### Changes Made
-- Spec diperbarui di bagian Data, API, UI staf, Pengujian, dan Risiko sesuai keputusan di atas; `Content-Type: application/json` wajib pada kedua route (hasil refleksi).
+- Spec diperbarui di bagian Data, API, UI staff, Pengujian, dan Risiko sesuai keputusan di atas; `Content-Type: application/json` wajib pada kedua route (hasil refleksi).
 
 ### Deferred / Parking Lot
 - Delete, ekspor, dan retensi otomatis: P3-006.

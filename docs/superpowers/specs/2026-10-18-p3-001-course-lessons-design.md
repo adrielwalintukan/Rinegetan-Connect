@@ -6,13 +6,13 @@
 
 ## Tujuan dan ukuran selesai
 
-Admin dan Editor aktif dapat membuat course, menambahkan lesson berurutan, menyunting, menerbitkan, mengembalikan ke Draft, dan mengarsipkan melalui portal staf. Publik hanya dapat membaca course Published serta lesson Published yang course induknya juga Published. Semua mutasi diaudit oleh database.
+Admin dan Editor aktif dapat membuat course, menambahkan lesson berurutan, menyunting, menerbitkan, mengembalikan ke Draft, dan mengarsipkan melalui portal staff. Publik hanya dapat membaca course Published serta lesson Published yang course induknya juga Published. Semua mutasi diaudit oleh database.
 
-P3-001 menyediakan fondasi data dan CMS. P3-002 menyediakan halaman reader publik, navigasi belajar, bookmark/progres browser, dan perubahan CTA Pelajari Alkitab. Materi asli dimasukkan oleh staf; contoh sintetis hanya untuk pengujian lokal.
+P3-001 menyediakan fondasi data dan CMS. P3-002 menyediakan halaman reader publik, navigasi belajar, bookmark/progres browser, dan perubahan CTA Pelajari Alkitab. Materi asli dimasukkan oleh staff; contoh sintetis hanya untuk pengujian lokal.
 
 ## Pendekatan yang dibandingkan
 
-1. **Dua tabel relasional dan pengelola course khusus di portal staf (direkomendasikan).** Mengikuti RLS, lifecycle, modal, dan audit yang sudah ada; hubungan course/lesson tidak memaksa dialog CMS umum menangani struktur bertingkat.
+1. **Dua tabel relasional dan pengelola course khusus di portal staff (direkomendasikan).** Mengikuti RLS, lifecycle, modal, dan audit yang sudah ada; hubungan course/lesson tidak memaksa dialog CMS umum menangani struktur bertingkat.
 2. Menyimpan seluruh lesson dalam JSON pada course. File lebih sedikit, tetapi validasi, pengurutan, audit, dan publikasi per lesson menjadi lebih sulit.
 3. Memperluas pengumuman menjadi platform konten generik. Memerlukan refactor entitas yang sudah stabil dan memperlebar scope tanpa kebutuhan saat ini.
 
@@ -30,7 +30,7 @@ Gunakan UUID, enum `public.content_status`, serta metadata lifecycle seperti ent
 | title | Teks terpangkas, 1–200 karakter |
 | slug | Teks 1–220 karakter, huruf kecil/angka/tanda hubung, unik global |
 | summary | Teks terpangkas maksimal 500 karakter; boleh kosong |
-| status | Draft secara default; Published atau Archived melalui mutasi eksplisit staf |
+| status | Draft secara default; Published atau Archived melalui mutasi eksplisit staff |
 | published_at | Waktu publikasi pertama diisi database; bukan input bebas dari klien |
 | created_at, updated_at | Timestamptz UTC, dikelola database |
 | created_by, updated_by | FK Auth user, dikelola database dari sesi terverifikasi |
@@ -60,11 +60,11 @@ RLS aktif pada kedua tabel, grants dicabut dahulu lalu diberikan minimum per ope
 | Persona | Baca | Buat/ubah/publish/archive | Hapus permanen |
 | --- | --- | --- | --- |
 | anon | Course Published; lesson Published dengan induk Published | Tidak | Tidak |
-| Auth user tanpa peran / staf nonaktif | Hanya konten publik yang sama | Tidak | Tidak |
+| Auth user tanpa peran / staff nonaktif | Hanya konten publik yang sama | Tidak | Tidak |
 | Editor aktif | Semua course/lesson | Ya | Tidak |
 | Admin aktif | Semua course/lesson | Ya | Ya |
 
-Peran dan keaktifan memakai helper database yang sudah ada, bukan user metadata atau nilai role dari body request. Mutasi memakai client Supabase sesi staf; tidak memakai admin/secret client untuk melewati RLS.
+Peran dan keaktifan memakai helper database yang sudah ada, bukan user metadata atau nilai role dari body request. Mutasi memakai client Supabase sesi staff; tidak memakai admin/secret client untuk melewati RLS.
 
 Lesson boleh disiapkan sebagai Published di bawah course Draft, tetapi tetap tidak terbaca publik. Ketika course ditarik ke Draft atau Archived, seluruh lesson langsung tidak terbaca publik tanpa mengubah status anak. Publikasi kembali course akan menampilkan kembali lesson yang masih Published; UI memberi informasi dampak ini.
 
@@ -73,16 +73,16 @@ Policy lesson memeriksa status induk di database sehingga akses langsung ke Data
 ## Mutasi, validasi, dan audit
 
 - Form membuat Draft terlebih dahulu; publikasi merupakan tindakan eksplisit setelah tersimpan.
-- Keputusan lanjutan pemilik: menyimpan revisi course/lesson Published mempertahankan status dan langsung memperbarui isi yang terbaca publik jika induknya Published. Staf menggunakan Jadikan Draft secara eksplisit bila materi perlu disembunyikan selama revisi; tidak ada salinan revisi/versioning pada P3-001.
-- Server memverifikasi sesi serta staf aktif, UUID, action, tipe payload, panjang field, slug, integer position, dan whitelist kolom.
+- Keputusan lanjutan pemilik: menyimpan revisi course/lesson Published mempertahankan status dan langsung memperbarui isi yang terbaca publik jika induknya Published. Staff menggunakan Jadikan Draft secara eksplisit bila materi perlu disembunyikan selama revisi; tidak ada salinan revisi/versioning pada P3-001.
+- Server memverifikasi sesi serta staff aktif, UUID, action, tipe payload, panjang field, slug, integer position, dan whitelist kolom.
 - Validasi penting diulang melalui constraint/trigger database untuk caller yang mengakses Data API langsung. Metadata actor/waktu dan identitas tidak dapat dipalsukan lewat payload.
 - Batas Published: judul dan slug valid; isi lesson tidak boleh kosong/whitespace. Teks bukan HTML atau Markdown; tampilkan sebagai teks React dengan pemisahan paragraf, tanpa `dangerouslySetInnerHTML`.
 - Gunakan trigger database untuk `content.created`, `content.updated`, `content.status_changed`, dan `content.deleted` dengan entity_type course/lesson yang sesuai. Delta audit mencatat identitas, status, relasi, dan perubahan urutan yang relevan; tidak menyalin body lesson.
 - Hanya Admin dapat menghapus permanen melalui konfirmasi UI. Course yang masih memiliki lesson tidak dapat dihapus; tampilkan alasan relasi dan minta Admin menangani lesson terlebih dahulu. Tidak ada cascade yang menghapus materi diam-diam.
 - Detail error database tidak masuk response. Gunakan `UserFacingError`, `publicErrorMessage`, dan `clientErrorMessage` sesuai pola project. Validasi/konflik memberi pesan Bahasa Indonesia, sesi kedaluwarsa meminta login kembali.
-- Mutasi menyegarkan data portal staf. Tidak ada cache Draft yang dapat dipakai ulang sebagai response publik. Revalidasi reader ditambahkan bersama rute publik P3-002 agar tidak mengklaim integrasi rute yang belum ada.
+- Mutasi menyegarkan data portal staff. Tidak ada cache Draft yang dapat dipakai ulang sebagai response publik. Revalidasi reader ditambahkan bersama rute publik P3-002 agar tidak mengklaim integrasi rute yang belum ada.
 
-## Alur portal staf
+## Alur portal staff
 
 Tambahkan tab **Pelajari Alkitab** untuk Admin/Editor. Tab menampilkan daftar course dengan pencarian dan filter status; memilih course membuka daftar lesson berurutan dengan konteks induk yang selalu terlihat.
 
@@ -101,10 +101,10 @@ Gunakan komponen UI yang sudah ada, label Bahasa Indonesia, warna navy/amber, fo
 ## Acceptance criteria dan bukti verifikasi
 
 1. Database lokal kosong dapat dibangun dari seluruh migration; migration baru menyertakan grants, RLS, constraint, trigger, dan pgTAP dalam perubahan yang sama.
-2. pgTAP menguji matriks persona di atas untuk kedua tabel, termasuk akses ID langsung, lesson Published di bawah induk Draft/Archived, perubahan visibilitas setelah induk ditarik, dan penolakan mutasi staf nonaktif/nonstaf.
+2. pgTAP menguji matriks persona di atas untuk kedua tabel, termasuk akses ID langsung, lesson Published di bawah induk Draft/Archived, perubahan visibilitas setelah induk ditarik, dan penolakan mutasi staff nonaktif/nonstaf.
 3. pgTAP membuktikan Editor ditolak untuk permanent delete, relasi course tidak terhapus cascade, uniqueness/FK/position/body ditolak bila salah, metadata actor tidak dapat dipalsukan, dan setiap mutasi menghasilkan audit yang benar tanpa body lesson.
 4. Test Node memanggil logika `.mjs` nyata untuk validasi/payload/mutasi dan penanganan error; input buruk tidak mencapai query mutasi, dan kegagalan database tidak dilaporkan sebagai sukses.
-5. Uji integrasi memastikan route memakai sesi staf/RLS, menolak anon, tidak menerima target tabel sewenang-wenang, dan tidak mengembalikan error database mentah.
+5. Uji integrasi memastikan route memakai sesi staff/RLS, menolak anon, tidak menerima target tabel sewenang-wenang, dan tidak mengembalikan error database mentah.
 6. Uji UI lokal membuktikan Admin/Editor dapat membuat course/lesson Draft, menyunting, mengatur nomor urut, publish/archive, membaca peringatan induk, serta memulihkan state setelah refresh. Aksi destruktif hanya muncul untuk Admin.
 7. `npm run test:all`, seluruh pgTAP, dan pemeriksaan responsif/keyboard lulus. Baseline sebelum implementasi: 165 test Node lulus; quality gate lengkap sebelumnya juga telah lulus pada development yang sama.
 

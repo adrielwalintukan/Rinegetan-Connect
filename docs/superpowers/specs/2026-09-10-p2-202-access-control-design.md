@@ -6,7 +6,7 @@
 
 ## Tujuan
 
-Menyediakan fondasi kontrol akses staf yang aman dan dapat diuji untuk GMAHK Rinegetan. Fondasi ini mengenali hanya dua peran: `admin` dan `editor`; tidak menyediakan pendaftaran publik, role Member, UI Auth, konten CMS, atau Storage.
+Menyediakan fondasi kontrol akses staff yang aman dan dapat diuji untuk GMAHK Rinegetan. Fondasi ini mengenali hanya dua peran: `admin` dan `editor`; tidak menyediakan pendaftaran publik, role Member, UI Auth, konten CMS, atau Storage.
 
 ## Batas scope
 
@@ -14,9 +14,9 @@ Migration P2-202 membuat tiga tabel pada schema `public`:
 
 | Objek | Fungsi | Akses Data API |
 | --- | --- | --- |
-| `profiles` | Identitas staf minimum dan status aktif, satu banding satu dengan `auth.users` | Staf aktif sesuai RLS; tidak publik |
-| `staff_roles` | Satu role `admin` atau `editor` untuk setiap profil | Staf aktif sesuai RLS; tidak publik |
-| `audit_logs` | Jejak mutasi staf yang sudah disanitasi | Admin aktif sesuai RLS; tidak publik |
+| `profiles` | Identitas staff minimum dan status aktif, satu banding satu dengan `auth.users` | Staff aktif sesuai RLS; tidak publik |
+| `staff_roles` | Satu role `admin` atau `editor` untuk setiap profil | Staff aktif sesuai RLS; tidak publik |
+| `audit_logs` | Jejak mutasi staff yang sudah disanitasi | Admin aktif sesuai RLS; tidak publik |
 
 Migration juga membuat schema privat untuk helper policy, explicit grants, default privileges deny-by-default, RLS policy, dan pgTAP tests. Tabel pengumuman, event, jadwal, departemen, media, consent, Storage, prayer request, dan course tidak termasuk.
 
@@ -64,7 +64,7 @@ Email, password, token, nomor telepon, dan user metadata tidak disalin ke tabel 
 | `created_at` | timestamptz | Wajib; default `now()` |
 | `updated_at` | timestamptz | Wajib; default `now()`; dipelihara trigger internal |
 
-Sebuah user Auth tanpa pasangan profil dan role bukan staf aplikasi. Tidak ada role ketiga dan tidak ada role Member pada database ini.
+Sebuah user Auth tanpa pasangan profil dan role bukan staff aplikasi. Tidak ada role ketiga dan tidak ada role Member pada database ini.
 
 ### `public.audit_logs`
 
@@ -100,13 +100,13 @@ Matriks hasil yang harus berlaku:
 | `anon` | Tidak dapat membaca | Tidak dapat membaca | Tidak dapat membaca | Ditolak |
 | Auth tanpa role / staff nonaktif | Tidak dapat membaca | Tidak dapat membaca | Tidak dapat membaca | Ditolak |
 | Editor aktif | Hanya profil sendiri | Hanya role sendiri | Tidak dapat membaca | Ditolak |
-| Admin aktif | Seluruh profil staf | Seluruh role staf | Seluruh audit | Ditolak pada P2-202 |
+| Admin aktif | Seluruh profil staff | Seluruh role staff | Seluruh audit | Ditolak pada P2-202 |
 
 Policy Admin memakai `private.is_admin()`. Policy akses sendiri untuk staff memakai identitas `auth.uid()` sekaligus `private.is_editor_or_admin()` sehingga akun nonaktif langsung kehilangan akses aplikasi tanpa menghapus jejak audit. Semua policy memakai klausa `TO authenticated`; tidak memakai `auth.role()`.
 
 ## Bootstrap dan lifecycle
 
-P2-202 menyediakan schema dan batas akses, tetapi tidak membuat account secara otomatis dari trigger `auth.users`. Admin pertama tetap dibuat oleh pemilik project melalui dashboard Supabase, lalu dipasangkan secara terkontrol melalui prosedur bootstrap P2-203. P2-203 juga akan membangun invite Editor, nonaktifkan staf, reset password, dan route guard.
+P2-202 menyediakan schema dan batas akses, tetapi tidak membuat account secara otomatis dari trigger `auth.users`. Admin pertama tetap dibuat oleh pemilik project melalui dashboard Supabase, lalu dipasangkan secara terkontrol melalui prosedur bootstrap P2-203. P2-203 juga akan membangun invite Editor, nonaktifkan staff, reset password, dan route guard.
 
 Dengan pemisahan ini, migration pertama tidak mengaktifkan public signup dan tidak membuka jalur client yang mampu menambah role atau menulis audit.
 

@@ -51,7 +51,7 @@ export function validateDeletePayload(reason) {
  */
 export function assertCanMutateStatus(role) {
   if (role !== "editor" && role !== "admin") {
-    const error = new Error("not_staff: Hanya staf aktif (Editor atau Admin) yang dapat mengelola konten");
+    const error = new Error("not_staff: Hanya staff aktif (Editor atau Admin) yang dapat mengelola konten");
     /** @type {any} */ (error).code = "not_staff";
     throw error;
   }

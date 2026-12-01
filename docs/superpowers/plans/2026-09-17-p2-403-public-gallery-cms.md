@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Membangun antarmuka galeri publik dua tingkat (`/media`) yang aksesibel dengan modal Lightbox ramah keyboard, serta modul CMS Media Staf terpadu di portal `/staff` yang mematuhi batasan perlindungan anak (*child consent guard*).
+**Goal:** Membangun antarmuka galeri publik dua tingkat (`/media`) yang aksesibel dengan modal Lightbox ramah keyboard, serta modul CMS Media Staff terpadu di portal `/staff` yang mematuhi batasan perlindungan anak (*child consent guard*).
 
-**Architecture:** Menggunakan Next.js App Router dengan pemisahan tegas antara Server Components untuk fetch data publik ter-cache/ISR dan Client Components untuk interaktivitas (filter pil, Lightbox keyboard, modal unggah staf). Query publik secara ketat hanya menyajikan aset `status = 'published'`, `consent_status = 'approved'`, dan `hidden_at IS NULL`.
+**Architecture:** Menggunakan Next.js App Router dengan pemisahan tegas antara Server Components untuk fetch data publik ter-cache/ISR dan Client Components untuk interaktivitas (filter pil, Lightbox keyboard, modal unggah staff). Query publik secara ketat hanya menyajikan aset `status = 'published'`, `consent_status = 'approved'`, dan `hidden_at IS NULL`.
 
 **Tech Stack:** Next.js 16 (App Router), TypeScript, React 19, Tailwind CSS, Lucide React, Supabase JS Client, Node.js Test Runner.
 
@@ -14,7 +14,7 @@
 - Seluruh query publik **wajib** memfilter: `status = 'published' AND consent_status = 'approved' AND hidden_at IS NULL`.
 - Aset subjek anak (`subject_age_group = 'child'`) dilarang keras dipublikasikan tanpa consent `approved`.
 - Modal Lightbox wajib memiliki atribut aksesibilitas WCAG 2.1 AA (`role="dialog"`, `aria-modal="true"`, *focus trap*) dan mendukung keyboard (`Escape`, `ArrowLeft`, `ArrowRight`).
-- Setiap penarikan/penyembunyian foto staf (`hidden_at`) mewajibkan alasan jelas (`hidden_reason` $\ge 3$ karakter).
+- Setiap penarikan/penyembunyian foto staff (`hidden_at`) mewajibkan alasan jelas (`hidden_reason` $\ge 3$ karakter).
 - Verifikasi visual wajib dilakukan menggunakan browser subagent disertai bukti screenshot di deskripsi Pull Request.
 
 ---
@@ -195,7 +195,7 @@ Jalankan browser subagent:
    - Ambil tangkapan layar galeri dan Lightbox.
 2. Buka `http://localhost:3000/staff`:
    - Navigasi ke tab `Media & Galeri`.
-   - Verifikasi tampilan daftar media staf dan modal upload foto.
+   - Verifikasi tampilan daftar media staff dan modal upload foto.
    - Ambil tangkapan layar antarmuka CMS media.
 3. Simpan dan tautkan tangkapan layar ke `docs/04-delivery/pr-body-p2-403.md`.
 

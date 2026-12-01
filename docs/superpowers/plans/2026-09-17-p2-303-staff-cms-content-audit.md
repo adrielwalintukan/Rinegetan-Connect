@@ -1,8 +1,8 @@
-# P2-303: CMS Staf dan Audit Mutation Implementation Plan
+# P2-303: CMS Staff dan Audit Mutation Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Membangun antarmuka CMS staf di `/staff` dan modul mutasi server yang memungkinkan Editor melakukan draft/publish/archive pada pengumuman, kegiatan, dan jadwal, serta memberi wewenang eksklusif kepada Admin untuk melakukan penghapusan permanen dengan konfirmasi dan alasan terredaksi yang tercatat pada `public.audit_logs`.
+**Goal:** Membangun antarmuka CMS staff di `/staff` dan modul mutasi server yang memungkinkan Editor melakukan draft/publish/archive pada pengumuman, kegiatan, dan jadwal, serta memberi wewenang eksklusif kepada Admin untuk melakukan penghapusan permanen dengan konfirmasi dan alasan terredaksi yang tercatat pada `public.audit_logs`.
 
 **Architecture:** Dasbor interaktif terpadu berbasis tab di `/staff` dengan server boundary yang kokoh. Operasi mutasi dikontrol oleh modul server `content-mutations.ts` dan API routes `/api/staff/content/*` yang memvalidasi role pengguna (`requireActiveStaff` vs `requireActiveAdmin`). Komponen antarmuka modular ditempatkan di `frontend/src/components/staff/` mengikuti Design System gereja.
 
@@ -89,7 +89,7 @@ git commit -m "feat(staff): implement server content mutation services and API r
 
 **Interfaces:**
 - Consumes: `requireActiveStaff`, `createServerSupabaseClient`, `ContentStatus`, `Department`, `Announcement`, `EventItem`, `Schedule`
-- Produces: Komponen UI dasbor CMS staf terpadu di `/staff`.
+- Produces: Komponen UI dasbor CMS staff terpadu di `/staff`.
 
 - [x] **Step 1: Create reusable status badge and filter components**
 

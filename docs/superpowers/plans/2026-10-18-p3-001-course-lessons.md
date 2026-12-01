@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Admin/Editor dapat mengelola Course/Lesson berparagraf melalui portal staf, dengan lifecycle, batas akses publik, dan audit yang ditegakkan database.
+**Goal:** Admin/Editor dapat mengelola Course/Lesson berparagraf melalui portal staff, dengan lifecycle, batas akses publik, dan audit yang ditegakkan database.
 
-**Architecture:** Tambahkan dua tabel relasional dan modul Course/Lesson khusus. Mutasi menggunakan client sesi staf dan RLS; logika berada di `.mjs`, wrapper `.ts` tipis, UI mengikuti komponen portal yang sudah ada. Halaman reader dan progres browser tetap P3-002.
+**Architecture:** Tambahkan dua tabel relasional dan modul Course/Lesson khusus. Mutasi menggunakan client sesi staff dan RLS; logika berada di `.mjs`, wrapper `.ts` tipis, UI mengikuti komponen portal yang sudah ada. Halaman reader dan progres browser tetap P3-002.
 
 **Tech Stack:** Next.js App Router, React, TypeScript, Tailwind, Supabase Postgres/RLS, Node test runner, pgTAP, Playwright; tanpa dependency baru.
 
@@ -30,8 +30,8 @@
 1. Simpan revisi Published mempertahankan status; UI menjelaskan dampak langsung dan tidak menghapus teks saat request gagal. Test: Task 2 dan 3.
 2. Menarik course menyembunyikan lesson Published termasuk akses langsung ID; memulihkannya mengembalikan visibilitas sesuai status anak. Test: Task 1.
 3. Posisi duplikat, slug duplikat, FK course salah, dan penghapusan induk berisi lesson menghasilkan kegagalan aman, tanpa UI sukses palsu. Test: Task 1–3.
-4. Caller mencoba memalsukan actor/timestamp/ID/course_id atau mengubah slug setelah pernah Published: database mempertahankan invariant, penghapusan akun staf tetap dapat mengosongkan FK actor secara sah, dan audit tidak memuat body. Test: Task 1–2.
-5. Input CRLF, paragraf kosong, Unicode di batas panjang, judul/slug panjang, request non-JSON, sesi kedaluwarsa, dan data yang dihapus staf lain: tidak bocor/overflow/merusak form. Test: Task 2–3.
+4. Caller mencoba memalsukan actor/timestamp/ID/course_id atau mengubah slug setelah pernah Published: database mempertahankan invariant, penghapusan akun staff tetap dapat mengosongkan FK actor secara sah, dan audit tidak memuat body. Test: Task 1–2.
+5. Input CRLF, paragraf kosong, Unicode di batas panjang, judul/slug panjang, request non-JSON, sesi kedaluwarsa, dan data yang dihapus staff lain: tidak bocor/overflow/merusak form. Test: Task 2–3.
 
 ## Peta file dan tanggung jawab
 
@@ -42,7 +42,7 @@
 | `supabase/tests/p3_001_course_lessons.test.sql` | Test perilaku database untuk semua persona |
 | `frontend/src/types/courses.ts` | Kontrak Course, CourseLesson, CourseContent |
 | `frontend/src/lib/courses/mutations.mjs` + `.ts` | Parser whitelist, mutasi, dan error P3 |
-| `frontend/src/lib/courses/queries.mjs` + `.ts` | Pembacaan daftar staf berhalaman dengan urutan unik dan kegagalan aman |
+| `frontend/src/lib/courses/queries.mjs` + `.ts` | Pembacaan daftar staff berhalaman dengan urutan unik dan kegagalan aman |
 | `frontend/src/app/api/staff/courses/route.ts` | POST: sesi aktif, parser, dispatcher mutasi, response aman |
 | `frontend/tests/helpers/load-typescript.mjs` | Pemetaan import opsional untuk menguji route nyata |
 | `frontend/tests/p3-001-course-mutations.test.mjs` | Validasi dan mutasi `.mjs` |
@@ -51,7 +51,7 @@
 | `frontend/src/components/staff/CourseMutationDialog.tsx` | Form course/lesson dan perlindungan perubahan belum tersimpan |
 | `frontend/src/components/staff/DeleteConfirmationDialog.tsx` | Komponen yang dipakai ulang: perbaiki ukuran sentuh/label bila dibutuhkan |
 | `frontend/src/components/staff/StaffDashboard.tsx` | Tab Pelajari Alkitab dan props CourseManager |
-| `frontend/src/app/staff/(protected)/page.tsx` | Load data staf memakai client sesi setelah requireActiveStaff |
+| `frontend/src/app/staff/(protected)/page.tsx` | Load data staff memakai client sesi setelah requireActiveStaff |
 | `frontend/tests/p3-001-course-ui.test.mjs` | Render komponen nyata: role, state, teks ter-escape |
 | `frontend/tests/visual/staff-courses.spec.ts` | Skenario interaktif lokal dan viewport portal |
 | `docs/03-architecture/DATA-MODEL-AND-RLS.md`, `docs/04-delivery/CONTENT-OPERATIONS.md`, `docs/04-delivery/ISSUE-BACKLOG.md` | Kontrak/operasi/status P3-001 |
@@ -83,8 +83,8 @@ select results_eq(
 - [x] **Step 2: Jalankan baseline pgTAP P3 pada Supabase lokal sebelum migration baru.** Dari root: `frontend/node_modules/.bin/supabase.cmd --workdir . test db --local supabase/tests/p3_001_course_lessons.test.sql`. Expected: FAIL karena tabel belum ada. Start lokal hanya project ini jika perlu; tangkap output startup dan tampilkan status/diagnostik teredaksi saja, karena output CLI dapat memuat kredensial lokal.
 - [x] **Step 3: Implementasikan migration dan tipe.** Gunakan CHECK panjang/trim/body Published, uniqueness slug dan position sesuai scope, FK RESTRICT, RLS SELECT dengan pemeriksaan induk, INSERT/UPDATE Editor aktif dan DELETE Admin aktif. Anon mendapat SELECT kolom publik eksplisit, bukan seluruh tabel. authenticated mendapat grant yang diperlukan dengan policy aktif.
 
-  `prepare_course_content()` mengisi actor/waktu dari sesi/database, mempertahankan created_by/created_at dan published_at pertama pada UPDATE, menolak perubahan ID/course_id/slug terkunci. INSERT Published langsung melalui Data API tetap harus memenuhi constraint dan mendapatkan metadata database. FK actor menggunakan ON DELETE SET NULL mengikuti lifecycle staf saat ini. Penjagaan metadata tidak boleh membatalkan pengosongan FK saat Auth user terkait benar-benar dihapus; pengecualian ini hanya berlaku jika referensi lama sudah tidak ada, bukan berdasarkan nilai kiriman caller. `record_course_content_audit()` menghasilkan action `content.created/updated/status_changed/deleted`, entity_type nama tabel, delta status/course_id/position tanpa body. Penghapusan mencatat alasan standar Admin sebagaimana UI saat ini; jangan mengandalkan `set_audit_reason` melalui RPC terpisah yang berbeda transaksi.
-- [x] **Step 4: Tambahkan assertion spoofing, perubahan posisi, slug terkunci, dan revisi Published.** UPDATE langsung dengan created_by/updated_by/timestamp palsu tidak mengubah atribusi; Published pertama menentukan published_at dan publikasi ulang tidak mengubahnya. Judul/isi Published dapat disunting dengan status tetap Published; whitespace-only body tidak dapat Published. Audit mendapat actor sesi dan posisi lama/baru, tidak memiliki key body atau salinan isinya. Hapus Auth user fixture yang menjadi pembuat sebagai postgres: konten tetap ada, FK actor menjadi NULL, dan operasi tidak gagal karena trigger metadata. Ini merupakan regresi lifecycle staf, bukan izin menghapus akun production.
+  `prepare_course_content()` mengisi actor/waktu dari sesi/database, mempertahankan created_by/created_at dan published_at pertama pada UPDATE, menolak perubahan ID/course_id/slug terkunci. INSERT Published langsung melalui Data API tetap harus memenuhi constraint dan mendapatkan metadata database. FK actor menggunakan ON DELETE SET NULL mengikuti lifecycle staff saat ini. Penjagaan metadata tidak boleh membatalkan pengosongan FK saat Auth user terkait benar-benar dihapus; pengecualian ini hanya berlaku jika referensi lama sudah tidak ada, bukan berdasarkan nilai kiriman caller. `record_course_content_audit()` menghasilkan action `content.created/updated/status_changed/deleted`, entity_type nama tabel, delta status/course_id/position tanpa body. Penghapusan mencatat alasan standar Admin sebagaimana UI saat ini; jangan mengandalkan `set_audit_reason` melalui RPC terpisah yang berbeda transaksi.
+- [x] **Step 4: Tambahkan assertion spoofing, perubahan posisi, slug terkunci, dan revisi Published.** UPDATE langsung dengan created_by/updated_by/timestamp palsu tidak mengubah atribusi; Published pertama menentukan published_at dan publikasi ulang tidak mengubahnya. Judul/isi Published dapat disunting dengan status tetap Published; whitespace-only body tidak dapat Published. Audit mendapat actor sesi dan posisi lama/baru, tidak memiliki key body atau salinan isinya. Hapus Auth user fixture yang menjadi pembuat sebagai postgres: konten tetap ada, FK actor menjadi NULL, dan operasi tidak gagal karena trigger metadata. Ini merupakan regresi lifecycle staff, bukan izin menghapus akun production.
 - [x] **Step 5: Terapkan hanya lokal dan jalankan seluruh pgTAP.** `frontend/node_modules/.bin/supabase.cmd --workdir . migration up --local`, lalu `frontend/node_modules/.bin/supabase.cmd --workdir . test db --local`. Expected: seluruh suite PASS. Uji rebuild dari database kosong melalui job database CI yang sudah ada; jangan reset volume lokal dengan data yang belum dikenali. Jika RAM terbatas, hentikan hanya container Supabase project ini sebelum quality gate frontend.
 - [x] **Step 6: Commit migration, tipe, test, dan model data yang terkait.** Pesan: `feat(courses): add course lesson schema and access controls`.
 
@@ -96,7 +96,7 @@ select results_eq(
 - `parseCourseMutation(value: unknown): CourseMutation` pada `.mjs`, tipe JSDoc dan ekspor tipe di wrapper `.ts`.
 - `CourseMutation`: `{ entity: 'courses' | 'course_lessons', action: 'save' | 'status' | 'delete', id?: string, data?: CourseForm | LessonForm, status?: ContentStatus }`. Untuk create lesson, data.course_id wajib; save update tidak mengubah parent/status. CourseForm = title/slug/summary. LessonForm = title/slug/summary/body/position dan course_id hanya saat create. Create selalu Draft.
 - `executeCourseMutation(client: SupabaseClient, mutation: CourseMutation, role: 'admin'|'editor'): Promise<Course | CourseLesson | { id: string }>` mengembalikan row yang benar-benar termutasi, atau melempar error aman. Tidak membuat audit dari frontend.
-- `POST(request: Request): Promise<Response>` memakai `createServerSupabaseClient()`, `requireActiveStaff(client)`, parser, dispatcher. Sukses `{success:true,data}`. 400 input salah, 401 belum login, 403 bukan staf aktif/Editor delete, 404 row hilang, 409 konflik slug/position/relasi, 500 kegagalan lain dengan pesan aman.
+- `POST(request: Request): Promise<Response>` memakai `createServerSupabaseClient()`, `requireActiveStaff(client)`, parser, dispatcher. Sukses `{success:true,data}`. 400 input salah, 401 belum login, 403 bukan staff aktif/Editor delete, 404 row hilang, 409 konflik slug/position/relasi, 500 kegagalan lain dengan pesan aman.
 - `loadTypeScript(relativePath, imports = {})`: parameter pemetaan specifier ke URL modul opsional; perilaku pemanggil lama tetap sama.
 
 - [x] **Step 1: Tulis failing tests untuk parser dan dispatcher.** Assertions: null/array/nonobject/UUID buruk/entity arbitrary/action asing ditolak; create hanya mengirim field izin + Draft; status hanya melalui action status; save Published tidak memasukkan perubahan status; field actor/waktu/ID tidak pernah terkirim. CRLF body menjadi LF, paragraf dipertahankan, whitespace tepi dipangkas; batas panjang memakai karakter Unicode, konsisten dengan char_length database. String '2', NaN, pecahan, nol, dan negatif bukan position valid. Payload status/delete tidak menerima field save yang terselip.
@@ -106,7 +106,7 @@ select results_eq(
 - [x] **Step 5: Jalankan tests baru dan regresi.** Dari frontend: `node --test tests/p3-001-course-mutations.test.mjs tests/p3-001-course-route.test.mjs`, lalu `npm run typecheck` dan `npm test`. Expected: seluruhnya PASS, termasuk pemanggil loader lama dan scan keamanan semua route. Route baru tidak mengklaim revalidasi reader yang belum tersedia; UI menyegarkan portal setelah mutasi sukses.
 - [x] **Step 6: Commit file yang terkait.** Pesan: `feat(courses): add validated staff course mutations`.
 
-### Task 3: Portal staf, alur revisi, dan bukti akhir
+### Task 3: Portal staff, alur revisi, dan bukti akhir
 
 **Files:** CourseManager, CourseMutationDialog, StaffDashboard/page, test UI/visual, komponen hapus bersama bila perlu, operasi konten/backlog/record.
 
@@ -145,4 +145,4 @@ select results_eq(
 
 ## Bukti pelaksanaan lokal — 2026-10-21
 
-Task schema, endpoint, dan portal staf selesai dengan review per tugas, review akhir, satu gelombang perbaikan dan review ulang terarah yang bersih. Typecheck/lint/build, 192 test Node, pgTAP lokal 10 file/421 assertion, serta Chromium 14 skenario pada lima viewport dan dua pengujian fixture tambahan lulus. CI pada commit product terakhir `98972f3` juga lulus seluruh job, termasuk rebuild database kosong. Catatan lengkap dan batas bukti (termasuk kegagalan awal loader, pengulangan fase Node, serta RED UI awal yang tidak tersimpan) ada di [record P3-001](../../04-delivery/records/P3-001-2026-10-19.md). PR #41 menuju development; reader P3-002 tetap backlog dan migration production belum diterapkan.
+Task schema, endpoint, dan portal staff selesai dengan review per tugas, review akhir, satu gelombang perbaikan dan review ulang terarah yang bersih. Typecheck/lint/build, 192 test Node, pgTAP lokal 10 file/421 assertion, serta Chromium 14 skenario pada lima viewport dan dua pengujian fixture tambahan lulus. CI pada commit product terakhir `98972f3` juga lulus seluruh job, termasuk rebuild database kosong. Catatan lengkap dan batas bukti (termasuk kegagalan awal loader, pengulangan fase Node, serta RED UI awal yang tidak tersimpan) ada di [record P3-001](../../04-delivery/records/P3-001-2026-10-19.md). PR #41 menuju development; reader P3-002 tetap backlog dan migration production belum diterapkan.

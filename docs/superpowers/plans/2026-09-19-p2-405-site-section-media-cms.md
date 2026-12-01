@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Menyediakan sistem pengelolaan gambar/banner seksi halaman publik (Hero Beranda, Sambutan Beranda, Sekolah Sabat, Tentang Kami) yang dapat diubah langsung oleh role Admin dan Editor melalui CMS staf `/staff`, tersimpan di database/storage Supabase, ter-revalidasi instan, dan memiliki fallback statis yang aman.
+**Goal:** Menyediakan sistem pengelolaan gambar/banner seksi halaman publik (Hero Beranda, Sambutan Beranda, Sekolah Sabat, Tentang Kami) yang dapat diubah langsung oleh role Admin dan Editor melalui CMS staff `/staff`, tersimpan di database/storage Supabase, ter-revalidasi instan, dan memiliki fallback statis yang aman.
 
-**Architecture:** Menerapkan tabel `public.site_section_media` dengan RLS dan audit trigger; rute API staf `POST /api/staff/settings/section-media`; helper kueri publik `getSiteSectionMedia()`; komponen CMS staf `SectionMediaManager.tsx` dengan pemilih galeri dan unggah langsung; serta integrasi pada komponen publik (`Hero.jsx`, `WelcomeSection.jsx`, `SekolahSabatPage.jsx`, `TentangKamiPage.jsx`) dengan fallback mulus ke `content.js`.
+**Architecture:** Menerapkan tabel `public.site_section_media` dengan RLS dan audit trigger; rute API staff `POST /api/staff/settings/section-media`; helper kueri publik `getSiteSectionMedia()`; komponen CMS staff `SectionMediaManager.tsx` dengan pemilih galeri dan unggah langsung; serta integrasi pada komponen publik (`Hero.jsx`, `WelcomeSection.jsx`, `SekolahSabatPage.jsx`, `TentangKamiPage.jsx`) dengan fallback mulus ke `content.js`.
 
 **Tech Stack:** Next.js 16 (App Router), TypeScript, Tailwind CSS, Supabase JS Client, PostgreSQL (RLS & Triggers), Sonner, Node.js test runner (`node:test`).
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **Fallback Invariant:** Jika konfigurasi database belum ada atau terjadi kegagalan jaringan, halaman publik wajib memakai gambar statis dari `frontend/src/data/content.js`. Tidak boleh ada broken image.
-- **Security & Authorization:** Hanya staf dengan peran `Editor` atau `Admin` yang dapat mengubah gambar seksi halaman (`private.is_editor_or_admin()`).
+- **Security & Authorization:** Hanya staff dengan peran `Editor` atau `Admin` yang dapat mengubah gambar seksi halaman (`private.is_editor_or_admin()`).
 - **Asset Integrity:** Aset yang dipasang wajib berstatus `status = 'published'` dan `consent_status = 'approved'`.
 - **Zero Master Leaks:** Pengunjung publik hanya menerima derivatif teroptimasi dari Supabase Storage.
 - **Audit Logging:** Setiap mutasi gambar seksi wajib dicatat ke `public.audit_logs`.
@@ -464,7 +464,7 @@ git commit -m "feat(staff): implement section-media settings API route"
 
 ---
 
-### Task 4: CMS Antarmuka Staf (`SectionMediaManager.tsx` & `StaffDashboard.tsx`)
+### Task 4: CMS Antarmuka Staff (`SectionMediaManager.tsx` & `StaffDashboard.tsx`)
 
 **Files:**
 - Create: `frontend/src/components/staff/SectionMediaManager.tsx`

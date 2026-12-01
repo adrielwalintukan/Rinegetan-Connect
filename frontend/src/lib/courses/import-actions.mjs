@@ -28,7 +28,7 @@ export function importId(value) {
 }
 /** @param {'admin' | 'editor'} role */
 function staffOnly(role) {
-  if (role !== "admin" && role !== "editor") throw new CourseImportError("Hanya staf aktif yang dapat mengimpor materi.", 403);
+  if (role !== "admin" && role !== "editor") throw new CourseImportError("Hanya staff aktif yang dapat mengimpor materi.", 403);
 }
 
 /** Insert a validated file as pending staging; lifecycle columns are set by the database.
@@ -98,7 +98,7 @@ export function staffAccessResponse(error) {
   if (!(error instanceof Error) || error.name !== "StaffAccessError") return null;
   const unauthenticated = /** @type {{ code?: string }} */ (error).code === "not_authenticated";
   return Response.json(
-    { error: unauthenticated ? "Sesi berakhir. Silakan masuk kembali." : "Hanya staf aktif yang dapat mengelola materi." },
+    { error: unauthenticated ? "Sesi berakhir. Silakan masuk kembali." : "Hanya staff aktif yang dapat mengelola materi." },
     { status: unauthenticated ? 401 : 403 },
   );
 }

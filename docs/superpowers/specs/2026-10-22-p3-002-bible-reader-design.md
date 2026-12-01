@@ -35,7 +35,7 @@ Isi lesson tetap teks biasa: paragraf dan baris baru dipertahankan, HTML/Markdow
 
 ## Akses data dan batas kepercayaan
 
-- Query publik memakai client anonim terpisah tanpa cookie sesi, penyimpanan sesi, atau admin client. Staf yang sedang login tetap melihat materi yang sama dengan pengunjung anonim pada reader.
+- Query publik memakai client anonim terpisah tanpa cookie sesi, penyimpanan sesi, atau admin client. Staff yang sedang login tetap melihat materi yang sama dengan pengunjung anonim pada reader.
 - Gunakan proyeksi kolom publik eksplisit sesuai grants P3-001; jangan memakai `select('*')`, `created_by`, atau `updated_by`. Tipe publik terpisah tidak mengharuskan metadata actor yang tidak boleh dibaca anon.
 - Course harus Published; lesson harus Published dan course induknya juga Published. Terapkan filter aplikasi untuk maksud query, sedangkan RLS tetap penegak akses. Akses ID/slug langsung juga harus mematuhi aturan ini.
 - Daftar katalog dan daftar lesson menggunakan request berhalaman dengan urutan unik hingga lengkap. Jangan diam-diam berhenti pada batas 1.000 baris Data API. Body lesson hanya dimuat pada halaman lesson, bukan dalam seluruh katalog atau daftar lesson.
@@ -64,7 +64,7 @@ Tampilkan keterangan bahwa progres/bookmark hanya ada pada browser/perangkat ini
 
 ## Cache dan konsistensi dengan CMS
 
-Konten publik menggunakan cache/revalidate 60 detik mengikuti pola halaman publik yang sudah ada. Cache hanya berisi data anonim Published; tidak menggunakan client sesi staf, progres lokal, atau hasil error. Semua rute reader memiliki kebijakan konsisten, termasuk metadata halaman dan hasil tidak ditemukan.
+Konten publik menggunakan cache/revalidate 60 detik mengikuti pola halaman publik yang sudah ada. Cache hanya berisi data anonim Published; tidak menggunakan client sesi staff, progres lokal, atau hasil error. Semua rute reader memiliki kebijakan konsisten, termasuk metadata halaman dan hasil tidak ditemukan.
 
 Tambahkan invalidasi khusus reader sesudah mutasi course/lesson berhasil pada `/api/staff/courses`. Invalidasi mencakup katalog, pola halaman course, dan pola halaman lesson; penghapusan memakai cakupan pola agar tidak memerlukan membaca ulang row yang telah hilang. Bila ada Data Cache bertag, tag reader juga harus kedaluwarsa segera, bukan hanya menyajikan salinan stale sambil memperbarui latar belakang. Gunakan API cache yang cocok dengan versi Next.js terpasang.
 
@@ -83,7 +83,7 @@ Uji cache melalui production build lokal: isi cache, lakukan mutasi melalui rout
 ## Verifikasi dan acceptance
 
 1. Query publik nyata atau batas jaringan terkontrol membuktikan proyeksi tanpa actor, filter Published/induk, relasi slug, urutan bercelah, pagination di atas 1.000 baris, serta error halaman lanjutan yang tidak menjadi daftar parsial.
-2. Route/page nyata membuktikan HTML teks ter-escape, metadata publik, course kosong, tidak ditemukan, dan error aman. Membuka reader dengan sesi staf tidak membuat Draft terlihat.
+2. Route/page nyata membuktikan HTML teks ter-escape, metadata publik, course kosong, tidak ditemukan, dan error aman. Membuka reader dengan sesi staff tidak membuat Draft terlihat.
 3. Unit penyimpanan menguji selesai/batal, bookmark/batal, last-opened tanpa auto-complete, perhitungan progres, ID usang, input rusak/versi salah, browser tanpa storage, dan kegagalan baca/tulis/kuota tanpa klaim persistensi palsu.
 4. Test handler CMS nyata membuktikan invalidasi setelah sukses simpan/status/hapus kedua entitas, tidak setelah penolakan, serta pelestarian hasil committed bila invalidasi gagal.
 5. Browser lokal dengan fixture sintetis menguji katalog → course → lesson → selesai/bookmark → reload → lanjut; batal selesai/bookmark, hilangnya materi/induk sesudah cache terisi, revisi Published, storage gagal, dan navigasi sebelumnya/berikutnya. Tidak memakai akun/password production.

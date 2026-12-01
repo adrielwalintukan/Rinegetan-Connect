@@ -22,7 +22,7 @@ Tidak ada fase Community/Member. Pengalaman publik tetap tanpa akun; progres pem
 
 - Next.js/TypeScript menggantikan runtime React/CRACO tanpa memutus rute publik penting.
 - Supabase Singapore aktif; environment development dan production dipisahkan sesuai kuota/anggaran.
-- Auth staf invitation/reset berfungsi, tanpa public sign-up.
+- Auth staff invitation/reset berfungsi, tanpa public sign-up.
 - Admin/Editor diatur melalui RLS yang diuji.
 - CMS mengelola announcement, event, schedule/exception, department, media album/aset.
 - Media public menggunakan consent + derivative JPEG, galeri dan download sesuai policy.

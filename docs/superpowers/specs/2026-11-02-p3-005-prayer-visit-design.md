@@ -14,7 +14,7 @@
 | Copy privasi | Draf tujuan, retensi "paling lama 24 bulan, lalu dihapus", dan persetujuan ditulis tim mengikuti copy P3-004 yang disahkan; versi consent `draft-2026-11-02` sampai disahkan gereja. Tidak dirilis ke production sebelum disahkan. |
 | Retensi | 24 bulan; penghapusan manual mingguan pada cut-off 24 bulan dikurangi 120 hari lewat runbook retensi yang diperluas ke dua tabel baru, tanpa perpanjangan. |
 | Rate limit | Per form: 20 percobaan per jam per hash IP sebelum Turnstile, 5 submit tersimpan per jam setelah Turnstile (sama dengan P3-004). |
-| Notifikasi | Tidak ada email. Admin melihat data baru di portal staf. |
+| Notifikasi | Tidak ada email. Admin melihat data baru di portal staff. |
 | Arsitektur | Pakai ulang helper P3-004 lewat modul bersama `lib/forms/public-form.mjs`; route P3-004 dan perilakunya tidak berubah. |
 
 Batas panjang menghitung Unicode code point; teks dipangkas sebelum divalidasi.
@@ -110,7 +110,7 @@ Dipindah dari `study-interest.mjs` tanpa perubahan perilaku: `readFormBody` (JSO
 - Copy: tujuan (dibaca hanya oleh Admin gereja, tidak dipublikasikan atau dibagikan), "Data disimpan paling lama 24 bulan, lalu dihapus.", checkbox persetujuan tidak tercentang. Ditandai draf menunggu pengesahan gereja.
 - Teks "Layanan doa dan kunjungan sedang disiapkan" di `DigitalMinistrySection` diperbarui.
 
-## UI staf
+## UI staff
 
 Dua tab khusus Admin, **Doa** dan **Kunjungan**, seperti `StudyInterestManager`: 50 data terbaru, status, tanggal masuk, dan usia. Status doa: Baru, Sudah didoakan, Selesai. Status kunjungan: Baru, Sudah dihubungi, Selesai. Editor tidak melihat tab.
 

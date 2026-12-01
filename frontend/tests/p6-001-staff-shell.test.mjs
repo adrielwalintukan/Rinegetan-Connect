@@ -18,22 +18,25 @@ const render = (role, extra = {}) => {
 
 test("editor sees grouped content menus but no congregation or settings menus", () => {
   const markup = render("editor");
-  for (const text of ['aria-label="Buka menu"', 'aria-controls="staff-drawer"', "Ringkasan", "Konten", "Media", "Pengumuman", "Banner Halaman", "Keluar"]) {
+  for (const text of ['aria-label="Buka menu"', 'aria-controls="staff-drawer"', "Ringkasan", "Konten", "Media", "Pengumuman", "Banner Halaman", 'aria-label="Akun staff@example.test"', "Cari menu dan konten portal", 'aria-label="Notifikasi"', "Portal Staff"]) {
     assert.ok(markup.includes(text), text);
   }
-  for (const text of ["Jemaat", "Minat belajar", "Log Audit", "Kelola Staf"]) assert.ok(!markup.includes(text), text);
+  for (const text of ["Jemaat", "Minat belajar", "Log Audit", "Kelola Staff", "Portal Staf<"]) assert.ok(!markup.includes(text), text);
   assert.match(markup, /<h1[^>]*>Pengumuman<\/h1>/);
 });
 
 test("admin sees congregation and settings menus with a badge of new requests", () => {
   const prayer = { id: "p1", status: "new", request: "Doa uji", created_at: "2026-12-01T00:00:00Z" };
   const markup = render("admin", { initialPrayerRequests: [prayer, { ...prayer, id: "p2", status: "prayed" }] });
-  for (const text of ["Jemaat", "Doa", "Kunjungan", "Pengaturan", "Log Audit", "Kelola Staf"]) assert.ok(markup.includes(text), text);
+  for (const text of ["Jemaat", "Doa", "Kunjungan", "Pengaturan", "Log Audit", "Kelola Staff"]) assert.ok(markup.includes(text), text);
   assert.match(markup, /aria-label="1 baru"/);
+  assert.match(markup, /aria-label="Notifikasi, 1 belum dilihat"/);
 });
 
 test("drawer is an accessible modal with escape, focus trap and touch-size targets", () => {
   const sidebar = read("components/staff/StaffSidebar.tsx");
+  assert.match(sidebar, /staff-scroll/);
+  assert.match(read("app/globals.css"), /\.staff-scroll::-webkit-scrollbar-thumb/);
   for (const text of ['role="dialog"', 'aria-modal="true"', '"Escape"', '"Tab"', "menuButton.current?.focus()", "min-h-11", "motion-reduce", "lg:hidden", "lg:block"]) {
     assert.ok(sidebar.includes(text), text);
   }

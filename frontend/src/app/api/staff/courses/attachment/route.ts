@@ -31,7 +31,7 @@ async function handle(request: Request, action: "attach" | "remove"): Promise<Re
   } catch (error) {
     if (error instanceof StaffAccessError) {
       return Response.json(
-        { error: error.code === "not_authenticated" ? "Sesi berakhir. Silakan masuk kembali." : "Hanya staf aktif yang dapat mengelola materi." },
+        { error: error.code === "not_authenticated" ? "Sesi berakhir. Silakan masuk kembali." : "Hanya staff aktif yang dapat mengelola materi." },
         { status: error.code === "not_authenticated" ? 401 : 403 },
       );
     }

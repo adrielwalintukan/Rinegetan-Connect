@@ -1,4 +1,4 @@
-# PR 1 Portal Staf: Sidebar + Dashboard — Implementation Plan
+# PR 1 Portal Staff: Sidebar + Dashboard — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -43,7 +43,7 @@
 
 - [ ] Step 1: write pgTAP: `has_table page_view_daily`; as non-staff `authenticated` both summary RPCs `throws_ok '42501'`; `anon` cannot execute `record_page_view`; as `service_role` calling `record_page_view('/kegiatan')` twice yields `views = 2`; insert with path `'/a?b'` `throws_ok '23514'`; as a staff fixture user `notification_category_counts()` returns total 1 for `'ibadah'` after inserting one synthetic subscription (`https://push.example.test/1`). Follow fixture/role-switching style of `supabase/tests/p5_003_notification_preferences.test.sql` and an existing staff fixture from `p3_005_prayer_visit.test.sql`.
 - [ ] Step 2: write migration. pgTAP runs in CI only; locally verify with `supabase db lint` if available, otherwise review.
-- [ ] Step 3: commit `feat(dashboard): RPC ringkasan staf dan penghitung kunjungan halaman`.
+- [ ] Step 3: commit `feat(dashboard): RPC ringkasan staff dan penghitung kunjungan halaman`.
 
 ### Task 2: Page-view route + beacon
 
@@ -75,12 +75,12 @@
 **Interfaces — Produces:**
 - `StaffSidebar({ tabs, activeTab, onSelect, role, userEmail, badges }: { tabs: {id: TabType; label: string; icon: LucideIcon}[]; activeTab: TabType; onSelect(id: TabType): void; role: "admin"|"editor"; userEmail: string; badges?: Partial<Record<TabType, number>> })`.
 - Groups (by id): Ringkasan `[dashboard]`; Konten `[announcements, events, schedules, departments, courses]`; Media `[media, banners]`; Jemaat `[interest, prayer, visit]`; Pengaturan `[audit, staff]`. Empty groups not rendered.
-- Desktop `lg:`: `<aside>` fixed width `w-64`, `bg-navy`, active item amber; logo + "Portal Staf" top; email, role badge, Keluar form (`action="/auth/signout"`) bottom.
+- Desktop `lg:`: `<aside>` fixed width `w-64`, `bg-navy`, active item amber; logo + "Portal Staff" top; email, role badge, Keluar form (`action="/auth/signout"`) bottom.
 - Mobile: sticky top bar (logo, active label, button `aria-label="Buka menu"`, `aria-expanded`, `aria-controls="staff-drawer"`); drawer `id="staff-drawer"` `role="dialog"` `aria-modal="true"` from left, backdrop click / Esc / item select closes, focus returns to button, `motion-reduce:transition-none`.
 - Keep the `tabs` array literal shape in `StaffDashboard` (existing regex tests depend on `id: "prayer" as TabType, label: "Doa"` etc.); add `{ id: "dashboard" as TabType, label: "Dashboard", icon: LayoutDashboard }` first.
 - "Tambah …" button moves into a content header row `flex items-center justify-between` above the tab content.
 
-- [ ] Step 1: tests — render `StaffDashboard` (loader pattern of `tests/p3-001-course-ui.test.mjs`) for editor with `initialTab:"announcements"`: markup contains `aria-label="Buka menu"`, `Ringkasan`, `Konten`, no `Jemaat`, no `Kelola Staf`; for admin contains `Jemaat`, `Log Audit`; source of `StaffSidebar.tsx` contains `aria-modal="true"`, `Escape`, `min-h-11`; `p2-506` updated to assert `<StaffSidebar` used and `AdventistSymbol` kept.
+- [ ] Step 1: tests — render `StaffDashboard` (loader pattern of `tests/p3-001-course-ui.test.mjs`) for editor with `initialTab:"announcements"`: markup contains `aria-label="Buka menu"`, `Ringkasan`, `Konten`, no `Jemaat`, no `Kelola Staff`; for admin contains `Jemaat`, `Log Audit`; source of `StaffSidebar.tsx` contains `aria-modal="true"`, `Escape`, `min-h-11`; `p2-506` updated to assert `<StaffSidebar` used and `AdventistSymbol` kept.
 - [ ] Step 2: run → FAIL. Step 3: implement. Step 4: `npm test` all green (existing staff tests included).
 - [ ] Step 5: commit `feat(staff): navigasi sidebar dan drawer mobile`.
 
@@ -101,7 +101,7 @@
   - "Status konten": one horizontal stacked bar per type (Pengumuman, Kegiatan, Jadwal Rutin, Departemen, Pelajari Alkitab) with Draft (slate-300) / Terbit (navy) / Arsip (amber-300), numbers as text too, legend.
   - "Agenda 7 hari": list of events, or "Tidak ada kegiatan terbit dalam 7 hari ke depan."
   - "Langganan notifikasi": horizontal bars per category labelled Pengumuman / Ibadah / Pelajari Alkitab / Sekolah Sabat.
-  - "Kunjungan halaman 30 hari": vertical bars (div heights in %), `aria-label` with total; top-10 list; note "Jumlah halaman dibuka, bukan jumlah orang. Kunjungan dari perangkat staf tidak dihitung."
+  - "Kunjungan halaman 30 hari": vertical bars (div heights in %), `aria-label` with total; top-10 list; note "Jumlah halaman dibuka, bukan jumlah orang. Kunjungan dari perangkat staff tidak dihitung."
   - `null` stat → card shows "Data belum tersedia." (no error text). Zero data → explicit empty message.
 - Charts: plain divs; each bar has a text value; colors from Tailwind navy/amber already in config.
 

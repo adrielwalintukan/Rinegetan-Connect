@@ -45,7 +45,7 @@
 
 **Files:** Modify `frontend/src/app/(public)/sekolah-sabat/page.tsx`, `frontend/src/components/pages/SekolahSabatPage.jsx`; create `frontend/tests/p4-002-catalog-page.test.mjs`; extend `frontend/tests/visual/public-routes.spec.ts` jika diperlukan setelah membaca fixture/config suite.
 
-**Interfaces:** Route memanggil loader katalog tanpa bergantung sesi staf dan meneruskan hasil sebagai prop `catalog` ke halaman. Komponen menampilkan section “Materi Sekolah Sabat” dengan pesan “Materi belum tersedia” ketika gate tertutup; tidak merender payload tanpa hasil loader yang sesuai. Metadata sumber sintetis hanya diuji secara lokal, bukan dimasukkan route.
+**Interfaces:** Route memanggil loader katalog tanpa bergantung sesi staff dan meneruskan hasil sebagai prop `catalog` ke halaman. Komponen menampilkan section “Materi Sekolah Sabat” dengan pesan “Materi belum tersedia” ketika gate tertutup; tidak merender payload tanpa hasil loader yang sesuai. Metadata sumber sintetis hanya diuji secara lokal, bukan dimasukkan route.
 
 - [x] Tulis test render menggunakan fasilitas React/server yang terpasang: kelas lokal tetap ada, bagian materi terpisah, unavailable tanpa tab/tautan baca/cover; fixture katalog valid menguji label berurutan dan attribution sebagai teks, tanpa reader palsu.
 - [x] Jalankan test dan pastikan RED sebelum perubahan komponen/route.

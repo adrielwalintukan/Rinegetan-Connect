@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
           Reset password
         </h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          Masukkan email staf. Jika alamat terdaftar, instruksi pemulihan akan dikirim.
+          Masukkan email staff. Jika alamat terdaftar, instruksi pemulihan akan dikirim.
         </p>
         <div className="mt-8">
           <ForgotPasswordForm />

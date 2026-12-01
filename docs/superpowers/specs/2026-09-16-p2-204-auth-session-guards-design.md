@@ -6,7 +6,7 @@
 
 ## Tujuan
 
-Menyediakan alur autentikasi staf Admin/Editor yang aman dan dapat digunakan di browser maupun server: sign-in email/password, penerimaan undangan Editor, reset password, refresh session berbasis cookie, logout, dan perlindungan rute staf. Public signup, role Member, OAuth, dan fitur CMS tetap di luar scope.
+Menyediakan alur autentikasi staff Admin/Editor yang aman dan dapat digunakan di browser maupun server: sign-in email/password, penerimaan undangan Editor, reset password, refresh session berbasis cookie, logout, dan perlindungan rute staff. Public signup, role Member, OAuth, dan fitur CMS tetap di luar scope.
 
 P2-204 melanjutkan P2-203. Database tetap menjadi enforcement authorization melalui `public.profiles.is_active` dan `public.staff_roles`; session hanya membuktikan identitas Auth dan tidak menjadi sumber role.
 
@@ -64,7 +64,7 @@ Layout dan Route Handler yang menyajikan data privat selalu melakukan pemeriksaa
 | `/staff/forgot-password` | publik | Meminta reset email; response tidak membocorkan apakah email terdaftar |
 | `/auth/callback` | publik dengan `code` | `exchangeCodeForSession(code)`, lalu redirect ke tujuan internal |
 | `/staff/update-password` | session recovery/invite | `updateUser({ password })`, validasi password di UI/server boundary, lalu redirect `/staff` |
-| `/staff` | staf aktif | Protected landing; role akhir diverifikasi server |
+| `/staff` | staff aktif | Protected landing; role akhir diverifikasi server |
 | `/auth/signout` atau aksi logout | session | `signOut`, cookie dibersihkan, redirect ke `/staff/login` |
 
 Callback invite P2-203 akan memakai `redirectTo` berbasis origin request ke `/auth/callback?next=/staff/update-password`. Hosted Supabase harus memiliki URL callback tersebut pada allow-list. Origin tidak diambil dari input pengguna.
@@ -87,7 +87,7 @@ P2-203 bertanggung jawab atas bootstrap Admin, invite/provision Editor, deactiva
 - Tidak ada public signup: `supabase/config.toml` dan hosted Auth tetap `enable_signup = false`.
 - Tidak menggunakan `getSession()` sebagai bukti authorization server; gunakan `getClaims()` pada proxy dan `getUser()`/query role pada server boundary.
 - Route privat tidak mengandalkan redirect client sebagai satu-satunya kontrol.
-- Semua akses database staf tetap tunduk pada RLS P2-202.
+- Semua akses database staff tetap tunduk pada RLS P2-202.
 - Tidak ada query role dari browser untuk memutuskan akses Admin.
 - `next` dan redirect origin divalidasi untuk mencegah open redirect.
 - Cookie Supabase diteruskan melalui adapter SSR; proxy meneruskan response cookie yang dihasilkan refresh.

@@ -349,7 +349,7 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
             value={String(formData.status || "draft")}
             onChange={(val) => setFormData((prev) => ({ ...prev, status: val }))}
             options={[
-              { value: "draft", label: "Draft (Hanya Staf)", description: "Belum tampak oleh jemaat/publik" },
+              { value: "draft", label: "Draft (Hanya Staff)", description: "Belum tampak oleh jemaat/publik" },
               { value: "published", label: "Terbit (Publik)", description: "Dapat dilihat oleh semua pengunjung" },
               { value: "archived", label: "Arsip", description: "Disembunyikan dari rute publik aktif" },
             ]}
