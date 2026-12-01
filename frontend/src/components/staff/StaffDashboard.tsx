@@ -4,6 +4,7 @@ import React, { useCallback, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
+  BellRing,
   BookOpen,
   Calendar,
   Clock,
@@ -38,6 +39,7 @@ import { StaffTopbar } from "./StaffTopbar";
 import { buildSearchIndex, buildStaffNotifications } from "@/lib/staff/portal-header";
 import { DashboardOverview } from "./DashboardOverview";
 import { WorshipServiceManager } from "./WorshipServiceManager";
+import { PushDeliveryPanel } from "./PushDeliveryPanel";
 import { ServantManager } from "./ServantManager";
 import type { ChurchAssignment, ChurchPerson } from "@/types/church";
 import type { WorshipService } from "@/lib/worship/services";
@@ -100,6 +102,7 @@ export type TabType =
   | "interest"
   | "prayer"
   | "visit"
+  | "push"
   | "staff";
 
 export const StaffDashboard: React.FC<StaffDashboardProps> = ({
@@ -151,6 +154,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       "servants",
       "media",
       "banners",
+      "push",
       ...(role === "admin" ? (["interest", "prayer", "visit", "audit", "staff"] as const) : []),
     ];
     if (initialTab && validTabs.includes(initialTab)) return initialTab;
@@ -412,6 +416,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
     { id: "servants" as TabType, label: "Pelayan Jemaat", icon: UsersRound },
     { id: "media" as TabType, label: "Media & Galeri", icon: ImageIcon },
     { id: "banners" as TabType, label: "Banner Halaman", icon: LayoutTemplate },
+    { id: "push" as TabType, label: "Notifikasi Jemaat", icon: BellRing },
     ...(role === "admin" ? [
       { id: "interest" as TabType, label: "Minat belajar", icon: HeartHandshake },
       { id: "prayer" as TabType, label: "Doa", icon: HandHeart },
@@ -475,7 +480,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           <h1 className="text-xl font-bold text-navy sm:text-2xl">{activeLabel}</h1>
 
           {/* Create Button (only for content tabs) */}
-          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
             <button
               type="button"
               onClick={() => {
@@ -509,6 +514,8 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
             />
           ) : activeTab === "worship" ? (
             <WorshipServiceManager initialServices={initialWorshipServices} role={role} error={worshipServicesError} onNotification={showNotification} />
+          ) : activeTab === "push" ? (
+            <PushDeliveryPanel />
           ) : activeTab === "servants" ? (
             <ServantManager people={initialChurchPeople} assignments={initialChurchAssignments} photos={initialMediaAssets} role={role} error={churchError} onNotification={showNotification} />
           ) : activeTab === "courses" ? (
@@ -579,7 +586,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       </main>
 
       {/* Dialogs */}
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <ContentMutationDialog
           key={`${activeTab}_${editingItem?.id || "new"}`}
           isOpen={isMutationOpen}
@@ -595,7 +602,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         />
       )}
 
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <DeleteConfirmationDialog
           isOpen={isDeleteOpen}
           onClose={() => {

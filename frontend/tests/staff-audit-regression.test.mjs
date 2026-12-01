@@ -110,6 +110,7 @@ function dashboard(role, initialTab) {
     "./DashboardOverview": { DashboardOverview: () => React.createElement("p", null, "Ringkasan dashboard") },
     "./WorshipServiceManager": { WorshipServiceManager: nullComponent },
     "./ServantManager": { ServantManager: nullComponent },
+    "./PushDeliveryPanel": { PushDeliveryPanel: nullComponent },
     "./StaffTopbar": { StaffTopbar: nullComponent },
     "@/lib/staff/portal-header": require(resolve(root, "src/lib/staff/portal-header.mjs")),
     "@/lib/staff/dashboard-stats": require(resolve(root, "src/lib/staff/dashboard-stats.mjs")),
