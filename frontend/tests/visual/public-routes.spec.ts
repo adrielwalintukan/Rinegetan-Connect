@@ -8,6 +8,8 @@ const sabbathFixtures = [false, true].map((available) => execFileSync(process.ex
 const publicRoutes = [
     "/",
     "/tentang-kami",
+    "/tentang-kami/pelayan-jemaat",
+    "/tentang-kami/pelayan-jemaat/departemen",
     "/kegiatan",
     "/pelayanan",
     "/media",

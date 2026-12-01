@@ -33,9 +33,34 @@ export const NAV_LINKS = [
 
 const navLink = (href) => NAV_LINKS.find((link) => link.href === href);
 
+// Pelayan Jemaat: an index page and one page per group, all under the Tentang menu.
+export const SERVANTS_BASE = "/tentang-kami/pelayan-jemaat";
+export const SERVANT_PAGES = [
+    { slug: "pendeta", category: "pendeta", label: "Pendeta", description: "Pendeta yang melayani jemaat Rinegetan." },
+    { slug: "pimpinan-jemaat", category: "pimpinan", label: "Pimpinan Jemaat", description: "Ketua, sekretaris, dan bendahara jemaat." },
+    { slug: "majelis-jemaat", category: "majelis", label: "Majelis Jemaat", description: "Pendeta dan anggota majelis yang memimpin jemaat." },
+    { slug: "departemen", category: "departemen", label: "Departemen", description: "Pemimpin dan wakil tiap departemen pelayanan." },
+    { slug: "diakon", category: "diakon", label: "Diakon", description: "Para diakon yang melayani ibadah dan jemaat." },
+    { slug: "diakones", category: "diakones", label: "Diakones", description: "Para diakones yang melayani ibadah dan jemaat." },
+].map((page) => ({ ...page, href: `${SERVANTS_BASE}/${page.slug}` }));
+
 // Desktop dropdown grouping; the mobile menu keeps the flat NAV_LINKS list.
 export const NAV_GROUPS = [
-    { id: "tentang", label: "Tentang", links: ["/tentang-kami", "/pelayanan", "/kontak"].map(navLink) },
+    {
+        id: "tentang",
+        label: "Tentang",
+        links: [
+            navLink("/tentang-kami"),
+            {
+                label: "Pelayan Jemaat",
+                href: SERVANTS_BASE,
+                testId: "nav-link-pelayan-jemaat",
+                children: SERVANT_PAGES.map((page) => ({ label: page.label, href: page.href, testId: `nav-link-${page.slug}` })),
+            },
+            navLink("/pelayanan"),
+            navLink("/kontak"),
+        ],
+    },
     {
         id: "ibadah-belajar",
         label: "Ibadah & Belajar",

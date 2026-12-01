@@ -37,7 +37,7 @@ Dua tabel supaya satu orang yang menjabat di banyak tempat (majelis, diakon, dan
 - Nama dinormalkan (huruf kecil, spasi tunggal, tanpa gelar sapaan) untuk mencegah duplikat: ada indeks unik pada nama ternormalisasi.
 
 `church_assignments`
-- `id`, `term_year` (2000–2100), `person_id` (mengacu ke `church_people`), `category` (`pimpinan` | `majelis` | `departemen` | `diakon` | `diakones`), `unit` (teks; misalnya "Ketua Jemaat" atau "Pria Advent"; kosong untuk majelis, diakon, dan diakones), `role` (misalnya Pemimpin, Wakil, Sekretaris, Anggota, Ex Officio), `position` (urutan tampil), `status` (`draft` | `published` | `archived`), `created_at`, `updated_at`.
+- `id`, `term_year` (2000–2100), `person_id` (mengacu ke `church_people`), `category` (`pendeta` | `pimpinan` | `majelis` | `departemen` | `diakon` | `diakones`; `pendeta` ditambahkan oleh migration `p6_011`), `unit` (teks; misalnya "Ketua Jemaat" atau "Pria Advent"; kosong untuk majelis, diakon, dan diakones), `role` (misalnya Pemimpin, Wakil, Sekretaris, Anggota, Ex Officio), `position` (urutan tampil), `status` (`draft` | `published` | `archived`), `created_at`, `updated_at`.
 - Unik per (`term_year`, `person_id`, `category`, `unit`, `role`).
 
 Keamanan:
@@ -71,6 +71,7 @@ Keamanan:
 Menu Tentang menjadi: Tentang Kami, **Pelayan Jemaat** (dengan submenu), Pelayanan, Kontak.
 
 Submenu Pelayan Jemaat (satu halaman per kelompok, di bawah `/tentang-kami/pelayan-jemaat/…`):
+- `pendeta`: pendeta yang melayani jemaat (ditambahkan 1 Desember 2026; pemilik menyebut ada dua pendeta).
 - `pimpinan-jemaat`: Ketua Jemaat, Sekretaris, Bendahara.
 - `majelis-jemaat`: Pendeta ex officio dan anggota majelis.
 - `departemen`: dikelompokkan per departemen.

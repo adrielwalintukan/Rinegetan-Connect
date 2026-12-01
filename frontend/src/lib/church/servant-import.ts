@@ -1,6 +1,6 @@
 import * as impl from "./servant-import.mjs";
 
-export type ServantCategory = "pimpinan" | "majelis" | "departemen" | "diakon" | "diakones";
+export type ServantCategory = "pendeta" | "pimpinan" | "majelis" | "departemen" | "diakon" | "diakones";
 export interface ServantRow { category: ServantCategory; unit: string; role: string; position: number; full_name: string; honorific: string | null }
 export interface ServantIssue { line: number; text: string; reason: string }
 export interface ParsedRoster { rows: ServantRow[]; issues: ServantIssue[]; termYearHint: number | null; similar: [string, string][] }

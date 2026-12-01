@@ -1,11 +1,14 @@
 import type { MetadataRoute } from "next";
 import { getPublicCourses, getPublicCourseLessons } from "@/lib/courses/public-queries";
+import { SERVANTS_BASE, SERVANT_PAGES } from "@/data/content";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://gmahkrinegetan.web.id").replace(/\/$/, "");
 
 const publicRoutes = [
   "/",
   "/tentang-kami",
+  SERVANTS_BASE,
+  ...SERVANT_PAGES.map((page: { href: string }) => page.href),
   "/sekolah-sabat",
   "/kegiatan",
   "/pelayanan",

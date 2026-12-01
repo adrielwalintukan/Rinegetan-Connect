@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 const expectedRoutes = [
   "/",
   "/tentang-kami",
+  "/tentang-kami/pelayan-jemaat",
+  "/tentang-kami/pelayan-jemaat/[kelompok]",
   "/kegiatan",
   "/media",
   "/pelayanan",

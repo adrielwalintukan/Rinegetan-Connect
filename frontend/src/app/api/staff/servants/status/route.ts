@@ -2,6 +2,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
 import { parseBulkStatusInput, runBulkStatus } from "@/lib/church/servant-import-action";
 import { publicErrorMessage } from "@/lib/api/errors";
+import { triggerPublicRevalidation } from "@/lib/public/queries";
 
 // POST { termYear, from, to }: moves every assignment of that term year from one status to another (for example publish all drafts).
 export async function POST(request: Request): Promise<Response> {
@@ -15,7 +16,9 @@ export async function POST(request: Request): Promise<Response> {
     const parsed = parseBulkStatusInput(input);
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
-    return Response.json({ success: true, data: await runBulkStatus(client, staff.role, parsed) });
+    const data = await runBulkStatus(client, staff.role, parsed);
+    triggerPublicRevalidation("church_assignments");
+    return Response.json({ success: true, data });
   } catch (error) {
     if (error instanceof StaffAccessError) {
       return Response.json(

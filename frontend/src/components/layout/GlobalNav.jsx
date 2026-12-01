@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
+import { Menu, X, ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
 import { EntityLockup } from "@/components/identity/EntityLockup";
 import { AdventistSymbol } from "@/components/identity/AdventistSymbol";
-import { NAV_GROUPS, NAV_LINKS, SABBATH } from "@/data/content";
+import { NAV_GROUPS, NAV_LINKS, SABBATH, SERVANTS_BASE, SERVANT_PAGES } from "@/data/content";
 import { cn } from "@/lib/utils";
 
 const HEADER_CLASS = [
@@ -109,7 +109,7 @@ export const GlobalNav = () => {
                             <nav aria-label="Navigasi utama" className="flex items-center gap-7">
                                 {NAV_GROUPS.map((group) => {
                                     const expanded = openGroup === group.id;
-                                    const active = group.links.some((link) => link.href === pathname);
+                                    const active = group.links.some((link) => link.href === pathname || link.children?.some((child) => child.href === pathname));
                                     return (
                                         <div
                                             key={group.id}
@@ -141,25 +141,67 @@ export const GlobalNav = () => {
                                             {expanded && (
                                                 <div id={`nav-panel-${group.id}`} className="absolute left-0 top-full pt-3">
                                                     <ul className="min-w-56 rounded-xl bg-white p-2 shadow-[0_24px_60px_-20px_rgba(7,27,48,0.55)]">
-                                                        {group.links.map((link) => (
-                                                            <li key={link.href}>
-                                                                <Link
-                                                                    href={link.href}
-                                                                    prefetch={link.href === "/pelajari-alkitab" ? false : undefined}
-                                                                    onClick={closeMenu}
-                                                                    aria-current={pathname === link.href ? "page" : undefined}
-                                                                    data-testid={link.testId}
-                                                                    className={cn(
-                                                                        "block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
-                                                                        pathname === link.href
-                                                                            ? "bg-sabbath-100 text-navy"
-                                                                            : "text-slate-600 hover:bg-navy-50 hover:text-navy"
-                                                                    )}
-                                                                >
-                                                                    {link.label}
-                                                                </Link>
-                                                            </li>
-                                                        ))}
+                                                        {group.links.map((link) => {
+                                                            const linkClass = cn(
+                                                                "block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
+                                                                pathname === link.href
+                                                                    ? "bg-sabbath-100 text-navy"
+                                                                    : "text-slate-600 hover:bg-navy-50 hover:text-navy"
+                                                            );
+                                                            if (!link.children) {
+                                                                return (
+                                                                    <li key={link.href}>
+                                                                        <Link
+                                                                            href={link.href}
+                                                                            prefetch={link.href === "/pelajari-alkitab" ? false : undefined}
+                                                                            onClick={closeMenu}
+                                                                            aria-current={pathname === link.href ? "page" : undefined}
+                                                                            data-testid={link.testId}
+                                                                            className={linkClass}
+                                                                        >
+                                                                            {link.label}
+                                                                        </Link>
+                                                                    </li>
+                                                                );
+                                                            }
+                                                            // Second level: a flyout that opens on hover or keyboard focus (CSS only), like the UNKLAB menu.
+                                                            return (
+                                                                <li key={link.href} className="group/sub relative" data-testid={`${link.testId}-group`}>
+                                                                    <Link
+                                                                        href={link.href}
+                                                                        onClick={closeMenu}
+                                                                        aria-current={pathname === link.href ? "page" : undefined}
+                                                                        data-testid={link.testId}
+                                                                        className={cn(linkClass, "flex items-center justify-between gap-3")}
+                                                                    >
+                                                                        {link.label}
+                                                                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                                                    </Link>
+                                                                    <div className="absolute left-full top-0 hidden pl-2 group-focus-within/sub:block group-hover/sub:block">
+                                                                        <ul className="min-w-52 rounded-xl bg-white p-2 shadow-[0_24px_60px_-20px_rgba(7,27,48,0.55)]">
+                                                                            {link.children.map((child) => (
+                                                                                <li key={child.href}>
+                                                                                    <Link
+                                                                                        href={child.href}
+                                                                                        onClick={closeMenu}
+                                                                                        aria-current={pathname === child.href ? "page" : undefined}
+                                                                                        data-testid={child.testId}
+                                                                                        className={cn(
+                                                                                            "block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
+                                                                                            pathname === child.href
+                                                                                                ? "bg-sabbath-100 text-navy"
+                                                                                                : "text-slate-600 hover:bg-navy-50 hover:text-navy"
+                                                                                        )}
+                                                                                    >
+                                                                                        {child.label}
+                                                                                    </Link>
+                                                                                </li>
+                                                                            ))}
+                                                                        </ul>
+                                                                    </div>
+                                                                </li>
+                                                            );
+                                                        })}
                                                     </ul>
                                                 </div>
                                             )}
@@ -227,6 +269,25 @@ export const GlobalNav = () => {
                                             {link.label}
                                         </span>
                                     </Link>
+                                    {link.href === "/tentang-kami" && (
+                                        <ul aria-label="Pelayan Jemaat" className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
+                                            {[{ label: "Pelayan Jemaat", href: SERVANTS_BASE }, ...SERVANT_PAGES].map((entry) => (
+                                                <li key={entry.href}>
+                                                    <Link
+                                                        href={entry.href}
+                                                        onClick={closeMenu}
+                                                        aria-current={pathname === entry.href ? "page" : undefined}
+                                                        className={cn(
+                                                            "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold",
+                                                            pathname === entry.href ? "border-sabbath-400 text-sabbath-400" : "border-white/25 text-white/90"
+                                                        )}
+                                                    >
+                                                        {entry.label}
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 </motion.div>
                             ))}
                         </nav>

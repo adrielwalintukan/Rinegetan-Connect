@@ -24,6 +24,7 @@ function splitHonorific(text) {
 function sectionFor(heading) {
   const text = norm(heading.replace(/:\s*$/, "")).replace(/\s*:\s*$/, "");
   const lower = text.toLowerCase();
+  if (/^pendeta( jemaat| yang melayani jemaat)?$/.test(lower)) return { category: "pendeta", unit: "", role: "Pendeta" };
   if (lower === "ketua jemaat") return { category: "pimpinan", unit: "Ketua Jemaat", role: "Ketua" };
   if (lower === "sekretaris jemaat") return { category: "pimpinan", unit: "Sekretaris Jemaat", role: "Sekretaris" };
   if (lower === "bendahara jemaat") return { category: "pimpinan", unit: "Bendahara Jemaat", role: "Bendahara" };

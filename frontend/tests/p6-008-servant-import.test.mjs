@@ -194,3 +194,13 @@ test("only Admin gets the delete button; empty and error states are explicit", (
   const failed = render({ people: [], assignments: [], error: "Daftar pelayan jemaat gagal dimuat." });
   assert.match(failed, /role="alert"[^>]*>Daftar pelayan jemaat gagal dimuat\./);
 });
+
+test("a Pendeta heading becomes its own category with the role Pendeta", () => {
+  for (const heading of ["*PENDETA JEMAAT :*", "*Pendeta*", "*Pendeta yang melayani jemaat*"]) {
+    const { rows, issues } = parseServantRoster(`${heading}\n1. Pdt. Pertama Contoh\n2. Pdt. Kedua Contoh\n`);
+    assert.deepEqual(issues, [], heading);
+    assert.deepEqual(rows.map((row) => [row.category, row.unit, row.role, row.honorific, row.full_name]), [
+      ["pendeta", "", "Pendeta", "Pdt.", "Pertama Contoh"], ["pendeta", "", "Pendeta", "Pdt.", "Kedua Contoh"],
+    ], heading);
+  }
+});

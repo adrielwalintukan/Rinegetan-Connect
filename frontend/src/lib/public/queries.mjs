@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { resolveWeeklyOccurrences } from "../schedule-wita.mjs";
 import { getMediaPublicUrl } from "../media/url.mjs";
+import { latestTerm } from "../church/servants-public.mjs";
 import { upcomingServices } from "../worship/services.mjs";
 import { witaToday } from "../staff/dashboard-stats.mjs";
 
@@ -181,6 +182,58 @@ export async function getUpcomingWorshipServices() {
   }
 }
 
+/**
+ * Published servants of the newest term year, with a photo URL only when the asset is published, has approved consent
+ * and is not hidden (otherwise the card falls back to initials).
+ * @param {any} [client] injected in tests
+ * @returns {Promise<{ termYear: number | null, entries: object[] }>}
+ */
+export async function getPublishedServants(client = getPublicClient()) {
+  const empty = { termYear: null, entries: [] };
+  if (!client) return empty;
+  try {
+    const { data, error } = await client
+      .from("church_assignments")
+      .select("id,term_year,category,unit,role,position,person:church_people(full_name,honorific,photo_asset_id)")
+      .eq("status", "published")
+      .limit(1000);
+    if (error) {
+      console.error("Error fetching servants:", error.code ?? "unknown");
+      return empty;
+    }
+    const { termYear, rows } = latestTerm((data ?? []).filter((row) => row.person));
+    const assetIds = [...new Set(rows.map((row) => row.person.photo_asset_id).filter(Boolean))];
+    const photos = new Map();
+    if (assetIds.length > 0) {
+      const { data: assets, error: assetError } = await client
+        .from("media_assets")
+        .select("id,storage_path")
+        .in("id", assetIds)
+        .eq("status", "published")
+        .eq("consent_status", "approved")
+        .is("hidden_at", null);
+      if (assetError) console.error("Error fetching servant photos:", assetError.code ?? "unknown");
+      for (const asset of assets ?? []) photos.set(asset.id, getMediaPublicUrl(asset.storage_path));
+    }
+    return {
+      termYear,
+      entries: rows.map((row) => ({
+        id: row.id,
+        category: row.category,
+        unit: row.unit,
+        role: row.role,
+        position: row.position,
+        name: row.person.full_name,
+        honorific: row.person.honorific ?? null,
+        photoUrl: photos.get(row.person.photo_asset_id) ?? null,
+      })),
+    };
+  } catch (err) {
+    console.error("Failed to query servants:", err instanceof Error ? err.name : "unknown");
+    return empty;
+  }
+}
+
 export async function getPublishedDepartments() {
   const client = getPublicClient();
   if (!client) return [];
@@ -355,6 +408,7 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
       if (entityType === "events" || entityType === "worship_services") hooks.revalidatePath("/kegiatan");
       if (entityType === "schedules") hooks.revalidatePath("/sekolah-sabat");
       if (entityType === "departments") hooks.revalidatePath("/pelayanan");
+      if (entityType === "church_people" || entityType === "church_assignments") hooks.revalidatePath("/tentang-kami/pelayan-jemaat", "layout");
       if (
         entityType === "media" ||
         entityType === "media_assets" ||
@@ -384,6 +438,7 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
         if (entityType === "events" || entityType === "worship_services") revalidatePath("/kegiatan");
         if (entityType === "schedules") revalidatePath("/sekolah-sabat");
         if (entityType === "departments") revalidatePath("/pelayanan");
+        if (entityType === "church_people" || entityType === "church_assignments") revalidatePath("/tentang-kami/pelayan-jemaat", "layout");
         if (
           entityType === "media" ||
           entityType === "media_assets" ||
