@@ -10,6 +10,18 @@ import { AdventistSymbol } from "@/components/identity/AdventistSymbol";
 import { NAV_GROUPS, NAV_LINKS, SABBATH } from "@/data/content";
 import { cn } from "@/lib/utils";
 
+const HEADER_CLASS = [
+    "inset-x-0 top-0 z-50 sticky bg-navy text-white shadow-[0_1px_0_rgba(255,255,255,0.08)] transition-[background-color,box-shadow] duration-500",
+    "[body:has([data-testid=hero])_&]:fixed",
+    // Tailwind reads whole class names from source, so the long variant is spelled out for each utility.
+    "[body:has([data-testid=hero])_&]:data-[scrolled=false]:data-[open=false]:bg-transparent",
+    "[body:has([data-testid=hero])_&]:data-[scrolled=false]:data-[open=false]:bg-gradient-to-b",
+    "[body:has([data-testid=hero])_&]:data-[scrolled=false]:data-[open=false]:from-navy-900/75",
+    "[body:has([data-testid=hero])_&]:data-[scrolled=false]:data-[open=false]:via-navy-900/30",
+    "[body:has([data-testid=hero])_&]:data-[scrolled=false]:data-[open=false]:to-transparent",
+    "[body:has([data-testid=hero])_&]:data-[scrolled=false]:data-[open=false]:shadow-none",
+].join(" ");
+
 export const GlobalNav = () => {
     const [open, setOpen] = useState(false);
     const [openGroup, setOpenGroup] = useState(null);
@@ -21,6 +33,8 @@ export const GlobalNav = () => {
         setOpenGroup(null);
     };
     // Only the home hero sits under the header; everywhere else the header stays solid navy.
+    // `transparent` only feeds data-nav-tone: the visual state is CSS (below), because the pathname that ISR on
+    // Vercel renders with can be wrong, and React does not repair a mismatched class after hydration.
     const transparent = isHome && !scrolled && !open;
 
     useEffect(() => {
@@ -38,25 +52,23 @@ export const GlobalNav = () => {
     }, [open]);
 
     useEffect(() => {
-        if (!isHome) return undefined;
         const onScroll = () => setScrolled(window.scrollY > 24);
         onScroll();
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
-    }, [isHome]);
+    }, []);
 
     return (
         <>
             <header
                 data-testid="global-nav"
                 data-nav-tone={transparent ? "transparent" : "solid"}
-                className={cn(
-                    "inset-x-0 top-0 z-50 text-white transition-[background-color,box-shadow] duration-500",
-                    isHome ? "fixed" : "sticky",
-                    transparent
-                        ? "bg-gradient-to-b from-navy-900/75 via-navy-900/30 to-transparent"
-                        : "bg-navy shadow-[0_1px_0_rgba(255,255,255,0.08)]"
-                )}
+                data-scrolled={scrolled ? "true" : "false"}
+                data-open={open ? "true" : "false"}
+                // Solid and sticky by default. A page that has the hero (the home page) overlays it instead and
+                // stays clear until scrolled or the menu opens; :has() reads the DOM, so no JS or pathname is needed.
+                // Joined without cn(): tailwind-merge treats the variant bg-transparent and bg-gradient-to-b as a conflict and drops one.
+                className={HEADER_CLASS}
             >
                 <div className="flex h-[4.5rem] w-full items-center justify-between gap-6 px-5 sm:px-8 lg:px-12 xl:h-[7.5rem]">
                     <EntityLockup dark compact plain onClick={closeMenu} />
