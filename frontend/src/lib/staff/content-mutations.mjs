@@ -12,6 +12,8 @@ export const SUPPORTED_ENTITIES = [
   "schedules",
   "media_assets",
   "worship_services",
+  "church_people",
+  "church_assignments",
 ];
 
 export const VALID_STATUSES = ["draft", "published", "archived"];
@@ -125,6 +127,8 @@ export const ALLOWED_FIELDS = {
     "roles",
     "status",
   ],
+  church_people: ["full_name", "honorific", "photo_asset_id"],
+  church_assignments: ["term_year", "person_id", "category", "unit", "role", "position", "status"],
   media_assets: [
     "hidden_at",
     "hidden_reason",
@@ -148,6 +152,23 @@ export function normalizeWitaDateTime(dt) {
     return `${withSecs}+08:00`;
   }
   return trimmed;
+}
+
+/**
+ * Trims every text of a church_people / church_assignments payload; blank optional values become null.
+ * Length and enum limits stay with the database checks.
+ * @param {Record<string, unknown>} form
+ */
+export function normalizeChurchForm(form) {
+  const result = { ...form };
+  for (const key of ["full_name", "honorific", "unit", "role", "category", "person_id", "photo_asset_id"]) {
+    if (typeof result[key] === "string") result[key] = result[key].replace(/\s+/g, " ").trim();
+  }
+  for (const key of ["honorific", "photo_asset_id"]) if (result[key] === "") result[key] = null;
+  for (const key of ["term_year", "position"]) {
+    if (typeof result[key] === "string" && result[key] !== "") result[key] = Number(result[key]);
+  }
+  return result;
 }
 
 /**
@@ -195,6 +216,7 @@ export function sanitizeSavePayload(entityType, rawData) {
 
   // Trust boundary: trim every text and drop blank names; the DB check validates the rest.
   if (entityType === "worship_services") return normalizeWorshipForm(result);
+  if (entityType === "church_people" || entityType === "church_assignments") return normalizeChurchForm(result);
 
   if (result.cover_asset_id === "") {
     result.cover_asset_id = null;

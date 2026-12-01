@@ -1,11 +1,13 @@
 "use client";
 
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Facebook, Instagram, Mail, MapPin, MessageCircle, Phone, Youtube } from "lucide-react";
 import { PageHero, Accent } from "@/components/sections/PageHero";
 import { Reveal } from "@/components/motion/Reveal";
 import { CHURCH, SABBATH } from "@/data/content";
 import { PrayerRequestForm } from "@/components/forms/PrayerRequestForm";
 import { VisitForm } from "@/components/forms/VisitForm";
+
+const SOCIAL_ICONS = { facebook: Facebook, instagram: Instagram, youtube: Youtube };
 
 export default function KontakPage() {
     return (
@@ -90,6 +92,27 @@ export default function KontakPage() {
                                         >
                                             {CHURCH.email}
                                         </a>
+                                    </li>
+                                    )}
+                                    {CHURCH.socials.length > 0 && (
+                                    <li className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4" data-testid="contact-socials">
+                                        <span className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-sabbath-300">Ikuti kami</span>
+                                        {CHURCH.socials.map((social) => {
+                                            const Icon = SOCIAL_ICONS[social.icon];
+                                            return (
+                                                <a
+                                                    key={social.label}
+                                                    href={social.href}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    data-testid={`contact-social-${social.icon}`}
+                                                    className="inline-flex min-h-11 items-center gap-2 transition-colors hover:text-white"
+                                                >
+                                                    <Icon className="h-4 w-4 text-sabbath-400" aria-hidden="true" />
+                                                    {social.label}
+                                                </a>
+                                            );
+                                        })}
                                     </li>
                                     )}
                                 </ul>

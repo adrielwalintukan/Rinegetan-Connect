@@ -6,6 +6,8 @@ const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const routes = [
     "/",
     "/tentang-kami",
+    "/tentang-kami/pelayan-jemaat",
+    "/tentang-kami/pelayan-jemaat/departemen",
     "/kegiatan",
     "/pelayanan",
     "/media",
