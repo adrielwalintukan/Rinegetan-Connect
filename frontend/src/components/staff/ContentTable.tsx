@@ -26,7 +26,7 @@ export interface ContentItem {
 interface ContentTableProps {
   items: ContentItem[];
   role: "admin" | "editor";
-  entityType: "announcements" | "events" | "schedules" | "departments";
+  entityType: "announcements" | "events" | "schedules";
   onStatusChange: (id: string, newStatus: ContentStatus) => void;
   onEdit: (item: ContentItem) => void;
   onDeletePrompt: (item: ContentItem) => void;

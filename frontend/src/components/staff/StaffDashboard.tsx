@@ -8,7 +8,6 @@ import {
   BookOpen,
   Calendar,
   Clock,
-  Building,
   History,
   HeartHandshake,
   HandHeart,
@@ -56,7 +55,6 @@ interface StaffDashboardProps {
   initialAnnouncements: ContentItem[];
   initialEvents: ContentItem[];
   initialSchedules: ContentItem[];
-  initialDepartments: ContentItem[];
   initialAuditLogs: AuditEntry[];
   auditLogsError?: string | null;
   initialMediaAssets?: MediaAsset[];
@@ -94,7 +92,6 @@ export type TabType =
   | "events"
   | "schedules"
   | "worship"
-  | "departments"
   | "servants"
   | "media"
   | "banners"
@@ -111,7 +108,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   initialAnnouncements,
   initialEvents,
   initialSchedules,
-  initialDepartments,
   initialAuditLogs,
   auditLogsError,
   initialMediaAssets = [],
@@ -150,7 +146,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       "events",
       "schedules",
       "worship",
-      "departments",
       "servants",
       "media",
       "banners",
@@ -213,7 +208,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   const [announcements, setAnnouncements] = useState<ContentItem[]>(initialAnnouncements);
   const [events, setEvents] = useState<ContentItem[]>(initialEvents);
   const [schedules, setSchedules] = useState<ContentItem[]>(initialSchedules);
-  const [departments, setDepartments] = useState<ContentItem[]>(initialDepartments);
   const [sectionMedia, setSectionMedia] = useState<SiteSectionMediaMap>(initialSectionMedia);
 
   // Dialog states
@@ -243,8 +237,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         return events;
       case "schedules":
         return schedules;
-      case "departments":
-        return departments;
       default:
         return [];
     }
@@ -260,9 +252,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         break;
       case "schedules":
         setSchedules(updater);
-        break;
-      case "departments":
-        setDepartments(updater);
         break;
     }
   };
@@ -412,7 +401,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
     { id: "events" as TabType, label: "Kegiatan", icon: Calendar },
     { id: "schedules" as TabType, label: "Jadwal Rutin", icon: Clock },
     { id: "worship" as TabType, label: "Jadwal Pelayanan", icon: ClipboardList },
-    { id: "departments" as TabType, label: "Departemen", icon: Building },
     { id: "servants" as TabType, label: "Pelayan Jemaat", icon: UsersRound },
     { id: "media" as TabType, label: "Media & Galeri", icon: ImageIcon },
     { id: "banners" as TabType, label: "Banner Halaman", icon: LayoutTemplate },
@@ -432,7 +420,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   // Both are cheap (a few hundred rows at most), so they are rebuilt on render.
   const searchEntries = buildSearchIndex({
     tabs: tabs.map(({ id, label }) => ({ id, label })),
-    sources: { announcements, events, schedules, departments, courses: initialCourses, lessons: initialCourseLessons, worship: initialWorshipServices },
+    sources: { announcements, events, schedules, courses: initialCourses, lessons: initialCourseLessons, worship: initialWorshipServices },
   });
   const notifications = buildStaffNotifications({
     role, prayer: initialPrayerRequests, visits: initialVisits, interest: initialStudyInterest, imports: initialCourseImports, worship: initialWorshipServices, today: witaToday(),
@@ -503,7 +491,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
               announcements={announcements}
               events={events}
               schedules={schedules}
-              departments={departments}
               courses={initialCourses}
               prayer={initialPrayerRequests}
               visits={initialVisits}

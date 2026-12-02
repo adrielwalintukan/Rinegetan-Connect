@@ -119,7 +119,7 @@ function dashboard(role, initialTab) {
   });
   return renderToStaticMarkup(React.createElement(StaffDashboard, {
     userEmail: "staff@example.test", currentUserId: "staff-1", role, initialTab,
-    initialAnnouncements: [], initialEvents: [], initialSchedules: [], initialDepartments: [], initialAuditLogs: [auditEntry],
+    initialAnnouncements: [], initialEvents: [], initialSchedules: [], initialAuditLogs: [auditEntry],
   }));
 }
 

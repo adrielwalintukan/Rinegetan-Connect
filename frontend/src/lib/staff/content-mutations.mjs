@@ -8,7 +8,6 @@ import { normalizeWorshipForm } from "../worship/services.mjs";
 export const SUPPORTED_ENTITIES = [
   "announcements",
   "events",
-  "departments",
   "schedules",
   "media_assets",
   "worship_services",
@@ -80,7 +79,6 @@ export const ALLOWED_FIELDS = {
     "slug",
     "summary",
     "body",
-    "department_id",
     "cover_asset_id",
     "status",
     "published_at",
@@ -95,7 +93,6 @@ export const ALLOWED_FIELDS = {
     "all_day",
     "timezone",
     "venue",
-    "department_id",
     "cover_asset_id",
     "status",
     "published_at",
@@ -110,12 +107,6 @@ export const ALLOWED_FIELDS = {
     "category",
     "status",
   ],
-  departments: [
-    "name",
-    "slug",
-    "description",
-    "status",
-  ],
   worship_services: [
     "service_type",
     "service_date",
@@ -125,6 +116,7 @@ export const ALLOWED_FIELDS = {
     "host_family",
     "notes",
     "roles",
+    "announce",
     "status",
   ],
   church_people: ["full_name", "honorific", "photo_asset_id"],
@@ -221,16 +213,13 @@ export function sanitizeSavePayload(entityType, rawData) {
   if (result.cover_asset_id === "") {
     result.cover_asset_id = null;
   }
-  if (result.department_id === "") {
-    result.department_id = null;
-  }
 
   return result;
 }
 
 
 /** DB length limits per table, minus room for a "-20" suffix. */
-const SLUG_MAX = { announcements: 216, events: 216, schedules: 216, departments: 116 };
+const SLUG_MAX = { announcements: 216, events: 216, schedules: 216 };
 const MAX_SLUG_ATTEMPTS = 20;
 
 /**

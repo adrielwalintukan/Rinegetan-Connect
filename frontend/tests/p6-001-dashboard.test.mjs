@@ -8,7 +8,7 @@ import { countByStatus, loadDashboardStats, summarizePageViews, upcomingWithin, 
 
 const load = tsxLoader({});
 const now = new Date("2026-12-01T02:00:00Z"); // 10.00 WITA
-const base = { role: "editor", announcements: [], events: [], schedules: [], departments: [], courses: [], prayer: [], visits: [], interest: [], onOpenTab() {}, now };
+const base = { role: "editor", announcements: [], events: [], schedules: [], courses: [], prayer: [], visits: [], interest: [], onOpenTab() {}, now };
 const render = (props) => renderToStaticMarkup(React.createElement(load("src/components/staff/DashboardOverview.tsx").DashboardOverview, { ...base, ...props }));
 
 test("page views are zero-filled per WITA day and the top list is sorted", () => {

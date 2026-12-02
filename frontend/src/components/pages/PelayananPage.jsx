@@ -1,14 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { PageHero, Accent } from "@/components/sections/PageHero";
-import { DepartmentsSection } from "@/components/sections/DepartmentsSection";
 import { DigitalMinistrySection } from "@/components/sections/DigitalMinistrySection";
 import { Reveal } from "@/components/motion/Reveal";
 
-/**
- * @param {{ initialDepartments?: any[] | null }} props
- */
-export default function PelayananPage({ initialDepartments = null }) {
+export default function PelayananPage() {
     return (
         <>
             <section data-testid="pelayanan-intro">
@@ -41,7 +37,6 @@ export default function PelayananPage({ initialDepartments = null }) {
                     </Reveal>
                 </div>
             </section>
-            <DepartmentsSection departments={initialDepartments} />
             <DigitalMinistrySection />
         </>
     );

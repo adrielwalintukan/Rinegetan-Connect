@@ -14,7 +14,6 @@ interface DashboardOverviewProps {
   announcements: ContentItem[];
   events: ContentItem[];
   schedules: ContentItem[];
-  departments: ContentItem[];
   courses: Course[];
   prayer: { status: string }[];
   visits: { status: string }[];
@@ -71,7 +70,7 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
-export function DashboardOverview({ role, announcements, events, schedules, departments, courses, prayer, visits, interest, stats, worship = [], onOpenTab, now = new Date() }: DashboardOverviewProps) {
+export function DashboardOverview({ role, announcements, events, schedules, courses, prayer, visits, interest, stats, worship = [], onOpenTab, now = new Date() }: DashboardOverviewProps) {
   const [range, setRange] = useState<(typeof RANGES)[number]>(30);
   const today = witaToday(now);
   const isNew = (rows: { status: string }[]) => rows.filter((row) => row.status === "new").length;
@@ -84,7 +83,6 @@ export function DashboardOverview({ role, announcements, events, schedules, depa
     { id: "announcements" as TabType, label: "Pengumuman", counts: countByStatus(announcements) },
     { id: "events" as TabType, label: "Kegiatan", counts: countByStatus(events) },
     { id: "schedules" as TabType, label: "Jadwal Rutin", counts: countByStatus(schedules) },
-    { id: "departments" as TabType, label: "Departemen", counts: countByStatus(departments) },
     { id: "courses" as TabType, label: "Pelajari Alkitab", counts: countByStatus(courses) },
   ];
   const published = content.reduce((sum, row) => sum + row.counts.published, 0);

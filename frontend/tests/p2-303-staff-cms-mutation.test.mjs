@@ -22,7 +22,6 @@ test("Supported entities and valid statuses constants are defined correctly", ()
   assert.deepEqual(SUPPORTED_ENTITIES, [
     "announcements",
     "events",
-    "departments",
     "schedules",
     "media_assets",
     "worship_services",

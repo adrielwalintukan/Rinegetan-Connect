@@ -9,7 +9,7 @@ const lesson = { ...course, id:'22222222-2222-4222-8222-222222222222', course_id
 const html = (component, props) => renderToStaticMarkup(React.createElement(component, props));
 for (const role of ['admin','editor']) test(`${role} has the dedicated Bible learning tab and course manager`, () => {
   const { StaffDashboard } = load('src/components/staff/StaffDashboard.tsx');
-  const markup = html(StaffDashboard, { userEmail:'staff@example.test', currentUserId:'staff-test', role, initialTab:'courses', initialAnnouncements:[], initialEvents:[], initialSchedules:[], initialDepartments:[], initialAuditLogs:[], initialCourses:[course], initialCourseLessons:[lesson] });
+  const markup = html(StaffDashboard, { userEmail:'staff@example.test', currentUserId:'staff-test', role, initialTab:'courses', initialAnnouncements:[], initialEvents:[], initialSchedules:[], initialAuditLogs:[], initialCourses:[course], initialCourseLessons:[lesson] });
   assert.match(markup, /Pelajari Alkitab/); assert.match(markup, /Tambah Course/); assert.match(markup, /Ringkasan uji/); assert.doesNotMatch(markup, /Tambah Pelajari Alkitab|<script>/);
   assert.equal(markup.includes('Hapus course'), role === 'admin');
 });
