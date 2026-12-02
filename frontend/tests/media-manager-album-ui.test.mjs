@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
+import * as permissionsModule from "../src/lib/staff/permissions.mjs";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
@@ -33,6 +35,7 @@ function loadManager(react = React) {
     "@/lib/media/url": { getMediaPublicUrl: (path) => `/api/media/file/${path}` },
     "@/lib/media/constants": constants,
     "@/lib/api/errors": { clientErrorMessage },
+    "@/lib/staff/permissions": permissionsModule,
     "@/components/ui/modal": { Modal: () => null, MODAL_BACKDROP: "" },
     "@/components/ui/SelectDropdown": { SelectDropdown: () => null },
   };
@@ -43,7 +46,7 @@ function loadManager(react = React) {
   return loadedModule.exports.MediaManager;
 }
 function props(overrides = {}) {
-  return { initialAssets: [], initialAlbums: [album], role: "admin", userEmail: "staff@example.test", onNotification() {}, ...overrides };
+  return { initialAssets: [], initialAlbums: [album], permissions: ADMIN, userEmail: "staff@example.test", onNotification() {}, ...overrides };
 }
 function nodes(node, predicate) {
   if (Array.isArray(node)) return node.flatMap((child) => nodes(child, predicate));

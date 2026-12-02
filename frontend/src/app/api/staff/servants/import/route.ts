@@ -15,7 +15,7 @@ export async function POST(request: Request): Promise<Response> {
     const parsed = parseImportInput(input);
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
-    const data = await runRosterImport(client, staff.role, parsed);
+    const data = await runRosterImport(client, staff.permissions, parsed);
     return Response.json({ success: true, data });
   } catch (error) {
     if (error instanceof StaffAccessError) {

@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireActiveAdmin, StaffAccessError } from "@/lib/staff/server";
+import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
 import { executePermanentDelete } from "@/lib/staff/content-mutations";
 import { triggerPublicRevalidation } from "@/lib/public/queries";
 import { publicErrorMessage } from "@/lib/api/errors";
@@ -14,11 +14,11 @@ export async function POST(request: Request) {
     }
 
     const client = await createServerSupabaseClient();
-    // Enforce Admin only
-    await requireActiveAdmin(client);
+    // The entity's module decides (konten.hapus, ibadah.hapus, ...); RLS checks the same right.
+    const staff = await requireActiveStaff(client);
 
     const result = await executePermanentDelete(client, {
-      role: "admin",
+      permissions: staff.permissions,
       entityType,
       id,
       reason,

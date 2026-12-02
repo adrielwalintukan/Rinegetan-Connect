@@ -1,6 +1,7 @@
 // frontend/src/lib/staff/portal-header.mjs
 // Global search and notifications for the Staff portal header. Both work on data the page already loaded.
 import { formatServiceDate, serviceType } from "../worship/services.mjs";
+import { can } from "./permissions.mjs";
 
 const DAY_MS = 86_400_000;
 const STATUS = { draft: "Draft", published: "Terbit", archived: "Arsip" };
@@ -61,18 +62,16 @@ export function searchIndex(index, query, limit = 8) {
 /**
  * Real items that need a Staff member's attention. Pastoral requests carry no name or message (privacy).
  * @typedef {{ key: string, tab: string, title: string, detail: string, at: string }} StaffNotification
- * @param {{ role: "admin" | "editor", prayer?: any[], visits?: any[], interest?: any[], imports?: any[], worship?: any[], today: string }} input
+ * @param {{ permissions: string[], prayer?: any[], visits?: any[], interest?: any[], imports?: any[], worship?: any[], today: string }} input
  * @returns {StaffNotification[]}
  */
-export function buildStaffNotifications({ role, prayer = [], visits = [], interest = [], imports = [], worship = [], today }) {
+export function buildStaffNotifications({ permissions, prayer = [], visits = [], interest = [], imports = [], worship = [], today }) {
   /** @type {StaffNotification[]} */
   const items = [];
-  if (role === "admin") {
-    for (const row of prayer) if (row.status === "new") items.push({ key: `prayer:${row.id}`, tab: "prayer", title: "Permohonan doa baru", detail: "Belum ditindaklanjuti", at: row.created_at });
-    for (const row of visits) if (row.status === "new") items.push({ key: `visit:${row.id}`, tab: "visit", title: "Rencana kunjungan baru", detail: "Belum dihubungi", at: row.created_at });
-    for (const row of interest) if (row.status === "new") items.push({ key: `interest:${row.id}`, tab: "interest", title: "Minat belajar baru", detail: "Belum dihubungi", at: row.created_at });
-    for (const row of imports) if (row.status === "pending") items.push({ key: `import:${row.id}`, tab: "courses", title: "Impor materi menunggu persetujuan", detail: String(row.course_title ?? ""), at: row.created_at });
-  }
+  if (can(permissions, "pastoral.doa")) for (const row of prayer) if (row.status === "new") items.push({ key: `prayer:${row.id}`, tab: "prayer", title: "Permohonan doa baru", detail: "Belum ditindaklanjuti", at: row.created_at });
+  if (can(permissions, "pastoral.kunjungan")) for (const row of visits) if (row.status === "new") items.push({ key: `visit:${row.id}`, tab: "visit", title: "Rencana kunjungan baru", detail: "Belum dihubungi", at: row.created_at });
+  if (can(permissions, "pastoral.minat")) for (const row of interest) if (row.status === "new") items.push({ key: `interest:${row.id}`, tab: "interest", title: "Minat belajar baru", detail: "Belum dihubungi", at: row.created_at });
+  if (can(permissions, "pelajaran.setujui_impor")) for (const row of imports) if (row.status === "pending") items.push({ key: `import:${row.id}`, tab: "courses", title: "Impor materi menunggu persetujuan", detail: String(row.course_title ?? ""), at: row.created_at });
   const start = Date.parse(`${today}T00:00:00Z`);
   for (const row of worship) {
     const at = Date.parse(`${row.service_date}T00:00:00Z`);

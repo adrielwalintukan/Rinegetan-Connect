@@ -67,8 +67,8 @@ test("P2-204 staff server guard verifies Auth user plus active database role", (
   const source = readText(resolve(frontendRoot, "src", "lib", "staff", "server.ts"));
   assert.match(source, /requireActiveStaff/);
   assert.match(source, /auth\.getUser\(\)/);
-  assert.match(source, /role.*admin.*editor|admin.*editor.*role/s);
-  assert.match(source, /is_active/);
+  assert.match(source, /rpc\("my_permissions"\)/);
+  assert.match(source, /dasbor\.lihat/);
 });
 
 test("P2-204 protected landing and logout are server boundaries", () => {

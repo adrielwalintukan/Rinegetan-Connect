@@ -1,7 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
+import { requirePermission, StaffAccessError } from "@/lib/staff/server";
 import { CourseMutationError } from "@/lib/courses/mutations";
 import { attachLessonPdf, parseAttachInput, removeLessonPdf } from "@/lib/courses/lesson-pdf";
 import { publicErrorMessage } from "@/lib/api/errors";
@@ -17,7 +17,8 @@ async function handle(request: Request, action: "attach" | "remove"): Promise<Re
       return Response.json({ error: "Format permintaan tidak valid." }, { status: 400 });
     }
     const session = await createServerSupabaseClient();
-    await requireActiveStaff(session);
+    // The service-role client below skips RLS, so the right is checked here first.
+    await requirePermission(session, "pelajaran.kelola");
     const clients = { session, admin: createSupabaseAdminClient() };
     const data = action === "attach"
       ? await attachLessonPdf(clients, parseAttachInput(input))
@@ -31,7 +32,7 @@ async function handle(request: Request, action: "attach" | "remove"): Promise<Re
   } catch (error) {
     if (error instanceof StaffAccessError) {
       return Response.json(
-        { error: error.code === "not_authenticated" ? "Sesi berakhir. Silakan masuk kembali." : "Hanya staff aktif yang dapat mengelola materi." },
+        { error: error.code === "not_authenticated" ? "Sesi berakhir. Silakan masuk kembali." : "Peran Anda tidak memiliki hak mengelola materi." },
         { status: error.code === "not_authenticated" ? 401 : 403 },
       );
     }

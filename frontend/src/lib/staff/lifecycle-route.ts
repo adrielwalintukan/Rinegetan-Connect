@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { StaffAccessError, requireActiveAdmin } from "@/lib/staff/server";
+import { StaffAccessError, requirePermission } from "@/lib/staff/server";
 import { parseDeactivatePayload } from "@/lib/staff/validation";
 
 // RPC exception messages → [HTTP status, public error code]
@@ -20,7 +20,7 @@ export async function runStaffLifecycleRpc(
   try {
     const payload = parseDeactivatePayload(await request.json());
     const client = await createServerSupabaseClient();
-    await requireActiveAdmin(client);
+    await requirePermission(client, "staf.kelola");
 
     const { error } = await client.rpc(rpc, {
       p_target_user_id: payload.userId,

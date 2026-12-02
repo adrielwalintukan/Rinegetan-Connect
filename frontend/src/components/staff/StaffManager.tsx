@@ -10,7 +10,8 @@ export interface StaffMember {
   display_name: string;
   is_active: boolean;
   created_at: string;
-  role: "admin" | "editor" | null;
+  role: string | null;
+  role_name: string | null;
 }
 
 interface StaffManagerProps {
@@ -28,8 +29,8 @@ const STAFF_ERRORS: Record<string, string> = {
   rate_limited: "Batas pengiriman email tercapai. Silakan coba lagi sekitar satu jam lagi.",
   invite_failed: "Undangan belum terkirim. Pastikan alamat email benar, lalu coba lagi.",
   provision_failed: "Akun dibuat tetapi peran Editor gagal diberikan. Silakan coba lagi.",
-  not_found: "Staff tidak ditemukan atau bukan Editor.",
-  not_inactive: "Editor ini sudah aktif.",
+  not_found: "Staf tidak ditemukan atau tidak dapat dikelola.",
+  not_inactive: "Staf ini sudah aktif.",
   cannot_delete_self: "Anda tidak dapat menghapus akun Anda sendiri.",
   deactivation_failed: "Gagal menonaktifkan staff. Silakan coba lagi.",
   reactivation_failed: "Gagal mengaktifkan kembali staff. Silakan coba lagi.",
@@ -50,7 +51,7 @@ const ACTIONS: Record<
   deactivate: {
     endpoint: "/api/staff/deactivate",
     title: "Nonaktifkan",
-    impact: "Editor ini tidak dapat masuk sampai diaktifkan kembali. Konten yang sudah dibuat tetap tersimpan.",
+    impact: "Staf ini tidak dapat masuk sampai diaktifkan kembali. Konten yang sudah dibuat tetap tersimpan.",
     confirm: "Nonaktifkan",
     success: "dinonaktifkan dan tidak dapat masuk.",
     danger: true,
@@ -58,7 +59,7 @@ const ACTIONS: Record<
   reactivate: {
     endpoint: "/api/staff/reactivate",
     title: "Aktifkan kembali",
-    impact: "Editor ini dapat masuk lagi dengan email dan password sebelumnya.",
+    impact: "Staf ini dapat masuk lagi dengan email dan password sebelumnya.",
     confirm: "Aktifkan",
     success: "aktif kembali dan dapat masuk.",
     danger: false,
@@ -107,6 +108,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
           is_active: true,
           created_at: new Date().toISOString(),
           role: "editor",
+          role_name: "Editor konten",
         },
       ]);
       onNotification("success", `Undangan terkirim ke ${email.trim()}. Editor perlu membuka email lalu membuat password.`);
@@ -207,7 +209,8 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {staff.map((member) => {
-          const manageable = member.role === "editor" && member.id !== currentUserId;
+          // Every role except Superadmin; the RPCs enforce the same rule.
+          const manageable = member.role !== null && member.role !== "admin" && member.id !== currentUserId;
           return (
             <li
               key={member.id}
@@ -227,7 +230,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
                       member.role === "admin" ? "bg-sabbath-100 text-sabbath-700" : "bg-navy-50 text-navy"
                     }`}
                   >
-                    {member.role === "admin" ? "Admin" : "Editor"}
+                    {member.role_name ?? "Tanpa peran"}
                   </span>
                   <span className={member.is_active ? "text-emerald-700" : "text-slate-400"}>
                     {member.is_active ? "Aktif" : "Nonaktif"}

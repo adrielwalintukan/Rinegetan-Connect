@@ -1,7 +1,7 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   StaffAccessError,
-  requireActiveAdmin,
+  requirePermission,
 } from "@/lib/staff/server";
 import { parseDeactivatePayload } from "@/lib/staff/validation";
 
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   try {
     const payload = parseDeactivatePayload(await request.json());
     const client = await createServerSupabaseClient();
-    await requireActiveAdmin(client);
+    await requirePermission(client, "staf.kelola");
 
     const { error } = await client.rpc("deactivate_staff", {
       p_target_user_id: payload.userId,

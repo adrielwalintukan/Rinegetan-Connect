@@ -1,5 +1,6 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
+import { can } from "@/lib/staff/permissions";
 import { triggerPublicRevalidation } from "@/lib/public/queries";
 import { publicErrorMessage } from "@/lib/api/errors";
 const VALID_SECTIONS = [
@@ -16,10 +17,9 @@ export async function POST(request: Request) {
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
 
-    // Only Editor and Admin can mutate
-    if (staff.role !== "admin" && staff.role !== "editor") {
+    if (!can(staff.permissions, "media.kelola")) {
       return Response.json(
-        { error: "forbidden", message: "Hanya Editor dan Admin yang diizinkan." },
+        { error: "forbidden", message: "Peran Anda tidak memiliki hak mengatur banner." },
         { status: 403 }
       );
     }

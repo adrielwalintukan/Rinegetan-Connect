@@ -2,7 +2,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   StaffAccessError,
-  requireActiveAdmin,
+  requirePermission,
 } from "@/lib/staff/server";
 import { parseInviteEditorPayload } from "@/lib/staff/validation";
 
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   try {
     const payload = parseInviteEditorPayload(await request.json());
     const client = await createServerSupabaseClient();
-    await requireActiveAdmin(client);
+    await requirePermission(client, "staf.kelola");
 
     const adminClient = createSupabaseAdminClient();
     // Default (locked) invite template returns the session in the URL fragment; /auth/confirm reads it

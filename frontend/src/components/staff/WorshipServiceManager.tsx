@@ -8,6 +8,7 @@ import { DeleteConfirmationDialog } from "./DeleteConfirmationDialog";
 import { WorshipServiceDialog, type WorshipDraft } from "./WorshipServiceDialog";
 import { clientErrorMessage } from "@/lib/api/errors";
 import { witaToday } from "@/lib/staff/dashboard-stats";
+import { can } from "@/lib/staff/permissions";
 import {
   SERVICE_TYPES, duplicateForNextWeek, filledRoles, formatServiceDate, formatTimeRange, lastStartTime, possibleDuplicates,
   serviceType, whatsappText, type WorshipService,
@@ -16,7 +17,7 @@ import type { ContentStatus } from "@/types/content";
 
 interface Props {
   initialServices: WorshipService[];
-  role: "admin" | "editor";
+  permissions: string[];
   error?: string | null;
   onNotification: (type: "success" | "error", message: string) => void;
 }
@@ -30,7 +31,8 @@ async function post(path: string, body: object) {
   return json;
 }
 
-export function WorshipServiceManager({ initialServices, role, error, onNotification }: Props) {
+export function WorshipServiceManager({ initialServices, permissions, error, onNotification }: Props) {
+  const canEdit = can(permissions, "ibadah.kelola");
   const router = useRouter();
   const [services, setServices] = useState<WorshipService[]>(initialServices);
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
@@ -89,9 +91,9 @@ export function WorshipServiceManager({ initialServices, role, error, onNotifica
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-slate-600">Susunan petugas per tanggal. Jadwal yang Terbit tampil di halaman Kegiatan.</p>
-        <button type="button" onClick={() => open(null)} className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-sm hover:bg-navy/90">
+        {canEdit && <button type="button" onClick={() => open(null)} className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-sm hover:bg-navy/90">
           <Plus className="h-4 w-4" aria-hidden="true" /> Tambah Jadwal
-        </button>
+        </button>}
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -139,12 +141,14 @@ export function WorshipServiceManager({ initialServices, role, error, onNotifica
                 )}
                 <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
                   <button type="button" onClick={() => copy(service)} className={`${action} bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}><Copy className="h-4 w-4" aria-hidden="true" />Salin teks WhatsApp</button>
+                  {canEdit && <>
                   <button type="button" disabled={busy} onClick={() => open(duplicateForNextWeek(service))} className={`${action} text-navy hover:bg-slate-100`}><CopyPlus className="h-4 w-4" aria-hidden="true" />Duplikat ke minggu berikut</button>
                   <button type="button" disabled={busy} onClick={() => open(service)} className={`${action} text-navy hover:bg-slate-100`}><Edit3 className="h-4 w-4" aria-hidden="true" />Edit</button>
                   {service.status !== "published" && <button type="button" disabled={busy} onClick={() => setStatus(service, "published")} className={`${action} text-emerald-800 hover:bg-emerald-50`}><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Terbitkan</button>}
                   {service.status === "published" && <button type="button" disabled={busy} onClick={() => setStatus(service, "draft")} className={`${action} text-slate-700 hover:bg-slate-100`}><RotateCcw className="h-4 w-4" aria-hidden="true" />Jadikan Draft</button>}
                   {service.status !== "archived" && <button type="button" disabled={busy} onClick={() => setStatus(service, "archived")} className={`${action} text-slate-700 hover:bg-slate-100`}><Archive className="h-4 w-4" aria-hidden="true" />Arsipkan</button>}
-                  {role === "admin" && <button type="button" disabled={busy} onClick={() => setDeleting(service)} aria-label="Hapus jadwal permanen" className={`${action} text-red-600 hover:bg-red-50`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>}
+                  </>}
+                  {can(permissions, "ibadah.hapus") && <button type="button" disabled={busy} onClick={() => setDeleting(service)} aria-label="Hapus jadwal permanen" className={`${action} text-red-600 hover:bg-red-50`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>}
                 </div>
               </li>
             );

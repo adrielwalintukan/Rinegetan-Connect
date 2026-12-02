@@ -18,7 +18,7 @@ export async function POST(request: Request): Promise<Response> {
     const mutation = parseCourseMutation(input);
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
-    const data = await executeCourseMutation(client, mutation, staff.role);
+    const data = await executeCourseMutation(client, mutation, staff.permissions);
     // Publishing puts a row in the notification outbox; send it now instead of waiting for the daily cron.
     after(sendPendingNotifications);
     try {

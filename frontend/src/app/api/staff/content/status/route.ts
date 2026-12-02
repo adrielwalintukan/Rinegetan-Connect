@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     const staff = await requireActiveStaff(client);
 
     const updated = await executeStatusChange(client, {
-      role: staff.role,
+      permissions: staff.permissions,
       entityType,
       id,
       newStatus: status,

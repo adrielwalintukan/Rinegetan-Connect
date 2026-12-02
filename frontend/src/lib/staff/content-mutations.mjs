@@ -4,6 +4,7 @@
 import { slugify } from "../content/slug.mjs";
 import { UserFacingError } from "../api/errors.mjs";
 import { normalizeWorshipForm } from "../worship/services.mjs";
+import { assertCan, ENTITY_MODULE } from "./permissions.mjs";
 
 export const SUPPORTED_ENTITIES = [
   "announcements",
@@ -47,27 +48,19 @@ export function validateDeletePayload(reason) {
 }
 
 /**
- * Asserts that the caller has authority to mutate content (Editor or Admin).
- * @param {string} role
+ * Asserts the caller may add, change or publish this entity (the module's kelola right).
+ * @param {string[]} permissions @param {string} entityType
  */
-export function assertCanMutateStatus(role) {
-  if (role !== "editor" && role !== "admin") {
-    const error = new Error("not_staff: Hanya staff aktif (Editor atau Admin) yang dapat mengelola konten");
-    /** @type {any} */ (error).code = "not_staff";
-    throw error;
-  }
+export function assertCanMutateStatus(permissions, entityType) {
+  assertCan(permissions, `${ENTITY_MODULE[/** @type {keyof typeof ENTITY_MODULE} */ (entityType)]}.kelola`);
 }
 
 /**
- * Asserts that the caller is an Admin for permanent deletion.
- * @param {string} role
+ * Asserts the caller may permanently delete this entity (the module's hapus right).
+ * @param {string[]} permissions @param {string} entityType
  */
-export function assertCanDeletePermanently(role) {
-  if (role !== "admin") {
-    const error = new Error("not_admin: Hanya Admin yang berwenang melakukan penghapusan permanen");
-    /** @type {any} */ (error).code = "not_admin";
-    throw error;
-  }
+export function assertCanDeletePermanently(permissions, entityType) {
+  assertCan(permissions, `${ENTITY_MODULE[/** @type {keyof typeof ENTITY_MODULE} */ (entityType)]}.hapus`, "Peran Anda tidak memiliki hak menghapus permanen.");
 }
 
 /**
