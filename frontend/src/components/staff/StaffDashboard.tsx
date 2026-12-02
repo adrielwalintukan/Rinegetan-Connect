@@ -19,6 +19,7 @@ import {
   LayoutDashboard,
   ClipboardList,
   UsersRound,
+  ShieldCheck,
 } from "lucide-react";
 import { CourseManager } from "./CourseManager";
 import type { Course, CourseImport, CourseLesson } from "@/types/courses";
@@ -29,7 +30,8 @@ import { DeleteConfirmationDialog } from "./DeleteConfirmationDialog";
 import { AuditLogViewer, type AuditEntry } from "./AuditLogViewer";
 import { MediaManager } from "./MediaManager";
 import { SectionMediaManager } from "./SectionMediaManager";
-import { StaffManager, type StaffMember } from "./StaffManager";
+import { StaffManager, type StaffMember, type StaffRoleOption } from "./StaffManager";
+import { AccessMatrix, type AccessData } from "./AccessMatrix";
 import { StudyInterestManager } from "./StudyInterestManager";
 import { PastoralRetentionPanel, PrayerRequestManager, VisitManager } from "./PastoralManagers";
 import type { PastoralCounts, PrayerRequest, StudyInterestLead, VisitSubmission } from "@/types/forms";
@@ -65,6 +67,12 @@ interface StaffDashboardProps {
   initialSectionMedia?: SiteSectionMediaMap;
   currentUserId: string;
   initialStaff?: StaffMember[];
+  /** Roles for the Kelola Staf dropdowns. */
+  staffRoles?: StaffRoleOption[];
+  /** The signed-in account is a Superadmin. */
+  isSuperadmin?: boolean;
+  /** Hak Akses tab data; null when it could not be read. */
+  initialAccess?: AccessData | null;
   initialTab?: TabType;
   initialCourses?: Course[];
   initialCourseLessons?: CourseLesson[];
@@ -103,7 +111,8 @@ export type TabType =
   | "prayer"
   | "visit"
   | "push"
-  | "staff";
+  | "staff"
+  | "akses";
 
 const ALL_TABS: { id: TabType; label: string; icon: typeof Bell }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -121,6 +130,7 @@ const ALL_TABS: { id: TabType; label: string; icon: typeof Bell }[] = [
   { id: "visit", label: "Kunjungan", icon: DoorOpen },
   { id: "audit", label: "Log Audit", icon: History },
   { id: "staff", label: "Kelola Staff", icon: Users },
+  { id: "akses", label: "Hak Akses", icon: ShieldCheck },
 ];
 
 export const StaffDashboard: React.FC<StaffDashboardProps> = ({
@@ -137,6 +147,9 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   initialSectionMedia = {},
   currentUserId,
   initialStaff = [],
+  staffRoles = [],
+  isSuperadmin = false,
+  initialAccess = null,
   initialTab,
   initialCourses = [],
   initialCourseLessons = [],
@@ -462,7 +475,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           <h1 className="text-xl font-bold text-navy sm:text-2xl">{activeLabel}</h1>
 
           {/* Create Button (only for content tabs) */}
-          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && may(`${ENTITY_MODULE[activeTab]}.kelola`) && (
+          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && may(`${ENTITY_MODULE[activeTab]}.kelola`) && (
             <button
               type="button"
               onClick={() => {
@@ -517,8 +530,20 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
               <StaffManager
                 initialStaff={initialStaff}
                 currentUserId={currentUserId}
+                roles={staffRoles}
+                isSuperadmin={isSuperadmin}
                 onNotification={showNotification}
               />
+            ) : null
+          ) : activeTab === "akses" ? (
+            may("hak_akses.kelola") ? (
+              initialAccess ? (
+                <AccessMatrix roles={initialAccess.roles} permissions={initialAccess.permissions} matrix={initialAccess.matrix} />
+              ) : (
+                <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  Data hak akses belum dapat dimuat. Muat ulang halaman.
+                </p>
+              )
             ) : null
           ) : activeTab === "media" ? (
             <MediaManager
@@ -568,7 +593,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       </main>
 
       {/* Dialogs */}
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <ContentMutationDialog
           key={`${activeTab}_${editingItem?.id || "new"}`}
           isOpen={isMutationOpen}
@@ -584,7 +609,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         />
       )}
 
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <DeleteConfirmationDialog
           isOpen={isDeleteOpen}
           onClose={() => {

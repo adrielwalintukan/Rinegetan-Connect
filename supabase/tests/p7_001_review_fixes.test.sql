@@ -30,10 +30,7 @@ select lives_ok($$ select public.deactivate_staff('97100000-0000-4000-8000-00000
   'Superadmin deactivates a staff member with a new role');
 select lives_ok($$ select public.reactivate_staff('97100000-0000-4000-8000-00000000000b', 'Synthetic alasan') $$,
   'Superadmin reactivates a staff member with a new role');
-select throws_ok($$ select public.deactivate_staff('97100000-0000-4000-8000-00000000000c', 'Synthetic alasan') $$,
-  'P0001', 'target_not_editor', 'another Superadmin stays protected from deactivation');
-select throws_ok($$ select public.delete_staff('97100000-0000-4000-8000-00000000000c', 'Synthetic alasan') $$,
-  'P0001', 'target_not_editor', 'another Superadmin stays protected from deletion');
+-- Superadmin targets: see p7_002_rbac_admin.test.sql (Superadmin caller and another active Superadmin required).
 select lives_ok($$ select public.delete_staff('97100000-0000-4000-8000-00000000000b', 'Synthetic alasan') $$,
   'Superadmin deletes a staff member with a new role');
 

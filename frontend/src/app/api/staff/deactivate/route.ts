@@ -10,12 +10,17 @@ const errorCode = (error: unknown) =>
     ? String(error.code)
     : null;
 
+const SUPERADMIN_GUARDS = new Set(["superadmin_only", "last_superadmin"]);
+
 const statusForRpcError = (message: string | undefined) => {
   switch (message) {
     case "target_not_editor":
       return 404;
     case "cannot_deactivate_self":
+    case "last_superadmin":
       return 409;
+    case "superadmin_only":
+      return 403;
     case "validation_error":
       return 400;
     default:
@@ -36,7 +41,7 @@ export async function POST(request: Request) {
 
     if (error) {
       return Response.json(
-        { error: statusForRpcError(error.message) === 404 ? "not_found" : "deactivation_failed" },
+        { error: statusForRpcError(error.message) === 404 ? "not_found" : SUPERADMIN_GUARDS.has(error.message) ? error.message : "deactivation_failed" },
         { status: statusForRpcError(error.message) },
       );
     }

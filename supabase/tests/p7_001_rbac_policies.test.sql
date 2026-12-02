@@ -42,8 +42,9 @@ select ok(pg_get_functiondef('public.approve_course_import(uuid)'::regprocedure)
 select ok(pg_get_functiondef('public.page_view_summary(integer)'::regprocedure) like '%dasbor.statistik%', 'site statistics need dasbor.statistik');
 select ok(pg_get_functiondef('public.purge_expired_pastoral_data()'::regprocedure) like '%pastoral.bersihkan%', 'purging needs pastoral.bersihkan');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname in ('public', 'private') and p.prosrc like '%is_admin()%' and p.proname not in ('sabbath_cache_read', 'sabbath_cache_write')), 0,
-  'only the Sabbath cache stays Superadmin-only');
+  where n.nspname in ('public', 'private') and p.prosrc like '%is_admin()%' and p.proname not in ('sabbath_cache_read', 'sabbath_cache_write',
+    'assign_staff_role', 'provision_invited_editor', 'deactivate_staff', 'delete_staff', 'reactivate_staff')), 0,
+  'only the Sabbath cache and the Superadmin-target guards (P7-002) are Superadmin-only');
 
 -- Behaviour, one synthetic account per role.
 insert into auth.users (id, email) values

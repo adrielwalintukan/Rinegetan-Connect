@@ -114,7 +114,7 @@ test("admins can invite and deactivate editors from the portal", () => {
   const manager = read("src/components/staff/StaffManager.tsx");
   assert.match(manager, /fetch\("\/api\/staff\/invite-editor"/);
   assert.match(manager, /endpoint: "\/api\/staff\/deactivate"/);
-  assert.match(manager, /JSON\.stringify\(\{ email: email\.trim\(\), displayName: displayName\.trim\(\) \}\)/);
+  assert.match(manager, /JSON\.stringify\(\{ email: email\.trim\(\), displayName: displayName\.trim\(\), roleCode \}\)/);
   assert.match(manager, /JSON\.stringify\(\{ userId: member\.id, reason: reason\.trim\(\) \}\)/);
   assert.match(manager, /member\.id !== currentUserId/, "admin cannot manage self from the UI");
 
@@ -148,7 +148,7 @@ test("admins can reactivate and delete editors through audited RPCs", () => {
   const manager = read("src/components/staff/StaffManager.tsx");
   assert.match(manager, /endpoint: "\/api\/staff\/reactivate"/);
   assert.match(manager, /endpoint: "\/api\/staff\/delete"/);
-  assert.match(manager, /member\.role !== "admin"/, "every role except Superadmin is manageable");
+  assert.match(manager, /member\.role !== "admin" \|\| isSuperadmin/, "Superadmin accounts are managed by a Superadmin only");
 
   assert.match(read("src/app/api/staff/reactivate/route.ts"), /runStaffLifecycleRpc\(request, "reactivate_staff"/);
   assert.match(read("src/app/api/staff/delete/route.ts"), /runStaffLifecycleRpc\(request, "delete_staff"/);

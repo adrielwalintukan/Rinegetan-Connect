@@ -33,6 +33,7 @@ function loadTsx(path, boundaries = {}) {
     if (id === "@/lib/forms/study-interest-admin") return require(resolve(root, "src/lib/forms/study-interest-admin.mjs"));
     if (id === "@/lib/forms/pastoral-admin") return require(resolve(root, "src/lib/forms/pastoral-admin.mjs"));
     if (id === "@/lib/staff/permissions") return require(resolve(root, "src/lib/staff/permissions.mjs"));
+    if (id === "@/lib/staff/access") return require(resolve(root, "src/lib/staff/access.mjs"));
     if (id === "@/lib/staff/dashboard-stats") return require(resolve(root, "src/lib/staff/dashboard-stats.mjs"));
     if (id === "@/lib/analytics/page-view") return require(resolve(root, "src/lib/analytics/page-view.mjs"));
     return require(id);
@@ -105,6 +106,7 @@ function dashboard(role, initialTab) {
     "./MediaManager": { MediaManager: nullComponent },
     "./SectionMediaManager": { SectionMediaManager: nullComponent },
     "./StaffManager": { StaffManager: nullComponent },
+    "./AccessMatrix": { AccessMatrix: nullComponent },
     "./StudyInterestManager": { StudyInterestManager: nullComponent },
     "./PastoralManagers": { PastoralRetentionPanel: nullComponent, PrayerRequestManager: nullComponent, VisitManager: nullComponent },
     // The real sidebar, so menu visibility is checked against what staff actually see.
