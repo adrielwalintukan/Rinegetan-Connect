@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import { loadExpiredPastoralCounts, purgeExpiredPastoralData, recordPastoralAccess } from "../src/lib/forms/pastoral-admin.mjs";
 
 const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
@@ -27,21 +28,21 @@ test("loadExpiredPastoralCounts returns the single count row or a safe error", a
 
 test("purgeExpiredPastoralData is Admin-only and maps database errors", async () => {
   const editor = rpcClient({ data: [counts], error: null });
-  await assert.rejects(purgeExpiredPastoralData(editor, "editor"), { status: 403 });
+  await assert.rejects(purgeExpiredPastoralData(editor, EDITOR), { status: 403 });
   assert.deepEqual(editor.calls, []);
   const admin = rpcClient({ data: [counts], error: null });
-  assert.deepEqual(await purgeExpiredPastoralData(admin, "admin"), counts);
+  assert.deepEqual(await purgeExpiredPastoralData(admin, ADMIN), counts);
   assert.deepEqual(admin.calls, [["purge_expired_pastoral_data", undefined]]);
-  await assert.rejects(purgeExpiredPastoralData(rpcClient({ data: null, error: { code: "42501", message: "pastoral_admin_only" } }), "admin"),
+  await assert.rejects(purgeExpiredPastoralData(rpcClient({ data: null, error: { code: "42501", message: "pastoral_admin_only" } }), ADMIN),
     (error) => error.status === 403 && !error.message.includes("pastoral_admin_only"));
-  await assert.rejects(purgeExpiredPastoralData(rpcClient({ data: null, error: { code: "XX000" } }), "admin"), { status: 500 });
+  await assert.rejects(purgeExpiredPastoralData(rpcClient({ data: null, error: { code: "XX000" } }), ADMIN), { status: 500 });
 });
 
 test("purge route requires JSON and an active staff session before the Admin-only purge", () => {
   const route = read("app/api/staff/pastoral-retention/route.ts");
   assert.match(route, /export async function POST/);
   assert.ok(route.indexOf("application/json") < route.indexOf("requireActiveStaff(client)"), "content type is checked first");
-  assert.match(route, /purgeExpiredPastoralData\(client, staff\.role\)/);
+  assert.match(route, /purgeExpiredPastoralData\(client, staff\.permissions\)/);
   assert.match(route, /staffAccessResponse\(error\)/);
   assert.doesNotMatch(route, /request\.json\(\)/);
 });

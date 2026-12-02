@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import { loadTypeScript } from "./helpers/load-typescript.mjs";
 
 const { executePermanentDelete } = await loadTypeScript("src/lib/staff/content-mutations.ts");
-const params = { role: "admin", entityType: "media_assets", id: "asset-1", reason: "Foto duplikat" };
+const params = { permissions: ADMIN, entityType: "media_assets", id: "asset-1", reason: "Foto duplikat" };
 
 function deletionDatabase({ deleteError = null, storageError = null, missing = false, path = "derivatives/2026/10/photo.jpg" } = {}) {
   const calls = [];
@@ -61,7 +62,7 @@ test("an unsafe path is never sent to Storage deletion", async () => {
 
 test("Editors cannot invoke permanent deletion or remove files", async () => {
   const db = deletionDatabase();
-  await assert.rejects(executePermanentDelete(db.client, { ...params, role: "editor" }));
+  await assert.rejects(executePermanentDelete(db.client, { ...params, permissions: EDITOR }));
   assert.deepEqual(db.calls, []);
 });
 

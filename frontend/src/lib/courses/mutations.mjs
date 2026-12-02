@@ -1,4 +1,5 @@
 import { UserFacingError, publicErrorMessage } from "../api/errors.mjs";
+import { can } from "../staff/permissions.mjs";
 
 /** @typedef {{ title: string, slug: string, summary: string }} CourseForm */
 /** @typedef {CourseForm & { body: string, position: number, course_id?: string }} LessonForm */
@@ -97,12 +98,12 @@ function mutationFailure(error) {
 /** Execute using the session client so RLS and DB lifecycle/audit triggers remain authoritative.
  * @param {import('@supabase/supabase-js').SupabaseClient} client
  * @param {CourseMutation} mutation
- * @param {'admin' | 'editor'} role
+ * @param {string[]} permissions
  * @returns {Promise<import('../../types/courses').Course | import('../../types/courses').CourseLesson | { id: string }>}
  */
-export async function executeCourseMutation(client, mutation, role) {
+export async function executeCourseMutation(client, mutation, permissions) {
   const command = parseCourseMutation(mutation);
-  if ((role !== "admin" && role !== "editor") || (command.action === "delete" && role !== "admin")) {
+  if (!can(permissions, command.action === "delete" ? "pelajaran.hapus" : "pelajaran.kelola")) {
     throw new CourseMutationError("Anda tidak memiliki izin untuk melakukan tindakan ini.", 403);
   }
   try {

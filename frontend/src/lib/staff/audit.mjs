@@ -1,14 +1,16 @@
+import { can } from "./permissions.mjs";
+
 const PASTORAL_VIEWED = "pastoral.viewed";
 const AUDIT_LOAD_ERROR = "Gagal memuat riwayat audit. Silakan muat ulang halaman.";
 
 /**
  * RLS remains authoritative; skip the admin-only query entirely for other roles.
  * @param {import("@supabase/supabase-js").SupabaseClient} client
- * @param {string} role
+ * @param {string[]} permissions
  * @returns {Promise<{data: import("./audit").AuditEntry[], error: string | null}>}
  */
-export async function loadAuditLogs(client, role) {
-  if (role !== "admin") return { data: [], error: null };
+export async function loadAuditLogs(client, permissions) {
+  if (!can(permissions, "audit.lihat")) return { data: [], error: null };
   try {
     const { data, error } = await client
       .from("audit_logs")
@@ -25,11 +27,11 @@ export async function loadAuditLogs(client, role) {
 /**
  * Pastoral reads are listed apart so one audit per portal load never pushes mutations out of the 50-entry list.
  * @param {import("@supabase/supabase-js").SupabaseClient} client
- * @param {string} role
+ * @param {string[]} permissions
  * @returns {Promise<{data: import("./audit").AuditEntry[], error: string | null}>}
  */
-export async function loadPastoralAccessLogs(client, role) {
-  if (role !== "admin") return { data: [], error: null };
+export async function loadPastoralAccessLogs(client, permissions) {
+  if (!can(permissions, "audit.lihat")) return { data: [], error: null };
   try {
     const { data, error } = await client
       .from("audit_logs")

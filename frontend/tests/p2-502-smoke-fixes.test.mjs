@@ -152,7 +152,7 @@ test("admins can reactivate and delete editors through audited RPCs", () => {
 
   assert.match(read("src/app/api/staff/reactivate/route.ts"), /runStaffLifecycleRpc\(request, "reactivate_staff"/);
   assert.match(read("src/app/api/staff/delete/route.ts"), /runStaffLifecycleRpc\(request, "delete_staff"/);
-  assert.match(read("src/lib/staff/lifecycle-route.ts"), /requireActiveAdmin/);
+  assert.match(read("src/lib/staff/lifecycle-route.ts"), /requirePermission\(client, "staf\.kelola"\)/);
 
   const sql = read("../supabase/migrations/20261014150000_p2_502_staff_lifecycle.sql");
   assert.match(sql, /create or replace function public\.reactivate_staff/);

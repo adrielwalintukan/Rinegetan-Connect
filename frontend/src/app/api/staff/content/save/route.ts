@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const staff = await requireActiveStaff(client);
 
     const saved = await executeSaveContent(client, {
-      role: staff.role,
+      permissions: staff.permissions,
       entityType,
       id: id || null,
       data,
