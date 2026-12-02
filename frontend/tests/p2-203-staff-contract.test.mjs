@@ -83,7 +83,7 @@ test("staff validation module is loadable and trims valid invite input", () => {
       email: "  editor@example.com ",
       displayName: "  Editor Rinegetan  ",
     }),
-    { email: "editor@example.com", displayName: "Editor Rinegetan" },
+    { email: "editor@example.com", displayName: "Editor Rinegetan", roleCode: "editor" },
   );
 });
 
@@ -96,6 +96,7 @@ test("staff validation rejects invalid invite input with a stable code", () => {
     { email: "not-an-email", displayName: "Editor" },
     { email: "editor@example.com", displayName: "" },
     { email: "editor@example.com", displayName: "x".repeat(121) },
+    { email: "editor@example.com", displayName: "Editor", roleCode: "Bukan Kode" },
   ];
 
   for (const payload of invalidPayloads) {

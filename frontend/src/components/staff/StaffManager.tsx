@@ -14,9 +14,18 @@ export interface StaffMember {
   role_name: string | null;
 }
 
+export interface StaffRoleOption {
+  code: string;
+  name: string;
+}
+
 interface StaffManagerProps {
   initialStaff: StaffMember[];
   currentUserId: string;
+  /** Roles from public.roles, for the invite and change-role dropdowns. */
+  roles?: StaffRoleOption[];
+  /** Only a Superadmin may grant, change or remove the Superadmin role. */
+  isSuperadmin?: boolean;
   onNotification: (type: "success" | "error", message: string) => void;
 }
 
@@ -28,7 +37,7 @@ const STAFF_ERRORS: Record<string, string> = {
     "Email ini sudah terdaftar. Jika akunnya nonaktif, aktifkan kembali dari daftar staff di bawah, atau hapus akunnya terlebih dahulu.",
   rate_limited: "Batas pengiriman email tercapai. Silakan coba lagi sekitar satu jam lagi.",
   invite_failed: "Undangan belum terkirim. Pastikan alamat email benar, lalu coba lagi.",
-  provision_failed: "Akun dibuat tetapi peran Editor gagal diberikan. Silakan coba lagi.",
+  provision_failed: "Akun dibuat tetapi perannya gagal diberikan. Silakan coba lagi.",
   not_found: "Staf tidak ditemukan atau tidak dapat dikelola.",
   not_inactive: "Staf ini sudah aktif.",
   cannot_delete_self: "Anda tidak dapat menghapus akun Anda sendiri.",
@@ -36,7 +45,9 @@ const STAFF_ERRORS: Record<string, string> = {
   reactivation_failed: "Gagal mengaktifkan kembali staff. Silakan coba lagi.",
   deletion_failed: "Gagal menghapus staff. Silakan coba lagi.",
   unauthenticated: "Sesi Anda berakhir. Silakan masuk kembali.",
-  forbidden: "Hanya Admin yang dapat mengelola staff.",
+  forbidden: "Peran Anda tidak memiliki hak untuk tindakan ini.",
+  superadmin_only: "Hanya Superadmin yang dapat mengatur akun Superadmin.",
+  last_superadmin: "Superadmin aktif terakhir tidak dapat dinonaktifkan atau dihapus.",
 };
 
 const staffError = (code: unknown, fallback: string) =>
@@ -75,8 +86,12 @@ const ACTIONS: Record<
   },
 };
 
-export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, currentUserId, onNotification }) => {
+export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, currentUserId, roles = [], isSuperadmin = false, onNotification }) => {
   const [staff, setStaff] = useState<StaffMember[]>(initialStaff);
+  const [roleCode, setRoleCode] = useState("editor");
+  const [changingId, setChangingId] = useState<string | null>(null);
+  const assignable = roles.filter((role) => isSuperadmin || role.code !== "admin");
+  const roleName = (code: string) => roles.find((role) => role.code === code)?.name ?? code;
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [isInviting, setIsInviting] = useState(false);
@@ -94,7 +109,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
       const res = await fetch("/api/staff/invite-editor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), displayName: displayName.trim() }),
+        body: JSON.stringify({ email: email.trim(), displayName: displayName.trim(), roleCode }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.userId) {
@@ -107,17 +122,38 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
           display_name: displayName.trim(),
           is_active: true,
           created_at: new Date().toISOString(),
-          role: "editor",
-          role_name: "Editor konten",
+          role: roleCode,
+          role_name: roleName(roleCode),
         },
       ]);
-      onNotification("success", `Undangan terkirim ke ${email.trim()}. Editor perlu membuka email lalu membuat password.`);
+      onNotification("success", `Undangan terkirim ke ${email.trim()}. Staf baru perlu membuka email lalu membuat password.`);
       setDisplayName("");
       setEmail("");
     } catch (err) {
       onNotification("error", clientErrorMessage(err, "Undangan belum terkirim."));
     } finally {
       setIsInviting(false);
+    }
+  };
+
+  const changeRole = async (member: StaffMember, nextRole: string) => {
+    setChangingId(member.id);
+    try {
+      const res = await fetch("/api/staff/role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: member.id, roleCode: nextRole }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(typeof json.message === "string" ? json.message : "Peran belum diganti. Silakan coba lagi.");
+      }
+      setStaff((prev) => prev.map((s) => (s.id === member.id ? { ...s, role: nextRole, role_name: roleName(nextRole) } : s)));
+      onNotification("success", `Peran ${member.display_name} kini ${roleName(nextRole)}.`);
+    } catch (err) {
+      onNotification("error", clientErrorMessage(err, "Peran belum diganti."));
+    } finally {
+      setChangingId(null);
     }
   };
 
@@ -166,11 +202,11 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
         onSubmit={handleInvite}
         className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
       >
-        <h2 className="text-sm font-bold text-navy">Undang Editor</h2>
+        <h2 className="text-sm font-bold text-navy">Undang Staf</h2>
         <p className="mt-1 text-xs leading-5 text-slate-500">
-          Editor dapat mengelola konten dan foto, tetapi tidak dapat mengelola staff atau menghapus permanen.
+          Pilih peran akun baru. Hak tiap peran diatur di menu Hak Akses.
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_1fr_1fr_auto]">
           <label className="block text-xs font-semibold text-slate-700">
             Nama
             <input
@@ -196,6 +232,19 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
               className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
             />
           </label>
+          <label className="block text-xs font-semibold text-slate-700">
+            Peran
+            <select
+              aria-label="Peran staf baru"
+              value={roleCode}
+              onChange={(e) => setRoleCode(e.target.value)}
+              className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
+            >
+              {(assignable.length ? assignable : [{ code: "editor", name: "Editor konten" }]).map((role) => (
+                <option key={role.code} value={role.code}>{role.name}</option>
+              ))}
+            </select>
+          </label>
           <button
             type="submit"
             disabled={isInviting}
@@ -209,8 +258,8 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {staff.map((member) => {
-          // Every role except Superadmin; the RPCs enforce the same rule.
-          const manageable = member.role !== null && member.role !== "admin" && member.id !== currentUserId;
+          // Superadmin accounts are managed by a Superadmin only; the RPCs enforce the same rule.
+          const manageable = member.role !== null && member.id !== currentUserId && (member.role !== "admin" || isSuperadmin);
           return (
             <li
               key={member.id}
@@ -236,6 +285,19 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
                     {member.is_active ? "Aktif" : "Nonaktif"}
                   </span>
                 </p>
+                {manageable && assignable.length > 0 && member.role && (
+                  <select
+                    aria-label={`Peran ${member.display_name}`}
+                    value={member.role}
+                    disabled={changingId === member.id}
+                    onChange={(e) => changeRole(member, e.target.value)}
+                    className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-2 text-xs text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy disabled:opacity-60"
+                  >
+                    {assignable.map((role) => (
+                      <option key={role.code} value={role.code}>{role.name}</option>
+                    ))}
+                  </select>
+                )}
               </div>
               {manageable && (
                 <div className="flex shrink-0 items-center">

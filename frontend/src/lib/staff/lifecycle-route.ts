@@ -9,6 +9,8 @@ const RPC_ERRORS: Record<string, [number, string]> = {
   target_not_inactive_editor: [409, "not_inactive"],
   cannot_delete_self: [409, "cannot_delete_self"],
   not_admin: [403, "forbidden"],
+  superadmin_only: [403, "superadmin_only"],
+  last_superadmin: [409, "last_superadmin"],
 };
 
 /** Shared handler for admin-only staff lifecycle RPCs that take { userId, reason }. */

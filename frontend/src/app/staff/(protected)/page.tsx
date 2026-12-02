@@ -15,7 +15,8 @@ import { loadDashboardStats } from "@/lib/staff/dashboard-stats";
 import type { WorshipService } from "@/lib/worship/services";
 import type { ChurchAssignment, ChurchPerson } from "@/types/church";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
-import type { StaffMember } from "@/components/staff/StaffManager";
+import type { StaffMember, StaffRoleOption } from "@/components/staff/StaffManager";
+import { loadAccessData } from "@/lib/staff/access";
 
 export const dynamic = "force-dynamic";
 
@@ -127,6 +128,11 @@ export default async function StaffHomePage({
           .select("id, display_name, is_active, created_at, staff_roles(role, roles(name))")
           .order("created_at", { ascending: true })
       : { data: [] };
+  const access = may("hak_akses.kelola") ? await loadAccessData(client) : null;
+  const rolesRes =
+    may("staf.kelola") && !access ? await client.from("roles").select("code, name").order("position") : { data: null };
+  const staffRoles: StaffRoleOption[] = (access?.roles ?? (rolesRes.data as StaffRoleOption[] | null) ?? []).map(({ code, name }) => ({ code, name }));
+
   const initialStaff: StaffMember[] = (staffRes.data || []).map((row) => {
     type RoleRow = { role: string; roles: { name: string } | { name: string }[] | null };
     const roles = row.staff_roles as RoleRow | RoleRow[] | null;
@@ -157,6 +163,9 @@ export default async function StaffHomePage({
       initialSectionMedia={sectionMedia}
       currentUserId={staff.user.id}
       initialStaff={initialStaff}
+      staffRoles={staffRoles}
+      isSuperadmin={may("hak_akses.kelola") /* only Superadmin can hold it */}
+      initialAccess={access}
       initialTab={initialTab as TabType | undefined}
       initialCourses={(coursesRes.data as Course[]) || []}
       initialCourseLessons={(lessonsRes.data as CourseLesson[]) || []}
