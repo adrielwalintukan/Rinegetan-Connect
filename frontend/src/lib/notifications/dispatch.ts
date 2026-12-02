@@ -8,3 +8,12 @@ export async function dispatchNow(): Promise<DispatchSummary | null> {
   const { sendNotification } = await import("web-push");
   return runDispatch({ admin: createSupabaseAdminClient(), send: sendNotification, vapid });
 }
+
+/** Runs after a Staff save: sends whatever the save put in the outbox. A push problem never fails the save; the cron retries. */
+export async function sendPendingNotifications(): Promise<void> {
+  try {
+    await dispatchNow();
+  } catch {
+    console.error("notifikasi setelah simpan gagal; akan diulang oleh cron");
+  }
+}

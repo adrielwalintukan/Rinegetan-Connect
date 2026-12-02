@@ -21,6 +21,8 @@ const { POST } = await loadTypeScript("src/app/api/staff/courses/route.ts", {
   "@/lib/staff/server": guardUrl,
   "@/lib/courses/mutations": new URL("../src/lib/courses/mutations.mjs", import.meta.url).href,
   "@/lib/courses/revalidation": new URL("../src/lib/courses/revalidation.mjs", import.meta.url).href,
+  "next/server": "data:text/javascript;base64," + Buffer.from("export function after() {}").toString("base64"),
+  "@/lib/notifications/dispatch": "data:text/javascript;base64," + Buffer.from("export async function sendPendingNotifications() {}").toString("base64"),
   "next/cache": cacheUrl,
 });
 const warning = "Perubahan tersimpan, tetapi penyegaran tampilan publik belum berhasil. Silakan periksa kembali beberapa saat lagi.";
