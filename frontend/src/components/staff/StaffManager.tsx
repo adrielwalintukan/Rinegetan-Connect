@@ -29,8 +29,8 @@ const STAFF_ERRORS: Record<string, string> = {
   rate_limited: "Batas pengiriman email tercapai. Silakan coba lagi sekitar satu jam lagi.",
   invite_failed: "Undangan belum terkirim. Pastikan alamat email benar, lalu coba lagi.",
   provision_failed: "Akun dibuat tetapi peran Editor gagal diberikan. Silakan coba lagi.",
-  not_found: "Staff tidak ditemukan atau bukan Editor.",
-  not_inactive: "Editor ini sudah aktif.",
+  not_found: "Staf tidak ditemukan atau tidak dapat dikelola.",
+  not_inactive: "Staf ini sudah aktif.",
   cannot_delete_self: "Anda tidak dapat menghapus akun Anda sendiri.",
   deactivation_failed: "Gagal menonaktifkan staff. Silakan coba lagi.",
   reactivation_failed: "Gagal mengaktifkan kembali staff. Silakan coba lagi.",
@@ -51,7 +51,7 @@ const ACTIONS: Record<
   deactivate: {
     endpoint: "/api/staff/deactivate",
     title: "Nonaktifkan",
-    impact: "Editor ini tidak dapat masuk sampai diaktifkan kembali. Konten yang sudah dibuat tetap tersimpan.",
+    impact: "Staf ini tidak dapat masuk sampai diaktifkan kembali. Konten yang sudah dibuat tetap tersimpan.",
     confirm: "Nonaktifkan",
     success: "dinonaktifkan dan tidak dapat masuk.",
     danger: true,
@@ -59,7 +59,7 @@ const ACTIONS: Record<
   reactivate: {
     endpoint: "/api/staff/reactivate",
     title: "Aktifkan kembali",
-    impact: "Editor ini dapat masuk lagi dengan email dan password sebelumnya.",
+    impact: "Staf ini dapat masuk lagi dengan email dan password sebelumnya.",
     confirm: "Aktifkan",
     success: "aktif kembali dan dapat masuk.",
     danger: false,

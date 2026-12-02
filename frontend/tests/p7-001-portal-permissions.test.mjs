@@ -83,3 +83,8 @@ test("staff with any role except Superadmin can be managed, and the badge shows 
   assert.match(markup, /aria-label="Nonaktifkan Uji e"/);
   assert.doesNotMatch(markup, /aria-label="Nonaktifkan Uji a"/);
 });
+
+test("staff lifecycle copy does not assume the target is an Editor", () => {
+  const source = readFileSync(new URL("../src/components/staff/StaffManager.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /Editor ini|bukan Editor/);
+});
