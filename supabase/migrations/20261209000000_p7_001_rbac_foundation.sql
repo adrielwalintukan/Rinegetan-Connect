@@ -571,7 +571,7 @@ begin
   join public.profiles on profiles.id = staff_roles.user_id
   where staff_roles.user_id = p_target_user_id;
 
-  if not found or v_target_role <> 'editor' or not v_target_active then
+  if not found or v_target_role = 'admin' or not v_target_active then
     raise exception using errcode = 'P0001', message = 'target_not_editor';
   end if;
 
@@ -635,7 +635,7 @@ begin
   join public.profiles on profiles.id = staff_roles.user_id
   where staff_roles.user_id = p_target_user_id;
 
-  if not found or v_target_role <> 'editor' then
+  if not found or v_target_role = 'admin' then
     raise exception using errcode = 'P0001', message = 'target_not_editor';
   end if;
 
@@ -832,7 +832,7 @@ begin
   join public.profiles on profiles.id = staff_roles.user_id
   where staff_roles.user_id = p_target_user_id;
 
-  if not found or v_target_role <> 'editor' or v_target_active then
+  if not found or v_target_role = 'admin' or v_target_active then
     raise exception using errcode = 'P0001', message = 'target_not_inactive_editor';
   end if;
 
@@ -864,6 +864,12 @@ begin
   if p_study_interest is null or p_prayer is null or p_visit is null
     or least(p_study_interest, p_prayer, p_visit) < 0 or greatest(p_study_interest, p_prayer, p_visit) > 50 then
     raise check_violation using message = 'pastoral_access_count_invalid';
+  end if;
+  -- A caller may only report views of the categories it can actually read.
+  if (p_study_interest > 0 and not private.has_permission('pastoral.minat'))
+    or (p_prayer > 0 and not private.has_permission('pastoral.doa'))
+    or (p_visit > 0 and not private.has_permission('pastoral.kunjungan')) then
+    raise insufficient_privilege using message = 'pastoral_admin_only';
   end if;
   insert into public.audit_logs (actor_id, action, entity_type, changes)
   values (auth.uid(), 'pastoral.viewed', 'pastoral_data', jsonb_build_object(

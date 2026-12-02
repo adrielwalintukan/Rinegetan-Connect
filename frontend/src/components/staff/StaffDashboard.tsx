@@ -535,6 +535,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
               onSectionMediaChange={setSectionMedia}
               mediaAssets={initialMediaAssets}
               mediaAlbums={initialMediaAlbums}
+              canEdit={may("media.kelola")}
             />
           ) : (
             <div className="space-y-4">

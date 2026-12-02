@@ -124,17 +124,21 @@ export default async function StaffHomePage({
     may("staf.kelola")
       ? await client
           .from("profiles")
-          .select("id, display_name, is_active, created_at, staff_roles(role)")
+          .select("id, display_name, is_active, created_at, staff_roles(role, roles(name))")
           .order("created_at", { ascending: true })
       : { data: [] };
   const initialStaff: StaffMember[] = (staffRes.data || []).map((row) => {
-    const roles = row.staff_roles as { role: StaffMember["role"] } | { role: StaffMember["role"] }[] | null;
+    type RoleRow = { role: string; roles: { name: string } | { name: string }[] | null };
+    const roles = row.staff_roles as RoleRow | RoleRow[] | null;
+    const assigned = Array.isArray(roles) ? roles[0] : roles;
+    const named = Array.isArray(assigned?.roles) ? assigned?.roles[0] : assigned?.roles;
     return {
       id: row.id,
       display_name: row.display_name,
       is_active: row.is_active,
       created_at: row.created_at,
-      role: (Array.isArray(roles) ? roles[0]?.role : roles?.role) ?? null,
+      role: assigned?.role ?? null,
+      role_name: named?.name ?? null,
     };
   });
 

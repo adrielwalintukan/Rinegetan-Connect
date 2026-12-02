@@ -148,7 +148,7 @@ test("admins can reactivate and delete editors through audited RPCs", () => {
   const manager = read("src/components/staff/StaffManager.tsx");
   assert.match(manager, /endpoint: "\/api\/staff\/reactivate"/);
   assert.match(manager, /endpoint: "\/api\/staff\/delete"/);
-  assert.match(manager, /member\.role === "editor"/, "only editors are manageable");
+  assert.match(manager, /member\.role !== "admin"/, "every role except Superadmin is manageable");
 
   assert.match(read("src/app/api/staff/reactivate/route.ts"), /runStaffLifecycleRpc\(request, "reactivate_staff"/);
   assert.match(read("src/app/api/staff/delete/route.ts"), /runStaffLifecycleRpc\(request, "delete_staff"/);

@@ -10,7 +10,8 @@ export interface StaffMember {
   display_name: string;
   is_active: boolean;
   created_at: string;
-  role: "admin" | "editor" | null;
+  role: string | null;
+  role_name: string | null;
 }
 
 interface StaffManagerProps {
@@ -107,6 +108,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
           is_active: true,
           created_at: new Date().toISOString(),
           role: "editor",
+          role_name: "Editor konten",
         },
       ]);
       onNotification("success", `Undangan terkirim ke ${email.trim()}. Editor perlu membuka email lalu membuat password.`);
@@ -207,7 +209,8 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {staff.map((member) => {
-          const manageable = member.role === "editor" && member.id !== currentUserId;
+          // Every role except Superadmin; the RPCs enforce the same rule.
+          const manageable = member.role !== null && member.role !== "admin" && member.id !== currentUserId;
           return (
             <li
               key={member.id}
@@ -227,7 +230,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
                       member.role === "admin" ? "bg-sabbath-100 text-sabbath-700" : "bg-navy-50 text-navy"
                     }`}
                   >
-                    {member.role === "admin" ? "Admin" : "Editor"}
+                    {member.role_name ?? "Tanpa peran"}
                   </span>
                   <span className={member.is_active ? "text-emerald-700" : "text-slate-400"}>
                     {member.is_active ? "Aktif" : "Nonaktif"}

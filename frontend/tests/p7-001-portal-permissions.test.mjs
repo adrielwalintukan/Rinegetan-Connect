@@ -59,3 +59,27 @@ test("the staff page loads private data per right and drops a tab the account ma
   for (const code of ["pastoral.minat", "pastoral.doa", "pastoral.kunjungan", "pastoral.bersihkan", "staf.kelola"]) assert.ok(page.includes(`"${code}"`), code);
   assert.match(page, /TAB_PERMISSION/);
 });
+
+test("the banners tab is a read-only preview without media.kelola", () => {
+  const sectionMedia = { home_hero: { section_key: "home_hero", asset_id: "x1", image_url: "/x.jpg", url: "/x.jpg", alt_text: "Contoh", caption: null, object_position: "center" } };
+  const banners = (permissions) => render(permissions, { initialTab: "banners", initialSectionMedia: sectionMedia });
+  const readOnly = banners(["dasbor.lihat", "media.lihat"]);
+  assert.match(readOnly, /Kustom Aktif/);
+  for (const text of ["Pilih dari Galeri", "Unggah Baru", "Kembalikan ke gambar bawaan", ">Tengah<"]) assert.ok(!readOnly.includes(text), text);
+  const editable = banners(["dasbor.lihat", "media.lihat", "media.kelola"]);
+  for (const text of ["Pilih dari Galeri", "Unggah Baru", "Kembalikan ke gambar bawaan", ">Tengah<"]) assert.ok(editable.includes(text), text);
+});
+
+test("staff with any role except Superadmin can be managed, and the badge shows the role name", () => {
+  const { StaffManager } = load("src/components/staff/StaffManager.tsx");
+  const member = (id, role, role_name) => ({ id, display_name: `Uji ${id}`, is_active: true, created_at: "2026-01-01T00:00:00Z", role, role_name });
+  const markup = renderToStaticMarkup(React.createElement(StaffManager, {
+    currentUserId: "me", onNotification() {},
+    initialStaff: [member("a", "admin", "Superadmin"), member("b", "bendahara", "Bendahara"), member("e", "editor", "Editor konten")],
+  }));
+  assert.match(markup, /Bendahara/);
+  assert.match(markup, /Superadmin/);
+  assert.match(markup, /aria-label="Nonaktifkan Uji b"/);
+  assert.match(markup, /aria-label="Nonaktifkan Uji e"/);
+  assert.doesNotMatch(markup, /aria-label="Nonaktifkan Uji a"/);
+});

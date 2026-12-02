@@ -73,6 +73,8 @@ interface SectionMediaManagerProps {
   onSectionMediaChange?: React.Dispatch<React.SetStateAction<SiteSectionMediaMap>>;
   mediaAssets?: MediaAsset[];
   mediaAlbums?: MediaAlbum[];
+  /** Without media.kelola the tab is a read-only preview. */
+  canEdit?: boolean;
 }
 
 export const SectionMediaManager: React.FC<SectionMediaManagerProps> = ({
@@ -81,6 +83,7 @@ export const SectionMediaManager: React.FC<SectionMediaManagerProps> = ({
   onSectionMediaChange,
   mediaAssets = [],
   mediaAlbums = [],
+  canEdit = false,
 }) => {
   const router = useRouter();
   const [internalSectionMedia, setInternalSectionMedia] = useState<SiteSectionMediaMap>(initialSectionMedia);
@@ -327,7 +330,7 @@ export const SectionMediaManager: React.FC<SectionMediaManagerProps> = ({
                         <strong>Caption:</strong> {activeCaption}
                       </p>
                     )}
-                    {isCustom && (
+                    {isCustom && canEdit && (
                       <div className="pt-2 border-t border-navy/5 flex flex-col gap-1.5">
                         <span className="text-[0.6875rem] font-semibold text-slate-700">
                           Penyesuaian Tampilan (Fokus Foto):
@@ -364,6 +367,7 @@ export const SectionMediaManager: React.FC<SectionMediaManagerProps> = ({
               </div>
 
               {/* Action Buttons */}
+              {canEdit && (
               <div className="p-5 pt-0 flex flex-wrap items-center gap-2 border-t border-navy/5 mt-4">
                 <button
                   type="button"
@@ -404,6 +408,7 @@ export const SectionMediaManager: React.FC<SectionMediaManagerProps> = ({
                   </button>
                 )}
               </div>
+              )}
             </div>
           );
         })}
