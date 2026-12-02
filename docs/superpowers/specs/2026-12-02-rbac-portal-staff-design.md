@@ -53,13 +53,13 @@ Frontend: sekitar 25 pemeriksaan `role === "admin"` (StaffDashboard, ContentTabl
 ## Model data
 
 ```
-roles(id uuid pk, code text unique, name text, description text, is_system bool, position int, created_at, updated_at)
+roles(code text pk, name text, description text, is_system bool, position int, created_at, updated_at)
 permissions(code text pk, module text, label text, sensitive bool, position int)   -- katalog, hanya diisi migration
-role_permissions(role_id fk roles on delete cascade, permission_code fk permissions, primary key(role_id, permission_code))
-staff_roles(user_id pk, role_id fk roles)   -- kolom enum role diganti role_id; enum staff_role dihapus setelah semua pemakai pindah
+role_permissions(role_code fk roles on update cascade on delete cascade, permission_code fk permissions, primary key(role_code, permission_code))
+staff_roles(user_id pk, role text fk roles(code))   -- enum diubah ke teks; nilai admin/editor tetap sah
 ```
 
-`private.has_permission(p_code text) returns boolean`: `security definer`, `stable`, `search_path = ''`. Benar bila pengguna saat ini punya profil aktif dan perannya punya hak itu. Superadmin (`roles.code = 'superadmin'`) selalu benar untuk semua hak, sehingga hak baru di katalog otomatis dimiliki Superadmin.
+`private.has_permission(p_code text) returns boolean`: `security definer`, `stable`, `search_path = ''`. Benar bila pengguna saat ini punya profil aktif dan perannya punya hak itu. Superadmin (`roles.code = 'admin'`) selalu benar untuk semua hak, sehingga hak baru di katalog otomatis dimiliki Superadmin.
 
 ## Katalog hak
 
@@ -70,7 +70,7 @@ staff_roles(user_id pk, role_id fk roles)   -- kolom enum role diganti role_id; 
 | Ibadah dan jadwal | `ibadah.lihat`, `ibadah.kelola`, `ibadah.hapus` | worship_services, schedules, schedule_exceptions, cache Sabat |
 | Pelajaran | `pelajaran.lihat`, `pelajaran.kelola`, `pelajaran.hapus`, `pelajaran.setujui_impor` | courses, course_lessons, course_imports |
 | Media | `media.lihat`, `media.kelola`, `media.hapus` | media_albums, media_assets, album_assets, storage.objects, site_section_media |
-| Data jemaat | `jemaat.lihat`, `jemaat.kelola`, `jemaat.hapus` | church_people, church_assignments, departments, consent_records |
+| Data jemaat | `jemaat.lihat`, `jemaat.kelola`, `jemaat.hapus` | church_people, church_assignments (Departemen sudah dihapus di #179; consent_records ikut modul Media) |
 | Pastoral (sensitif) | `pastoral.doa`, `pastoral.kunjungan`, `pastoral.minat`, `pastoral.bersihkan` | prayer_requests, visitor_submissions, study_interest_leads; purge dan hitungan kedaluwarsa |
 | Notifikasi | `notifikasi.kelola` | tab Notifikasi Jemaat, hitungan kategori |
 | Audit | `audit.lihat` | audit_logs |
@@ -84,7 +84,7 @@ staff_roles(user_id pk, role_id fk roles)   -- kolom enum role diganti role_id; 
 | Peran | Sistem | Hak |
 | --- | --- | --- |
 | Superadmin | ya | semua (tidak bisa diubah) |
-| Editor konten | ya | sama persis dengan editor sekarang: dasbor.lihat, lihat+kelola untuk konten, ibadah, pelajaran, media, jemaat; notifikasi.kelola |
+| Editor konten | ya | sama persis dengan editor sekarang: dasbor.lihat, dasbor.statistik, lihat+kelola untuk konten, ibadah, pelajaran, media, jemaat; notifikasi.kelola |
 | Pastoral | tidak | dasbor.lihat, pastoral.doa, pastoral.kunjungan, pastoral.minat, jemaat.lihat |
 | Ketua Jemaat | tidak | usulan: semua `lihat`, dasbor.statistik, pastoral.doa, pastoral.kunjungan, pastoral.minat, audit.lihat |
 | Sekretaris Jemaat | tidak | usulan: Editor konten + jemaat.hapus + audit.lihat |
@@ -99,7 +99,7 @@ Hak Ketua dan Sekretaris adalah usulan saya; pemilik bisa mengubahnya lewat matr
 - Peran Superadmin tidak bisa diubah hak, dihapus, atau diganti kodenya. Peran sistem tidak bisa dihapus.
 - Peran yang masih dipakai akun tidak bisa dihapus (FK `restrict`, pesan ramah).
 - Semua perubahan lewat fungsi `security definer` (`save_role_permissions`, `create_role`, `update_role`, `delete_role`, `assign_staff_role`) yang memeriksa `hak_akses.kelola` atau `staf.kelola`; tabel tidak bisa ditulis langsung oleh `authenticated`.
-- Trigger audit pada `roles`, `role_permissions`, dan `staff_roles` mencatat sebelum dan sesudah, seperti trigger audit lain.
+- Setiap fungsi pengelolaan menulis satu baris audit berisi sebelum dan sesudah, seperti fungsi staf yang ada. Tabel tidak bisa ditulis langsung, jadi tidak ada perubahan yang lolos tanpa tercatat.
 - Route API memetakan galat lewat `publicErrorMessage`.
 
 ## Tampilan
@@ -117,7 +117,7 @@ Hak Ketua dan Sekretaris adalah usulan saya; pemilik bisa mengubahnya lewat matr
 
 ## Diputuskan saya (bisa dikoreksi)
 
-- Nama kode peran: `superadmin`, `editor_konten`, `pastoral`, `ketua_jemaat`, `sekretaris_jemaat`, `bendahara`.
+- Nama kode peran: `admin` (tampil "Superadmin") dan `editor` (tampil "Editor konten") dipertahankan dari enum lama supaya fungsi dan 20 berkas tes database tetap jalan tanpa diubah; peran baru `pastoral`, `ketua_jemaat`, `sekretaris_jemaat`, `bendahara`. `staff_roles.role` menjadi teks yang menunjuk `roles.code`.
 - Hak usulan Ketua dan Sekretaris Jemaat di atas.
 - Bendahara hanya dasbor sampai modul keuangan dibuat.
 - `kelola` mencakup terbitkan.
