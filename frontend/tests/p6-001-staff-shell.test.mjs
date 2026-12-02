@@ -12,7 +12,7 @@ const render = (role, extra = {}) => {
   const { StaffDashboard } = load("src/components/staff/StaffDashboard.tsx");
   return renderToStaticMarkup(React.createElement(StaffDashboard, {
     userEmail: "staff@example.test", currentUserId: "staff-test", role, initialTab: "announcements",
-    initialAnnouncements: [], initialEvents: [], initialSchedules: [], initialDepartments: [], initialAuditLogs: [], ...extra,
+    initialAnnouncements: [], initialEvents: [], initialSchedules: [], initialAuditLogs: [], ...extra,
   }));
 };
 

@@ -28,7 +28,6 @@ export function buildSearchIndex({ tabs, sources }) {
   add("announcements", "Pengumuman", sources.announcements, (row) => [row.title, STATUS[/** @type {"draft"} */ (row.status)] ?? ""]);
   add("events", "Kegiatan", sources.events, (row) => [row.title, STATUS[/** @type {"draft"} */ (row.status)] ?? ""]);
   add("schedules", "Jadwal Rutin", sources.schedules, (row) => [row.title, STATUS[/** @type {"draft"} */ (row.status)] ?? ""]);
-  add("departments", "Departemen", sources.departments, (row) => [row.name ?? row.title, STATUS[/** @type {"draft"} */ (row.status)] ?? ""]);
   add("courses", "Pelajari Alkitab", sources.courses, (row) => [row.title, "Course"]);
   add("courses", "Pelajari Alkitab", sources.lessons, (row) => [row.title, `Lesson ${row.position ?? ""}`.trim()]);
   add("worship", "Jadwal Pelayanan", sources.worship, (row) => [

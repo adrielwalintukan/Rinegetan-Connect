@@ -34,7 +34,6 @@ export default async function StaffHomePage({
     announcementsRes,
     eventsRes,
     schedulesRes,
-    departmentsRes,
     auditLogsRes,
     mediaAssetsRes,
     mediaAlbumsRes,
@@ -63,10 +62,6 @@ export default async function StaffHomePage({
       .from("schedules")
       .select("*")
       .order("position", { ascending: true }),
-    client
-      .from("departments")
-      .select("*")
-      .order("name", { ascending: true }),
     loadAuditLogs(client, staff.role),
     client
       .from("media_assets")
@@ -147,7 +142,6 @@ export default async function StaffHomePage({
       initialAnnouncements={(announcementsRes.data as ContentItem[]) || []}
       initialEvents={(eventsRes.data as ContentItem[]) || []}
       initialSchedules={(schedulesRes.data as ContentItem[]) || []}
-      initialDepartments={(departmentsRes.data as ContentItem[]) || []}
       initialAuditLogs={auditLogsRes.data}
       auditLogsError={auditLogsRes.error}
       initialMediaAssets={(mediaAssetsRes.data as MediaAsset[]) || []}

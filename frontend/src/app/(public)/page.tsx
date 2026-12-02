@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import HomePage from "@/components/pages/HomePage";
 import {
   getPublishedAnnouncements,
-  getPublishedDepartments,
   getPublishedEvents,
   getPublicMediaAssets,
   getSiteSectionMedia,
+  getUpcomingWorshipServices,
 } from "@/lib/public/queries";
 
 export const revalidate = 60;
@@ -25,12 +25,12 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const [announcements, events, sectionMedia, photos, departments] = await Promise.all([
+  const [announcements, events, sectionMedia, photos, worship] = await Promise.all([
     getPublishedAnnouncements(),
     getPublishedEvents(),
     getSiteSectionMedia(),
     getPublicMediaAssets(),
-    getPublishedDepartments(),
+    getUpcomingWorshipServices(),
   ]);
 
   return (
@@ -39,7 +39,7 @@ export default async function Page() {
       events={events}
       sectionMedia={sectionMedia}
       photos={photos}
-      departments={departments}
+      worship={worship}
     />
   );
 }

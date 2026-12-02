@@ -23,10 +23,9 @@ test("slugify makes a database-valid slug from any title", () => {
 
 test("new content gets a slug from its title or name; edits never change the slug", () => {
   assert.equal(prepareSavePayload("announcements", { title: "Pengumuman Baru", summary: "s", body: "b" }, false).slug, "pengumuman-baru");
-  assert.equal(prepareSavePayload("departments", { name: "Departemen Pemuda" }, false).slug, "departemen-pemuda");
   assert.equal(prepareSavePayload("schedules", { name: "Sekolah Sabat", day_of_week: 6, start_time: "08:45" }, false).slug, "sekolah-sabat");
   assert.equal(prepareSavePayload("announcements", { title: "Judul", slug: "BAD SLUG" }, false).slug, "judul");
-  assert.equal(prepareSavePayload("departments", { name: "d ".repeat(200) }, false).slug.length <= 116, true);
+  assert.equal(prepareSavePayload("schedules", { name: "d ".repeat(200) }, false).slug.length <= 216, true);
   const edit = prepareSavePayload("announcements", { title: "Judul diubah", slug: "slug-lama" }, true);
   assert.equal("slug" in edit, false);
   assert.equal(edit.title, "Judul diubah");

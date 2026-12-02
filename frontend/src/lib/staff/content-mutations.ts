@@ -13,7 +13,6 @@ import { UserFacingError } from "@/lib/api/errors";
 export type ContentEntityType =
   | "announcements"
   | "events"
-  | "departments"
   | "schedules"
   | "media_assets"
   | "worship_services"

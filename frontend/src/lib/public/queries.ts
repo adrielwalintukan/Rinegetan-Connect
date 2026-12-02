@@ -1,4 +1,4 @@
-import type { Announcement, EventItem, Department } from "@/types/content";
+import type { Announcement, EventItem } from "@/types/content";
 import type { Schedule, ResolvedOccurrence } from "@/types/schedule";
 import type { MediaAlbum, MediaAsset } from "@/types/media";
 
@@ -6,7 +6,6 @@ export {
   getPublishedAnnouncements,
   getPublishedEvents,
   getPublishedSchedules,
-  getPublishedDepartments,
   getPublishedServants,
   getUpcomingWorshipServices,
   getPublicMediaAlbums,
@@ -31,7 +30,6 @@ export type SiteSectionMediaMap = Record<string, SectionMediaItem>;
 export type PublicAnnouncementsResult = Announcement[];
 export type PublicEventsResult = EventItem[];
 export type PublicSchedulesResult = Schedule[] | ResolvedOccurrence[];
-export type PublicDepartmentsResult = Department[];
 export type PublicMediaAlbumItem = MediaAlbum & {
   photo_count: number;
   cover?: Partial<MediaAsset> | null;

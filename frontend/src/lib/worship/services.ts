@@ -1,7 +1,7 @@
 // frontend/src/lib/worship/services.ts
 export {
   SERVICE_TYPES, serviceType, templateRoles, formatServiceDate, formatTime, formatTimeRange,
-  normalizeWorshipForm, lastStartTime, possibleDuplicates, whatsappText, weekdayWarning,
+  normalizeWorshipForm, lastStartTime, possibleDuplicates, whatsappText, weekdayWarning, homeAgenda, homeAnnouncements,
 } from "./services.mjs";
 import * as impl from "./services.mjs";
 
@@ -22,6 +22,7 @@ export interface WorshipService {
   notes: string | null;
   roles: WorshipRole[];
   status: "draft" | "published" | "archived";
+  announce?: boolean;
   updated_at?: string;
 }
 
