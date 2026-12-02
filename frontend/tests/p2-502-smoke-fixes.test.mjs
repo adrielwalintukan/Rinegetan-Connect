@@ -185,7 +185,7 @@ test("photos carry their own category so public filters work without albums", ()
 
 test("staff can record consent later, and only approved photos can be published", () => {
   const route = read("src/app/api/staff/media/consent/route.ts");
-  assert.match(route, /requireActiveStaff/);
+  assert.match(route, /requirePermission\(client, "media\.kelola"\)/);
   assert.match(route, /recordConsent\(/);
   assert.match(read("src/lib/media/consent.mjs"), /status: "draft"/, "withdrawn consent takes a published photo back to draft atomically");
   const manager = read("src/components/staff/MediaManager.tsx");

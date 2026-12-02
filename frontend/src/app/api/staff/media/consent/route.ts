@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
+import { requirePermission, StaffAccessError } from "@/lib/staff/server";
 import { publicErrorMessage } from "@/lib/api/errors";
 import { isConsentStatus, recordConsent } from "@/lib/media/consent";
 import { triggerPublicRevalidation } from "@/lib/public/queries";
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     }
 
     const client = await createServerSupabaseClient();
-    const staff = await requireActiveStaff(client);
+    const staff = await requirePermission(client, "media.kelola");
 
     const { data: asset, error: assetError } = await client
       .from("media_assets")

@@ -41,6 +41,18 @@ test("the server no longer decides by role name", () => {
   }
 });
 
+test("staff routes that write files check the module right before any query", () => {
+  // A service-role client skips RLS, so the route itself is the only gate.
+  for (const file of walk(resolve(root, "src/app/api/staff"))) {
+    const source = readFileSync(file, "utf8");
+    if (source.includes("createSupabaseAdminClient")) assert.match(source, /requirePermission\(/, file);
+  }
+  assert.match(read("src/app/api/staff/courses/attachment/route.ts"), /requirePermission\(session, "pelajaran\.kelola"\)/);
+  for (const route of ["media/album-download", "media/consent", "media/upload"]) {
+    assert.match(read(`src/app/api/staff/${route}/route.ts`), /requirePermission\(client, "media\.kelola"\)/, route);
+  }
+});
+
 function read(file) {
   return readFileSync(resolve(root, file), "utf8");
 }
