@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { sendPendingNotifications } from "@/lib/notifications/dispatch";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
 import { executeStatusChange } from "@/lib/staff/content-mutations";
@@ -17,13 +19,15 @@ export async function POST(request: Request) {
     const staff = await requireActiveStaff(client);
 
     const updated = await executeStatusChange(client, {
-      role: staff.role,
+      permissions: staff.permissions,
       entityType,
       id,
       newStatus: status,
     });
 
     triggerPublicRevalidation(entityType);
+    // Publishing puts a row in the notification outbox; send it now instead of waiting for the daily cron.
+    after(sendPendingNotifications);
 
     return Response.json({ success: true, data: updated }, { status: 200 });
   } catch (error) {

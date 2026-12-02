@@ -110,6 +110,7 @@ export function normalizeWorshipForm(form) {
     host_family: optional(form.host_family),
     notes: optional(form.notes),
     status: text(form.status) || "draft",
+    announce: form.announce === true,
     roles: (Array.isArray(form.roles) ? form.roles : [])
       .map((role) => ({
         ...(text(role.section) ? { section: text(role.section) } : {}),
@@ -152,6 +153,53 @@ export function upcomingServices(services, today, days = 14) {
   return services
     .filter((service) => service.status === "published" && service.service_date >= today && service.service_date <= last)
     .sort((a, b) => `${a.service_date} ${a.start_time}`.localeCompare(`${b.service_date} ${b.start_time}`));
+}
+
+/** "Pembawa Acara: A · Khotbah: B, C" for the given roles. @param {{ role: string, names: string[] }[]} roles */
+const rosterText = (roles) => roles.map((role) => `${role.role}: ${role.names.join(", ")}`).join(" · ");
+
+/** WITA "YYYY-MM-DD HH:MM" of a timestamp, comparable with a service's date and time. @param {string} iso */
+const witaKey = (iso) => new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+
+/**
+ * Home "Kegiatan yang akan datang": events that have not ended and published services, soonest first.
+ * A service becomes an event-card shape so the section renders both the same way.
+ * @param {any[] | null} events from getPublishedEvents @param {any[]} services from getUpcomingWorshipServices
+ */
+export function homeAgenda(events, services, now = new Date(), limit = 6) {
+  const upcoming = (events ?? [])
+    .filter((event) => Date.parse(event.ends_at ?? event.starts_at) >= now.getTime())
+    .map((event) => ({ key: witaKey(event.starts_at), card: event }));
+  const worship = services.map((service) => ({
+    key: `${service.service_date} ${formatTime(service.start_time).replace(".", ":")}`,
+    card: {
+      id: `ibadah-${service.id}`,
+      title: serviceType(service.service_type).label,
+      category: "Ibadah",
+      start_date: formatServiceDate(service.service_date),
+      start_time: formatTimeRange(service),
+      location: service.location,
+      summary: rosterText(leadRoles(service)),
+    },
+  }));
+  return [...upcoming, ...worship].sort((a, b) => a.key.localeCompare(b.key)).slice(0, limit).map((entry) => entry.card);
+}
+
+/**
+ * Pengumuman Jemaat strip: the soonest service ticked "announce" (with its whole roster), then the newest announcement.
+ * @param {any[]} announcements newest first @param {any[]} services upcoming, soonest first
+ */
+export function homeAnnouncements(announcements, services) {
+  const service = services.find((entry) => entry.announce);
+  return [
+    ...(service ? [{
+      id: `ibadah-${service.id}`,
+      title: serviceType(service.service_type).label,
+      body: rosterText(filledRoles(service)),
+      date_label: `${formatServiceDate(service.service_date)}, ${formatTimeRange(service)}`,
+    }] : []),
+    ...announcements.slice(0, 1),
+  ];
 }
 
 /** Entries that share type, date and time with another entry (possible duplicates). */

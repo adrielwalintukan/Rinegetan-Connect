@@ -24,10 +24,10 @@ interface StaffSidebarProps {
 
 const GROUPS: { label: string; ids: TabType[] }[] = [
   { label: "Ringkasan", ids: ["dashboard"] },
-  { label: "Konten", ids: ["announcements", "events", "schedules", "worship", "departments", "servants", "courses", "push"] },
+  { label: "Konten", ids: ["announcements", "events", "schedules", "worship", "servants", "courses", "push"] },
   { label: "Media", ids: ["media", "banners"] },
   { label: "Jemaat", ids: ["interest", "prayer", "visit"] },
-  { label: "Pengaturan", ids: ["audit", "staff"] },
+  { label: "Pengaturan", ids: ["audit", "staff", "akses"] },
 ];
 
 function NavContent({ tabs, activeTab, onSelect, badges = {} }: Pick<StaffSidebarProps, "tabs" | "activeTab" | "onSelect" | "badges">) {

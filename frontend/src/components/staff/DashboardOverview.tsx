@@ -7,14 +7,14 @@ import type { TabType } from "./StaffDashboard";
 import type { Course } from "@/types/courses";
 import { VisitsChart } from "./VisitsChart";
 import { countByStatus, summarizePageViews, upcomingWithin, witaToday, type DashboardStats } from "@/lib/staff/dashboard-stats";
+import { can, TAB_PERMISSION } from "@/lib/staff/permissions";
 import { formatServiceDate, formatTimeRange, leadRoles, serviceType, upcomingServices, type WorshipService } from "@/lib/worship/services";
 
 interface DashboardOverviewProps {
-  role: "admin" | "editor";
+  permissions: string[];
   announcements: ContentItem[];
   events: ContentItem[];
   schedules: ContentItem[];
-  departments: ContentItem[];
   courses: Course[];
   prayer: { status: string }[];
   visits: { status: string }[];
@@ -71,7 +71,7 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
-export function DashboardOverview({ role, announcements, events, schedules, departments, courses, prayer, visits, interest, stats, worship = [], onOpenTab, now = new Date() }: DashboardOverviewProps) {
+export function DashboardOverview({ permissions, announcements, events, schedules, courses, prayer, visits, interest, stats, worship = [], onOpenTab, now = new Date() }: DashboardOverviewProps) {
   const [range, setRange] = useState<(typeof RANGES)[number]>(30);
   const today = witaToday(now);
   const isNew = (rows: { status: string }[]) => rows.filter((row) => row.status === "new").length;
@@ -79,12 +79,11 @@ export function DashboardOverview({ role, announcements, events, schedules, depa
     { id: "prayer" as TabType, label: "Permohonan doa baru", value: isNew(prayer), icon: HandHeart },
     { id: "visit" as TabType, label: "Kunjungan baru", value: isNew(visits), icon: DoorOpen },
     { id: "interest" as TabType, label: "Minat belajar baru", value: isNew(interest), icon: HeartHandshake },
-  ];
+  ].filter((item) => can(permissions, TAB_PERMISSION[item.id]));
   const content = [
     { id: "announcements" as TabType, label: "Pengumuman", counts: countByStatus(announcements) },
     { id: "events" as TabType, label: "Kegiatan", counts: countByStatus(events) },
     { id: "schedules" as TabType, label: "Jadwal Rutin", counts: countByStatus(schedules) },
-    { id: "departments" as TabType, label: "Departemen", counts: countByStatus(departments) },
     { id: "courses" as TabType, label: "Pelajari Alkitab", counts: countByStatus(courses) },
   ];
   const published = content.reduce((sum, row) => sum + row.counts.published, 0);
@@ -141,7 +140,7 @@ export function DashboardOverview({ role, announcements, events, schedules, depa
               </span>
             </>
           );
-          return kpi.tab ? (
+          return kpi.tab && can(permissions, TAB_PERMISSION[kpi.tab]) ? (
             <button key={kpi.key} type="button" onClick={() => onOpenTab(kpi.tab!)} className={`${card} flex flex-col text-left transition hover:-translate-y-0.5 hover:border-navy-200 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`}>{body}</button>
           ) : (
             <div key={kpi.key} className={`${card} flex flex-col`}>{body}</div>
@@ -149,7 +148,7 @@ export function DashboardOverview({ role, announcements, events, schedules, depa
         })}
       </section>
 
-      {role === "admin" && (
+      {pastoral.length > 0 && (
         <section aria-label="Permohonan jemaat" className="grid grid-cols-3 gap-2 sm:gap-4">
           {pastoral.map((item) => {
             const Icon = item.icon;

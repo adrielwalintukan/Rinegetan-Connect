@@ -1,6 +1,7 @@
 // frontend/src/lib/forms/study-interest-admin.mjs
 import { publicErrorMessage } from "../api/errors.mjs";
 import { StudyInterestError } from "./study-interest.mjs";
+import { can } from "../staff/permissions.mjs";
 
 export const STUDY_INTEREST_COLUMNS = "id, name, contact, message, status, created_at, handled_at";
 const STATUSES = ["new", "contacted", "closed"];
@@ -25,9 +26,9 @@ export function parseLeadStatus(input) {
 }
 
 /** @param {import('@supabase/supabase-js').SupabaseClient} client @param {string} id
- * @param {"new" | "contacted" | "closed"} status @param {'admin' | 'editor'} role */
-export async function updateLeadStatus(client, id, status, role) {
-  if (role !== "admin") throw new StudyInterestError("Hanya Admin yang dapat mengelola minat belajar.", 403);
+ * @param {"new" | "contacted" | "closed"} status @param {string[]} permissions */
+export async function updateLeadStatus(client, id, status, permissions) {
+  if (!can(permissions, "pastoral.minat")) throw new StudyInterestError("Peran Anda tidak memiliki hak mengelola minat belajar.", 403);
   if (typeof id !== "string" || !uuid.test(id)) throw new StudyInterestError("Data tidak valid.", 400);
   const { data, error } = await client.from("study_interest_leads").update({ status }).eq("id", id).select("id, status").maybeSingle();
   if (error) throw new StudyInterestError(publicErrorMessage(error), error.code === "42501" ? 403 : 500);

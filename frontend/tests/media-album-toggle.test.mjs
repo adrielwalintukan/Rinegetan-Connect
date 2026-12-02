@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import { permissionsFor } from "./helpers/permissions.mjs";
 
 const root = new URL("../", import.meta.url);
 const routeUrl = new URL("src/app/api/staff/media/album-download/route.ts", root);
@@ -30,6 +31,7 @@ function database({ role = "editor", active = true, error = null } = {}) {
   const updates = [];
   const client = {
     auth: { async getUser() { return { data: { user: role ? { id: staffId } : null }, error: null }; } },
+    async rpc(name) { assert.equal(name, "my_permissions"); return { data: active ? permissionsFor(role) : [], error: null }; },
     from(table) {
       if (table === "staff_roles" || table === "profiles") return {
         select() { return { eq() { return { async maybeSingle() {

@@ -4,11 +4,11 @@
 import { slugify } from "../content/slug.mjs";
 import { UserFacingError } from "../api/errors.mjs";
 import { normalizeWorshipForm } from "../worship/services.mjs";
+import { assertCan, ENTITY_MODULE } from "./permissions.mjs";
 
 export const SUPPORTED_ENTITIES = [
   "announcements",
   "events",
-  "departments",
   "schedules",
   "media_assets",
   "worship_services",
@@ -48,27 +48,19 @@ export function validateDeletePayload(reason) {
 }
 
 /**
- * Asserts that the caller has authority to mutate content (Editor or Admin).
- * @param {string} role
+ * Asserts the caller may add, change or publish this entity (the module's kelola right).
+ * @param {string[]} permissions @param {string} entityType
  */
-export function assertCanMutateStatus(role) {
-  if (role !== "editor" && role !== "admin") {
-    const error = new Error("not_staff: Hanya staff aktif (Editor atau Admin) yang dapat mengelola konten");
-    /** @type {any} */ (error).code = "not_staff";
-    throw error;
-  }
+export function assertCanMutateStatus(permissions, entityType) {
+  assertCan(permissions, `${ENTITY_MODULE[/** @type {keyof typeof ENTITY_MODULE} */ (entityType)]}.kelola`);
 }
 
 /**
- * Asserts that the caller is an Admin for permanent deletion.
- * @param {string} role
+ * Asserts the caller may permanently delete this entity (the module's hapus right).
+ * @param {string[]} permissions @param {string} entityType
  */
-export function assertCanDeletePermanently(role) {
-  if (role !== "admin") {
-    const error = new Error("not_admin: Hanya Admin yang berwenang melakukan penghapusan permanen");
-    /** @type {any} */ (error).code = "not_admin";
-    throw error;
-  }
+export function assertCanDeletePermanently(permissions, entityType) {
+  assertCan(permissions, `${ENTITY_MODULE[/** @type {keyof typeof ENTITY_MODULE} */ (entityType)]}.hapus`, "Peran Anda tidak memiliki hak menghapus permanen.");
 }
 
 /**
@@ -80,7 +72,6 @@ export const ALLOWED_FIELDS = {
     "slug",
     "summary",
     "body",
-    "department_id",
     "cover_asset_id",
     "status",
     "published_at",
@@ -95,7 +86,6 @@ export const ALLOWED_FIELDS = {
     "all_day",
     "timezone",
     "venue",
-    "department_id",
     "cover_asset_id",
     "status",
     "published_at",
@@ -110,12 +100,6 @@ export const ALLOWED_FIELDS = {
     "category",
     "status",
   ],
-  departments: [
-    "name",
-    "slug",
-    "description",
-    "status",
-  ],
   worship_services: [
     "service_type",
     "service_date",
@@ -125,6 +109,7 @@ export const ALLOWED_FIELDS = {
     "host_family",
     "notes",
     "roles",
+    "announce",
     "status",
   ],
   church_people: ["full_name", "honorific", "photo_asset_id"],
@@ -221,16 +206,13 @@ export function sanitizeSavePayload(entityType, rawData) {
   if (result.cover_asset_id === "") {
     result.cover_asset_id = null;
   }
-  if (result.department_id === "") {
-    result.department_id = null;
-  }
 
   return result;
 }
 
 
 /** DB length limits per table, minus room for a "-20" suffix. */
-const SLUG_MAX = { announcements: 216, events: 216, schedules: 216, departments: 116 };
+const SLUG_MAX = { announcements: 216, events: 216, schedules: 216 };
 const MAX_SLUG_ATTEMPTS = 20;
 
 /**

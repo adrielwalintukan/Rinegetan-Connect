@@ -13,7 +13,6 @@ import { UserFacingError } from "@/lib/api/errors";
 export type ContentEntityType =
   | "announcements"
   | "events"
-  | "departments"
   | "schedules"
   | "media_assets"
   | "worship_services"
@@ -21,7 +20,7 @@ export type ContentEntityType =
   | "church_assignments";
 
 export interface StatusMutationParams {
-  role: string;
+  permissions: string[];
   entityType: ContentEntityType;
   id: string;
   newStatus: ContentStatus;
@@ -35,7 +34,7 @@ export interface DeleteMutationParams {
 }
 
 export interface SaveMutationParams {
-  role: string;
+  permissions: string[];
   entityType: ContentEntityType;
   id?: string | null;
   data: Record<string, unknown>;
@@ -45,11 +44,10 @@ export async function executeStatusChange(
   client: SupabaseClient,
   params: StatusMutationParams
 ) {
-  assertCanMutateStatus(params.role);
-
   if (!SUPPORTED_ENTITIES.includes(params.entityType)) {
     throw new UserFacingError(`Entitas tidak valid: ${params.entityType}`);
   }
+  assertCanMutateStatus(params.permissions, params.entityType);
 
   if (!validateStatusTransition(null, params.newStatus)) {
     throw new UserFacingError(`Status tidak valid: ${params.newStatus}`);
@@ -75,11 +73,10 @@ export async function executeSaveContent(
   client: SupabaseClient,
   params: SaveMutationParams
 ) {
-  assertCanMutateStatus(params.role);
-
   if (!SUPPORTED_ENTITIES.includes(params.entityType)) {
     throw new UserFacingError(`Entitas tidak valid: ${params.entityType}`);
   }
+  assertCanMutateStatus(params.permissions, params.entityType);
 
   const payload = prepareSavePayload(params.entityType, params.data, Boolean(params.id));
 

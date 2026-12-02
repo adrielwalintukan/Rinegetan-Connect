@@ -3,25 +3,24 @@ import { AnnouncementBanner } from "@/components/sections/AnnouncementBanner";
 import { SabbathMarquee } from "@/components/sections/SabbathMarquee";
 import { SabbathSection } from "@/components/sections/SabbathSection";
 import { EventsSection } from "@/components/sections/EventsSection";
-import { DepartmentsSection } from "@/components/sections/DepartmentsSection";
 import { MediaSection } from "@/components/sections/MediaSection";
 import { DigitalMinistrySection } from "@/components/sections/DigitalMinistrySection";
 import { VisitCTA } from "@/components/sections/VisitCTA";
+import { homeAgenda, homeAnnouncements } from "@/lib/worship/services";
 
 /**
- * @param {{ announcements?: any[], events?: any[] | null, sectionMedia?: any, photos?: any[], departments?: any[] }} props
+ * @param {{ announcements?: any[], events?: any[] | null, sectionMedia?: any, photos?: any[], worship?: any[] }} props
  */
-export default function HomePage({ announcements = [], events = null, sectionMedia = null, photos = [], departments = [] }) {
+export default function HomePage({ announcements = [], events = null, sectionMedia = null, photos = [], worship = [] }) {
+    // A service is typed once in Jadwal Pelayanan and shows up here too.
+    const items = homeAnnouncements(announcements ?? [], worship);
     return (
         <>
             <Hero sectionMedia={sectionMedia} />
-            {announcements && announcements.length > 0 && (
-                <AnnouncementBanner announcements={announcements} />
-            )}
+            {items.length > 0 && <AnnouncementBanner announcements={items} />}
             <SabbathMarquee />
             <SabbathSection />
-            <EventsSection events={events} />
-            {departments.length > 0 && <DepartmentsSection departments={departments} />}
+            <EventsSection events={homeAgenda(events, worship)} />
             <MediaSection photos={photos} />
             <DigitalMinistrySection />
             <VisitCTA />

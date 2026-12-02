@@ -73,7 +73,7 @@ test("P2-301 TypeScript types file exists and exports required interfaces", () =
 
   const typesContent = readText(typesPath);
   assert.match(typesContent, /export type ContentStatus = "draft" \| "published" \| "archived";/);
-  assert.match(typesContent, /export interface Department/);
+  assert.doesNotMatch(typesContent, /export interface Department/, "Departemen was retired in P6-014");
   assert.match(typesContent, /export interface Announcement/);
   assert.match(typesContent, /export interface EventItem/);
 });

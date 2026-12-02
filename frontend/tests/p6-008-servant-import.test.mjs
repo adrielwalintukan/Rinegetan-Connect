@@ -1,6 +1,7 @@
 // frontend/tests/p6-008-servant-import.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import { parseServantRoster, summarizeRoster } from "../src/lib/church/servant-import.mjs";
 
 // Synthetic names only (no real congregation members).
@@ -126,20 +127,20 @@ test("preview marks people that already exist and writes nothing; commit calls t
     rpc: async (name, args) => { calls.push([name, args.p_term_year, args.p_rows.length]); return { data: { people_created: 2, assignments_created: 3, assignments_skipped: 0 }, error: null }; },
   };
   const text = "*Ketua Jemaat*\n1. Sdr. Anton Contoh\n2. Sdr. Budi Contoh\n*Diakon*\n- Cici Contoh\n- zzz\n";
-  const preview = await runRosterImport(client, "editor", { termYear: 2031, text, dryRun: true });
+  const preview = await runRosterImport(client, EDITOR, { termYear: 2031, text, dryRun: true });
   assert.deepEqual(calls, [], "a preview never calls the RPC");
   assert.deepEqual(preview.people, { total: 4, existing: 1 });
   assert.deepEqual(preview.rows.map((row) => [row.full_name, row.existing]), [["Anton Contoh", true], ["Budi Contoh", false], ["Cici Contoh", false], ["zzz", false]]);
-  const done = await runRosterImport(client, "editor", { termYear: 2031, text, dryRun: false });
+  const done = await runRosterImport(client, EDITOR, { termYear: 2031, text, dryRun: false });
   assert.deepEqual(calls, [["import_church_assignments", 2031, 4]]);
   assert.equal(done.assignments_created, 3);
 });
 
 test("import rejects non-staff roles and empty results, and database errors never reach the browser text", async () => {
   const client = { rpc: async () => ({ data: null, error: { code: "42501", message: "PRIVATE_SENTINEL" } }), from: () => ({ select: () => ({ limit: async () => ({ data: [], error: null }) }) }) };
-  await assert.rejects(runRosterImport(client, "viewer", { termYear: 2031, text: "*Diakon*\n- Uji Contoh", dryRun: false }), /not_staff/);
-  await assert.rejects(runRosterImport(client, "editor", { termYear: 2031, text: "tidak ada judul", dryRun: true }), /Tidak ada nama yang dikenali/);
-  const failure = await runRosterImport(client, "editor", { termYear: 2031, text: "*Diakon*\n- Uji Contoh", dryRun: false }).catch((error) => error);
+  await assert.rejects(runRosterImport(client, ["dasbor.lihat"], { termYear: 2031, text: "*Diakon*\n- Uji Contoh", dryRun: false }), (error) => error.code === "forbidden");
+  await assert.rejects(runRosterImport(client, EDITOR, { termYear: 2031, text: "tidak ada judul", dryRun: true }), /Tidak ada nama yang dikenali/);
+  const failure = await runRosterImport(client, EDITOR, { termYear: 2031, text: "*Diakon*\n- Uji Contoh", dryRun: false }).catch((error) => error);
   assert.equal(failure.code, "42501");
   assert.doesNotMatch(publicErrorMessage(failure), /PRIVATE_SENTINEL/, "what reaches the browser comes from publicErrorMessage");
 });
@@ -153,9 +154,9 @@ test("bulk status only moves one term year from one status to another", async ()
   const seen = [];
   const chain = { eq(column, value) { seen.push([column, value]); return chain; }, select: async () => ({ data: [{ id: "1" }, { id: "2" }], error: null }) };
   const client = { from: (table) => { seen.push(table); return { update: (values) => { seen.push(values); return chain; } }; } };
-  assert.deepEqual(await runBulkStatus(client, "editor", { termYear: 2031, from: "draft", to: "published" }), { changed: 2 });
+  assert.deepEqual(await runBulkStatus(client, EDITOR, { termYear: 2031, from: "draft", to: "published" }), { changed: 2 });
   assert.deepEqual(seen, ["church_assignments", { status: "published" }, ["term_year", 2031], ["status", "draft"]]);
-  await assert.rejects(runBulkStatus(client, "viewer", { termYear: 2031, from: "draft", to: "published" }), /not_staff/);
+  await assert.rejects(runBulkStatus(client, ["dasbor.lihat"], { termYear: 2031, from: "draft", to: "published" }), (error) => error.code === "forbidden");
 });
 
 import React from "react";
@@ -173,7 +174,7 @@ const assignments = [
   { id: "x2", term_year: 2031, person_id: "p2", category: "majelis", unit: "", role: "Anggota", position: 1, status: "published" },
   { id: "x3", term_year: 2030, person_id: "p2", category: "majelis", unit: "", role: "Anggota", position: 1, status: "archived" },
 ];
-const render = (props) => renderToStaticMarkup(React.createElement(loadManager(), { people, assignments, photos: [], role: "editor", onNotification() {}, ...props }));
+const render = (props) => renderToStaticMarkup(React.createElement(loadManager(), { people, assignments, photos: [], permissions: EDITOR, onNotification() {}, ...props }));
 
 test("manager lists the newest term year grouped by category, with initials, photo marker and draft notice", () => {
   const html = render();
@@ -189,7 +190,7 @@ test("manager lists the newest term year grouped by category, with initials, pho
 
 test("only Admin gets the delete button; empty and error states are explicit", () => {
   assert.doesNotMatch(render(), /aria-label="Hapus /);
-  assert.match(render({ role: "admin" }), /aria-label="Hapus Sdr\. Anton Contoh"/);
+  assert.match(render({ permissions: ADMIN }), /aria-label="Hapus Sdr\. Anton Contoh"/);
   assert.match(render({ people: [], assignments: [] }), /Belum ada pelayan jemaat\. Gunakan Impor dari teks/);
   const failed = render({ people: [], assignments: [], error: "Daftar pelayan jemaat gagal dimuat." });
   assert.match(failed, /role="alert"[^>]*>Daftar pelayan jemaat gagal dimuat\./);

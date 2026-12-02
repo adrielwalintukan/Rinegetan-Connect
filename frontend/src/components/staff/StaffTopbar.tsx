@@ -97,7 +97,7 @@ function SearchBox({ index, onSelect, autoFocus, inputRef }: SearchBoxProps) {
 
 interface StaffTopbarProps {
   title: string;
-  role: "admin" | "editor";
+  roleName: string;
   userEmail: string;
   index: SearchEntry[];
   notifications: StaffNotification[];
@@ -107,7 +107,7 @@ interface StaffTopbarProps {
   menuButtonRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-export function StaffTopbar({ title, role, userEmail, index, notifications, onSelectTab, onOpenMenu, menuOpen, menuButtonRef }: StaffTopbarProps) {
+export function StaffTopbar({ title, roleName, userEmail, index, notifications, onSelectTab, onOpenMenu, menuOpen, menuButtonRef }: StaffTopbarProps) {
   const [mobileSearch, setMobileSearch] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -239,7 +239,7 @@ export function StaffTopbar({ title, role, userEmail, index, notifications, onSe
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white" aria-hidden="true">{initials}</span>
               <span className="hidden min-w-0 text-left lg:block">
                 <span className="block max-w-[11rem] truncate text-sm font-semibold text-navy">{userEmail}</span>
-                <span className="block text-[0.6875rem] capitalize text-slate-500">{role}</span>
+                <span className="block text-[0.6875rem] text-slate-500">{roleName}</span>
               </span>
               <ChevronDown className="hidden h-4 w-4 text-slate-400 lg:block" aria-hidden="true" />
             </button>
@@ -249,7 +249,7 @@ export function StaffTopbar({ title, role, userEmail, index, notifications, onSe
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-white" aria-hidden="true">{initials}</span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-navy" title={userEmail}>{userEmail}</p>
-                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[0.6875rem] font-bold uppercase ${role === "admin" ? "bg-sabbath-100 text-sabbath-700" : "bg-emerald-100 text-emerald-800"}`}>{role}</span>
+                    <span className="mt-1 inline-block rounded-full bg-sabbath-100 px-2 py-0.5 text-[0.6875rem] font-bold uppercase text-sabbath-700">{roleName}</span>
                   </div>
                 </div>
                 <div className="p-1.5">

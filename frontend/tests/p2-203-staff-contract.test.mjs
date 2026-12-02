@@ -83,7 +83,7 @@ test("staff validation module is loadable and trims valid invite input", () => {
       email: "  editor@example.com ",
       displayName: "  Editor Rinegetan  ",
     }),
-    { email: "editor@example.com", displayName: "Editor Rinegetan" },
+    { email: "editor@example.com", displayName: "Editor Rinegetan", roleCode: "editor" },
   );
 });
 
@@ -96,6 +96,7 @@ test("staff validation rejects invalid invite input with a stable code", () => {
     { email: "not-an-email", displayName: "Editor" },
     { email: "editor@example.com", displayName: "" },
     { email: "editor@example.com", displayName: "x".repeat(121) },
+    { email: "editor@example.com", displayName: "Editor", roleCode: "Bukan Kode" },
   ];
 
   for (const payload of invalidPayloads) {
@@ -141,18 +142,17 @@ test("staff validation rejects invalid deactivation input", () => {
   }
 });
 
-test("staff server service verifies the current user and active Admin role", () => {
+test("staff server service verifies the current user and the rights the database grants", () => {
   const serverModule = resolve(frontendRoot, "src", "lib", "staff", "server.ts");
 
   assert.ok(existsSync(serverModule), "staff server service must exist");
 
   const source = readText(serverModule);
-  assert.match(source, /requireActiveAdmin/);
+  assert.match(source, /export const requirePermission/);
   assert.match(source, /auth\.getUser\(\)/);
   assert.match(source, /from\("staff_roles"\)/);
-  assert.match(source, /from\("profiles"\)/);
-  assert.match(source, /role.*admin/);
-  assert.match(source, /is_active/);
+  assert.match(source, /rpc\("my_permissions"\)/);
+  assert.match(source, /dasbor\.lihat/);
 });
 
 test("staff invitation route owns the server-only invite and compensation flow", () => {
@@ -171,7 +171,7 @@ test("staff invitation route owns the server-only invite and compensation flow",
   const source = readText(routePath);
   assert.match(source, /export\s+async\s+function\s+POST/);
   assert.match(source, /parseInviteEditorPayload/);
-  assert.match(source, /requireActiveAdmin/);
+  assert.match(source, /requirePermission\(client, "staf\.kelola"\)/);
   assert.match(source, /createSupabaseAdminClient/);
   assert.match(source, /auth\.admin\.inviteUserByEmail/);
   assert.match(source, /redirectTo/);
@@ -199,7 +199,7 @@ test("staff deactivation route delegates to the guarded lifecycle RPC", () => {
   const source = readText(routePath);
   assert.match(source, /export\s+async\s+function\s+POST/);
   assert.match(source, /parseDeactivatePayload/);
-  assert.match(source, /requireActiveAdmin/);
+  assert.match(source, /requirePermission\(client, "staf\.kelola"\)/);
   assert.match(source, /rpc\("deactivate_staff"/);
   assert.match(source, /status:\s*204/);
   assert.doesNotMatch(source, /createSupabaseAdminClient/);

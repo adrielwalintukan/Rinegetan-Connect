@@ -14,7 +14,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
-    return Response.json({ success: true, data: await purgeExpiredPastoralData(client, staff.role) });
+    return Response.json({ success: true, data: await purgeExpiredPastoralData(client, staff.permissions) });
   } catch (error) {
     const denied = staffAccessResponse(error);
     if (denied) return denied;

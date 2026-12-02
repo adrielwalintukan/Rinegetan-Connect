@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import { STUDY_INTEREST_COLUMNS, loadStudyInterestLeads, parseLeadStatus, updateLeadStatus } from "../src/lib/forms/study-interest-admin.mjs";
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -27,24 +28,24 @@ test("loadStudyInterestLeads returns the 50 newest without extra columns", async
   assert.deepEqual(await loadStudyInterestLeads(clientFor({ data: null, error: { code: "42501" } })), { data: null, error: true });
 });
 test("updateLeadStatus is Admin-only, validates the id and reports a missing row", async () => {
-  await assert.rejects(updateLeadStatus(clientFor(), id, "closed", "editor"), { status: 403 });
-  await assert.rejects(updateLeadStatus(clientFor(), "nope", "closed", "admin"), { status: 400 });
-  await assert.rejects(updateLeadStatus(clientFor({ data: null }), id, "closed", "admin"), { status: 404 });
+  await assert.rejects(updateLeadStatus(clientFor(), id, "closed", EDITOR), { status: 403 });
+  await assert.rejects(updateLeadStatus(clientFor(), "nope", "closed", ADMIN), { status: 400 });
+  await assert.rejects(updateLeadStatus(clientFor({ data: null }), id, "closed", ADMIN), { status: 404 });
   const client = clientFor({ data: { id, status: "closed" } });
-  assert.deepEqual(await updateLeadStatus(client, id, "closed", "admin"), { id, status: "closed" });
+  assert.deepEqual(await updateLeadStatus(client, id, "closed", ADMIN), { id, status: "closed" });
   assert.deepEqual(client.calls.slice(0, 3), [["from", "study_interest_leads"], ["update", { status: "closed" }], ["eq", "id", id]]);
 });
 test("database errors become public messages, never raw text", async () => {
-  await assert.rejects(updateLeadStatus(clientFor({ error: { code: "XX000", message: "raw db" } }), id, "closed", "admin"),
+  await assert.rejects(updateLeadStatus(clientFor({ error: { code: "XX000", message: "raw db" } }), id, "closed", ADMIN),
     (error) => error.status === 500 && !error.message.includes("raw db"));
 });
 test("tab is Admin-only and the page loads leads only for Admin", () => {
   const dashboard = read("components/staff/StaffDashboard.tsx");
-  assert.match(dashboard, /role === "admin" \? \[[\s\S]*id: "interest" as TabType, label: "Minat belajar"/);
-  assert.match(dashboard, /tabId === "interest"/);
+  assert.match(dashboard, /may\("pastoral\.minat"\) \? <StudyInterestManager/);
+  assert.match(dashboard, /TAB_PERMISSION\[tab\.id\]/);
   const page = read("app/staff/(protected)/page.tsx");
-  assert.match(page, /staff\.role === "admin" \? await loadStudyInterestLeads\(client\)/);
-  assert.match(page, /rawTab === "interest"/);
+  assert.match(page, /may\("pastoral\.minat"\) \? await loadStudyInterestLeads\(client\)/);
+  assert.match(page, /TAB_PERMISSION\[rawTab as TabType\]/);
 });
 test("manager renders lead text safely with status control and age", () => {
   const manager = read("components/staff/StudyInterestManager.tsx");

@@ -70,10 +70,10 @@ select ok(exists (
   where conrelid = to_regclass('public.schedules') and conname = 'chk_schedules_timezone'
 ), 'schedules enforces Asia/Makassar timezone constraint');
 
-select ok(exists (
-  select 1 from pg_constraint
-  where conrelid = to_regclass('public.schedules') and contype = 'f'
-), 'schedules has foreign key to departments');
+select ok(not exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'schedules' and column_name = 'department_id'
+), 'schedules no longer links to the retired departments');
 
 -- 4. Schedule Exceptions columns & constraints
 select ok(exists (

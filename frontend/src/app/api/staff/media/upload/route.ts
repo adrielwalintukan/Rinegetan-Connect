@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
+import { requirePermission, StaffAccessError } from "@/lib/staff/server";
 import {
   validateUploadGuardrails,
   getStorageQuotaMetrics,
@@ -14,7 +14,7 @@ const MEDIA_CATEGORIES = ["ibadah", "pemuda", "sekolah_sabat", "sosial", "fellow
 export async function POST(request: Request) {
   try {
     const client = await createServerSupabaseClient();
-    const staff = await requireActiveStaff(client);
+    const staff = await requirePermission(client, "media.kelola");
 
     // 1. Periksa penggunaan kuota penyimpanan saat ini
     const { data: usageData, error: usageError } = await client

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clientErrorMessage } from "@/lib/api/errors";
+import { can } from "@/lib/staff/permissions";
 import { CourseImportUploadDialog, CourseImportDecisionDialog } from "./CourseImportDialogs";
 import type { CourseImport, CourseImportPayload } from "@/types/courses";
 
@@ -12,12 +13,12 @@ const paragraphs = (text: string) => text.split(/\n[\t ]*\n/).filter(part => par
 
 interface Props {
   imports: CourseImport[];
-  role: "admin" | "editor";
+  permissions: string[];
   error?: string | null;
   onNotification: (type: "success" | "error", message: string) => void;
 }
 
-export function CourseImportPanel({ imports, role, error, onNotification }: Props) {
+export function CourseImportPanel({ imports, permissions, error, onNotification }: Props) {
   const router = useRouter();
   const [uploading, setUploading] = useState(false);
   const [decision, setDecision] = useState<{ mode: "approve" | "reject"; item: CourseImport } | null>(null);
@@ -53,7 +54,7 @@ export function CourseImportPanel({ imports, role, error, onNotification }: Prop
   return <section aria-labelledby="course-import-heading" className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="course-import-heading" ref={heading} tabIndex={-1} className="text-lg font-bold text-navy">Impor course</h2>
-      <button type="button" className={`${button} bg-navy text-white`} onClick={() => setUploading(true)}>Impor JSON</button>
+      {can(permissions, "pelajaran.kelola") && <button type="button" className={`${button} bg-navy text-white`} onClick={() => setUploading(true)}>Impor JSON</button>}
     </div>
     <p className="text-sm text-slate-600">Impor menunggu persetujuan lisensi Admin. Setelah disetujui, course dan lesson dibuat sebagai Draft.</p>
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
@@ -74,7 +75,7 @@ export function CourseImportPanel({ imports, role, error, onNotification }: Prop
         {item.status === "approved" && item.created_by && item.created_by === item.reviewed_by && <p className="rounded-xl bg-slate-50 p-2 text-xs text-slate-700">Diunggah dan disetujui oleh orang yang sama.</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" aria-expanded={isShown} aria-controls={`course-import-preview-${item.id}`} className={button} disabled={preview === "loading"} onClick={() => void togglePreview(item)}>{isShown ? "Tutup preview" : "Lihat preview"}</button>
-          {role === "admin" && item.status === "pending" && <>
+          {can(permissions, "pelajaran.setujui_impor") && item.status === "pending" && <>
             <button type="button" className={`${button} bg-navy text-white`} onClick={() => setDecision({ mode: "approve", item })}>Setujui</button>
             <button type="button" className={`${button} text-red-700`} onClick={() => setDecision({ mode: "reject", item })}>Tolak</button>
           </>}

@@ -1,5 +1,6 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireActiveStaff } from "@/lib/staff/server";
+import { can, TAB_PERMISSION } from "@/lib/staff/permissions";
 import { StaffDashboard, type TabType } from "@/components/staff/StaffDashboard";
 import { getSiteSectionMedia } from "@/lib/public/queries";
 import { loadCourseImports } from "@/lib/courses/import-actions";
@@ -14,7 +15,8 @@ import { loadDashboardStats } from "@/lib/staff/dashboard-stats";
 import type { WorshipService } from "@/lib/worship/services";
 import type { ChurchAssignment, ChurchPerson } from "@/types/church";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
-import type { StaffMember } from "@/components/staff/StaffManager";
+import type { StaffMember, StaffRoleOption } from "@/components/staff/StaffManager";
+import { loadAccessData } from "@/lib/staff/access";
 
 export const dynamic = "force-dynamic";
 
@@ -27,14 +29,15 @@ export default async function StaffHomePage({
   const client = await createServerSupabaseClient();
   const staff = await requireActiveStaff(client);
   const rawTab = typeof resolvedParams?.tab === "string" ? resolvedParams.tab : undefined;
-  const initialTab = (rawTab === "staff" || rawTab === "audit" || rawTab === "interest" || rawTab === "prayer" || rawTab === "visit") && staff.role !== "admin" ? "announcements" : rawTab;
+  const may = (code: string) => can(staff.permissions, code);
+  // A tab the account may not open falls back to the dashboard, which every account has.
+  const initialTab = rawTab === undefined || may(TAB_PERMISSION[rawTab as TabType] ?? "") ? rawTab : "dashboard";
 
   // Fetch initial content securely server-side
   const [
     announcementsRes,
     eventsRes,
     schedulesRes,
-    departmentsRes,
     auditLogsRes,
     mediaAssetsRes,
     mediaAlbumsRes,
@@ -63,11 +66,7 @@ export default async function StaffHomePage({
       .from("schedules")
       .select("*")
       .order("position", { ascending: true }),
-    client
-      .from("departments")
-      .select("*")
-      .order("name", { ascending: true }),
-    loadAuditLogs(client, staff.role),
+    loadAuditLogs(client, staff.permissions),
     client
       .from("media_assets")
       .select("*")
@@ -80,12 +79,12 @@ export default async function StaffHomePage({
     loadCourseCollection(client, "courses"),
     loadCourseCollection(client, "course_lessons"),
     loadCourseImports(client),
-    // Private form queries are independent; Editors never start them.
-    (async () => staff.role === "admin" ? await loadStudyInterestLeads(client) : { data: [], error: false })(),
-    (async () => staff.role === "admin" ? await loadPastoralRows(client, "prayer_requests") : { data: [], error: false })(),
-    (async () => staff.role === "admin" ? await loadPastoralRows(client, "visitor_submissions") : { data: [], error: false })(),
-    loadPastoralAccessLogs(client, staff.role),
-    (async () => staff.role === "admin" ? await loadExpiredPastoralCounts(client) : { data: null, error: false })(),
+    // Private form queries are independent; each starts only with its own right.
+    (async () => may("pastoral.minat") ? await loadStudyInterestLeads(client) : { data: [], error: false })(),
+    (async () => may("pastoral.doa") ? await loadPastoralRows(client, "prayer_requests") : { data: [], error: false })(),
+    (async () => may("pastoral.kunjungan") ? await loadPastoralRows(client, "visitor_submissions") : { data: [], error: false })(),
+    loadPastoralAccessLogs(client, staff.permissions),
+    (async () => may("pastoral.bersihkan") ? await loadExpiredPastoralCounts(client) : { data: null, error: false })(),
     loadDashboardStats(client),
     // shortcut: newest 300 rosters only (about 6 years of weekly entries); add paging if the list ever needs older ones.
     (async () => {
@@ -112,42 +111,51 @@ export default async function StaffHomePage({
   ]);
 
   // Fail closed: pastoral rows reach the browser only after their access audit is written.
-  const accessRecorded = staff.role === "admin" && await recordPastoralAccess(client, {
+  const accessRecorded = (may("pastoral.minat") || may("pastoral.doa") || may("pastoral.kunjungan")) && await recordPastoralAccess(client, {
     study_interest_leads: interestRes.data?.length ?? 0,
     prayer_requests: prayerRes.data?.length ?? 0,
     visitor_submissions: visitRes.data?.length ?? 0,
   });
   const pastoral = <T,>(res: { data: unknown[] | null; error: boolean }) =>
     accessRecorded && !res.error ? (res.data as T[] | null) || [] : [];
-  const pastoralError = (res: { error: boolean }, message: string) =>
-    staff.role === "admin" && (res.error || !accessRecorded) ? message : null;
+  const pastoralError = (res: { error: boolean }, code: string, message: string) =>
+    may(code) && (res.error || !accessRecorded) ? message : null;
 
   const staffRes =
-    staff.role === "admin"
+    may("staf.kelola")
       ? await client
           .from("profiles")
-          .select("id, display_name, is_active, created_at, staff_roles(role)")
+          .select("id, display_name, is_active, created_at, staff_roles(role, roles(name))")
           .order("created_at", { ascending: true })
       : { data: [] };
+  const access = may("hak_akses.kelola") ? await loadAccessData(client) : null;
+  const rolesRes =
+    may("staf.kelola") && !access ? await client.from("roles").select("code, name").order("position") : { data: null };
+  const staffRoles: StaffRoleOption[] = (access?.roles ?? (rolesRes.data as StaffRoleOption[] | null) ?? []).map(({ code, name }) => ({ code, name }));
+
   const initialStaff: StaffMember[] = (staffRes.data || []).map((row) => {
-    const roles = row.staff_roles as { role: StaffMember["role"] } | { role: StaffMember["role"] }[] | null;
+    type RoleRow = { role: string; roles: { name: string } | { name: string }[] | null };
+    const roles = row.staff_roles as RoleRow | RoleRow[] | null;
+    const assigned = Array.isArray(roles) ? roles[0] : roles;
+    const named = Array.isArray(assigned?.roles) ? assigned?.roles[0] : assigned?.roles;
     return {
       id: row.id,
       display_name: row.display_name,
       is_active: row.is_active,
       created_at: row.created_at,
-      role: (Array.isArray(roles) ? roles[0]?.role : roles?.role) ?? null,
+      role: assigned?.role ?? null,
+      role_name: named?.name ?? null,
     };
   });
 
   return (
     <StaffDashboard
       userEmail={staff.user.email || "staff@gmahkrinegetan.org"}
-      role={staff.role}
+      permissions={staff.permissions}
+      roleName={staff.roleName}
       initialAnnouncements={(announcementsRes.data as ContentItem[]) || []}
       initialEvents={(eventsRes.data as ContentItem[]) || []}
       initialSchedules={(schedulesRes.data as ContentItem[]) || []}
-      initialDepartments={(departmentsRes.data as ContentItem[]) || []}
       initialAuditLogs={auditLogsRes.data}
       auditLogsError={auditLogsRes.error}
       initialMediaAssets={(mediaAssetsRes.data as MediaAsset[]) || []}
@@ -155,17 +163,20 @@ export default async function StaffHomePage({
       initialSectionMedia={sectionMedia}
       currentUserId={staff.user.id}
       initialStaff={initialStaff}
+      staffRoles={staffRoles}
+      isSuperadmin={may("hak_akses.kelola") /* only Superadmin can hold it */}
+      initialAccess={access}
       initialTab={initialTab as TabType | undefined}
       initialCourses={(coursesRes.data as Course[]) || []}
       initialCourseLessons={(lessonsRes.data as CourseLesson[]) || []}
       initialCourseImports={(importsRes.data as CourseImport[]) || []}
       courseImportsError={importsRes.error ? "Daftar impor gagal dimuat. Silakan coba muat ulang." : null}
       initialStudyInterest={pastoral<StudyInterestLead>(interestRes)}
-      studyInterestError={pastoralError(interestRes, "Data minat belajar gagal dimuat. Silakan coba muat ulang.")}
+      studyInterestError={pastoralError(interestRes, "pastoral.minat", "Data minat belajar gagal dimuat. Silakan coba muat ulang.")}
       initialPrayerRequests={pastoral<PrayerRequest>(prayerRes)}
-      prayerRequestsError={pastoralError(prayerRes, "Data permohonan doa gagal dimuat. Silakan coba muat ulang.")}
+      prayerRequestsError={pastoralError(prayerRes, "pastoral.doa", "Data permohonan doa gagal dimuat. Silakan coba muat ulang.")}
       initialVisits={pastoral<VisitSubmission>(visitRes)}
-      visitsError={pastoralError(visitRes, "Data kunjungan gagal dimuat. Silakan coba muat ulang.")}
+      visitsError={pastoralError(visitRes, "pastoral.kunjungan", "Data kunjungan gagal dimuat. Silakan coba muat ulang.")}
       initialPastoralAccessLogs={accessLogsRes.data}
       expiredPastoralCounts={expiredRes.data as PastoralCounts | null}
       expiredPastoralError={expiredRes.error ? "Jumlah data kedaluwarsa gagal dimuat. Silakan coba muat ulang." : null}

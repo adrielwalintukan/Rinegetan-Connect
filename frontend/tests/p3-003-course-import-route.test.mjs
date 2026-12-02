@@ -4,6 +4,7 @@ import test from "node:test";
 import ts from "typescript";
 import { loadTypeScript } from "./helpers/load-typescript.mjs";
 import { validImport } from "./p3-003-course-import-parser.test.mjs";
+import { permissionsFor } from "./helpers/permissions.mjs";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
@@ -34,7 +35,10 @@ function clientFor(result = {}, auth = {}) {
   return {
     calls,
     auth: { async getUser() { return { data: { user: auth.user === null ? null : { id } }, error: null }; } },
-    async rpc(name, args) { calls.push(["rpc", name, args]); return { data: null, error: null, ...result }; },
+    async rpc(name, args) {
+      if (name === "my_permissions") return { data: auth.active === false ? [] : permissionsFor("role" in auth ? auth.role : "admin"), error: null };
+      calls.push(["rpc", name, args]); return { data: null, error: null, ...result };
+    },
     from(table) {
       if (table === "staff_roles" || table === "profiles") return { select() { return this; }, eq() { return this; }, async maybeSingle() {
         return { data: table === "staff_roles" ? { role: "role" in auth ? auth.role : "admin" } : { is_active: auth.active ?? true }, error: null };

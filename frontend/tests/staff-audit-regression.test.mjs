@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
@@ -31,6 +32,8 @@ function loadTsx(path, boundaries = {}) {
     if (id === "@/lib/courses/import-actions") return require(resolve(root, "src/lib/courses/import-actions.mjs"));
     if (id === "@/lib/forms/study-interest-admin") return require(resolve(root, "src/lib/forms/study-interest-admin.mjs"));
     if (id === "@/lib/forms/pastoral-admin") return require(resolve(root, "src/lib/forms/pastoral-admin.mjs"));
+    if (id === "@/lib/staff/permissions") return require(resolve(root, "src/lib/staff/permissions.mjs"));
+    if (id === "@/lib/staff/access") return require(resolve(root, "src/lib/staff/access.mjs"));
     if (id === "@/lib/staff/dashboard-stats") return require(resolve(root, "src/lib/staff/dashboard-stats.mjs"));
     if (id === "@/lib/analytics/page-view") return require(resolve(root, "src/lib/analytics/page-view.mjs"));
     return require(id);
@@ -73,7 +76,7 @@ function database({ error = null, throws = false, accessError = null } = {}) {
 async function pageResult(role = "admin", db = database(), tab = "audit") {
   const { default: StaffHomePage } = loadTsx("src/app/staff/(protected)/page.tsx", {
     "@/lib/supabase/server": { createServerSupabaseClient: async () => db },
-    "@/lib/staff/server": { requireActiveStaff: async () => ({ role, user: { id: "staff-1", email: "staff@example.test" } }) },
+    "@/lib/staff/server": { requireActiveStaff: async () => ({ role, roleName: role, permissions: role === "admin" ? ADMIN : EDITOR, user: { id: "staff-1", email: "staff@example.test" } }) },
     "@/components/staff/StaffDashboard": { StaffDashboard: () => null },
     "@/lib/public/queries": { getSiteSectionMedia: async () => ({}) },
   });
@@ -103,6 +106,7 @@ function dashboard(role, initialTab) {
     "./MediaManager": { MediaManager: nullComponent },
     "./SectionMediaManager": { SectionMediaManager: nullComponent },
     "./StaffManager": { StaffManager: nullComponent },
+    "./AccessMatrix": { AccessMatrix: nullComponent },
     "./StudyInterestManager": { StudyInterestManager: nullComponent },
     "./PastoralManagers": { PastoralRetentionPanel: nullComponent, PrayerRequestManager: nullComponent, VisitManager: nullComponent },
     // The real sidebar, so menu visibility is checked against what staff actually see.
@@ -118,8 +122,8 @@ function dashboard(role, initialTab) {
     "@/lib/api/errors": require(resolve(root, "src/lib/api/errors.mjs")),
   });
   return renderToStaticMarkup(React.createElement(StaffDashboard, {
-    userEmail: "staff@example.test", currentUserId: "staff-1", role, initialTab,
-    initialAnnouncements: [], initialEvents: [], initialSchedules: [], initialDepartments: [], initialAuditLogs: [auditEntry],
+    userEmail: "staff@example.test", currentUserId: "staff-1", permissions: role === "admin" ? ADMIN : EDITOR, roleName: role, initialTab,
+    initialAnnouncements: [], initialEvents: [], initialSchedules: [], initialAuditLogs: [auditEntry],
   }));
 }
 
@@ -140,7 +144,7 @@ test("editor audit URL never queries audit data and falls back to content", asyn
   const result = await pageResult("editor", db);
   assert.equal(db.queries.some((query) => query.table === "audit_logs"), false);
   assert.deepEqual(result.props.initialAuditLogs, []);
-  assert.equal(result.props.initialTab, "announcements");
+  assert.equal(result.props.initialTab, "dashboard");
 });
 
 test("admin private form queries start together before any private result resolves", async () => {
@@ -208,7 +212,7 @@ test("editor pastoral URLs start zero private form queries", async () => {
     assert.deepEqual(result.props.initialStudyInterest, []);
     assert.deepEqual(result.props.initialPrayerRequests, []);
     assert.deepEqual(result.props.initialVisits, []);
-    assert.equal(result.props.initialTab, "announcements");
+    assert.equal(result.props.initialTab, "dashboard");
     // Only the count-only dashboard aggregates; no pastoral RPC.
     assert.deepEqual(db.rpcs.map(([name]) => name).sort(), ["notification_category_counts", "page_view_summary"]);
   }

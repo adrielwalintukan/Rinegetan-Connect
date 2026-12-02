@@ -234,26 +234,6 @@ export async function getPublishedServants(client = getPublicClient()) {
   }
 }
 
-export async function getPublishedDepartments() {
-  const client = getPublicClient();
-  if (!client) return [];
-  try {
-    const { data, error } = await client
-      .from("departments")
-      .select("*")
-      .eq("status", "published")
-      .order("name", { ascending: true });
-    if (error) {
-      console.error("Error fetching published departments:", error);
-      return [];
-    }
-    return data || [];
-  } catch (err) {
-    console.error("Failed to query departments:", err);
-    return [];
-  }
-}
-
 export async function getPublicMediaAlbums() {
   const client = getPublicClient();
   if (!client) return [];
@@ -408,7 +388,6 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
       hooks.revalidatePath("/");
       if (entityType === "events" || entityType === "worship_services") hooks.revalidatePath("/kegiatan");
       if (entityType === "schedules") hooks.revalidatePath("/sekolah-sabat");
-      if (entityType === "departments") hooks.revalidatePath("/pelayanan");
       if (entityType === "church_people" || entityType === "church_assignments") hooks.revalidatePath("/tentang-kami/pelayan-jemaat", "layout");
       if (
         entityType === "media" ||
@@ -438,7 +417,6 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
         revalidatePath("/");
         if (entityType === "events" || entityType === "worship_services") revalidatePath("/kegiatan");
         if (entityType === "schedules") revalidatePath("/sekolah-sabat");
-        if (entityType === "departments") revalidatePath("/pelayanan");
         if (entityType === "church_people" || entityType === "church_assignments") revalidatePath("/tentang-kami/pelayan-jemaat", "layout");
         if (
           entityType === "media" ||

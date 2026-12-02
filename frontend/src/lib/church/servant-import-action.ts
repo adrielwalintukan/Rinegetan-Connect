@@ -11,7 +11,7 @@ export type ImportPreview = {
 export type ImportResult = { dryRun: false; termYear: number; people_created: number; assignments_created: number; assignments_skipped: number; skippedLines: number };
 
 export const parseImportInput = impl.parseImportInput as (input: unknown) => ImportInput;
-export const runRosterImport = impl.runRosterImport as (client: SupabaseClient, role: string, input: ImportInput) => Promise<ImportPreview | ImportResult>;
+export const runRosterImport = impl.runRosterImport as (client: SupabaseClient, permissions: string[], input: ImportInput) => Promise<ImportPreview | ImportResult>;
 
 export const parseBulkStatusInput = impl.parseBulkStatusInput as (input: unknown) => { termYear: number; from: string; to: string };
-export const runBulkStatus = impl.runBulkStatus as (client: SupabaseClient, role: string, input: { termYear: number; from: string; to: string }) => Promise<{ changed: number }>;
+export const runBulkStatus = impl.runBulkStatus as (client: SupabaseClient, permissions: string[], input: { termYear: number; from: string; to: string }) => Promise<{ changed: number }>;

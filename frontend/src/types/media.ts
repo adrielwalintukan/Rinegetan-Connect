@@ -21,7 +21,6 @@ export interface MediaAlbum {
   slug: string;
   category: MediaCategory;
   event_id?: string | null;
-  department_id?: string | null;
   occurred_on: string;
   description?: string | null;
   cover_asset_id?: string | null;
