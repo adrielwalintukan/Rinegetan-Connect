@@ -41,11 +41,11 @@ test("database errors become public messages, never raw text", async () => {
 });
 test("tab is Admin-only and the page loads leads only for Admin", () => {
   const dashboard = read("components/staff/StaffDashboard.tsx");
-  assert.match(dashboard, /role === "admin" \? \[[\s\S]*id: "interest" as TabType, label: "Minat belajar"/);
-  assert.match(dashboard, /tabId === "interest"/);
+  assert.match(dashboard, /may\("pastoral\.minat"\) \? <StudyInterestManager/);
+  assert.match(dashboard, /TAB_PERMISSION\[tab\.id\]/);
   const page = read("app/staff/(protected)/page.tsx");
-  assert.match(page, /staff\.role === "admin" \? await loadStudyInterestLeads\(client\)/);
-  assert.match(page, /rawTab === "interest"/);
+  assert.match(page, /may\("pastoral\.minat"\) \? await loadStudyInterestLeads\(client\)/);
+  assert.match(page, /TAB_PERMISSION\[rawTab as TabType\]/);
 });
 test("manager renders lead text safely with status control and age", () => {
   const manager = read("components/staff/StudyInterestManager.tsx");

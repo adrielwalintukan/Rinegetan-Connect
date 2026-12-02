@@ -53,5 +53,5 @@ test("retention panel posts to the purge route behind the existing confirmation 
     "tidak dapat diperpanjang", "Akses data pastoral", "role=\"alert\"", "role=\"status\"", "min-h-11"]) assert.ok(panel.includes(text), text);
   assert.match(panel, /disabled=\{!!error \|\| total === 0 \|\| deleting\}/);
   const dashboard = read("components/staff/StaffDashboard.tsx");
-  assert.match(dashboard, /activeTab === "audit" \? \(\s*role === "admin" \? <>\s*<PastoralRetentionPanel/);
+  assert.match(dashboard, /activeTab === "audit" \? \(\s*may\("audit\.lihat"\) \? <>\s*\{may\("pastoral\.bersihkan"\) && <PastoralRetentionPanel/);
 });

@@ -174,7 +174,7 @@ const assignments = [
   { id: "x2", term_year: 2031, person_id: "p2", category: "majelis", unit: "", role: "Anggota", position: 1, status: "published" },
   { id: "x3", term_year: 2030, person_id: "p2", category: "majelis", unit: "", role: "Anggota", position: 1, status: "archived" },
 ];
-const render = (props) => renderToStaticMarkup(React.createElement(loadManager(), { people, assignments, photos: [], role: "editor", onNotification() {}, ...props }));
+const render = (props) => renderToStaticMarkup(React.createElement(loadManager(), { people, assignments, photos: [], permissions: EDITOR, onNotification() {}, ...props }));
 
 test("manager lists the newest term year grouped by category, with initials, photo marker and draft notice", () => {
   const html = render();
@@ -190,7 +190,7 @@ test("manager lists the newest term year grouped by category, with initials, pho
 
 test("only Admin gets the delete button; empty and error states are explicit", () => {
   assert.doesNotMatch(render(), /aria-label="Hapus /);
-  assert.match(render({ role: "admin" }), /aria-label="Hapus Sdr\. Anton Contoh"/);
+  assert.match(render({ permissions: ADMIN }), /aria-label="Hapus Sdr\. Anton Contoh"/);
   assert.match(render({ people: [], assignments: [] }), /Belum ada pelayan jemaat\. Gunakan Impor dari teks/);
   const failed = render({ people: [], assignments: [], error: "Daftar pelayan jemaat gagal dimuat." });
   assert.match(failed, /role="alert"[^>]*>Daftar pelayan jemaat gagal dimuat\./);
