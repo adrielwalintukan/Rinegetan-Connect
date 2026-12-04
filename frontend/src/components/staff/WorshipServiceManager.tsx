@@ -11,7 +11,7 @@ import { witaToday } from "@/lib/staff/dashboard-stats";
 import { can } from "@/lib/staff/permissions";
 import {
   SERVICE_TYPES, duplicateForNextWeek, filledRoles, formatServiceDate, formatTimeRange, lastStartTime, possibleDuplicates,
-  serviceType, whatsappText, type WorshipService,
+  serviceTitle, whatsappText, type WorshipService,
 } from "@/lib/worship/services";
 import type { ContentStatus } from "@/types/content";
 
@@ -126,7 +126,7 @@ export function WorshipServiceManager({ initialServices, permissions, error, onN
               <li key={service.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wider text-sabbath-700">{serviceType(service.service_type).label}</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-sabbath-700">{serviceTitle(service)}</p>
                     <h3 className="mt-0.5 font-bold text-navy">{formatServiceDate(service.service_date)} · {formatTimeRange(service)}</h3>
                     <p className="mt-1 flex items-start gap-1.5 text-sm text-slate-600">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -161,7 +161,7 @@ export function WorshipServiceManager({ initialServices, permissions, error, onN
           onClose={() => { setFormOpen(false); setEditing(null); }} onSave={save} />
       )}
       <DeleteConfirmationDialog isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={remove}
-        itemTitle={deleting ? `${serviceType(deleting.service_type).label}, ${formatServiceDate(deleting.service_date)}` : ""}
+        itemTitle={deleting ? `${serviceTitle(deleting)}, ${formatServiceDate(deleting.service_date)}` : ""}
         entityName="Jadwal Pelayanan" isDeleting={busy} />
     </div>
   );
