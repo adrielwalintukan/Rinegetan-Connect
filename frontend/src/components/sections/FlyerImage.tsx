@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { Maximize2 } from "lucide-react";
 import { MediaLightbox } from "@/components/media/MediaLightbox";
 import type { PublicMediaAssetItem } from "@/lib/public/queries";
@@ -47,7 +48,11 @@ export function FlyerImage({ src, alt, zoomable = false, className = "", aspect 
           <Maximize2 className="h-4 w-4" aria-hidden="true" />
         </span>
       </button>
-      <MediaLightbox isOpen={open} currentIndex={0} items={[item]} onClose={() => setOpen(false)} onNavigate={() => undefined} />
+      {/* Portal: cards use transforms (Reveal, hover lift), which would trap a fixed overlay inside the card. */}
+      {open && createPortal(
+        <MediaLightbox isOpen currentIndex={0} items={[item]} onClose={() => setOpen(false)} onNavigate={() => undefined} />,
+        document.body,
+      )}
     </>
   );
 }

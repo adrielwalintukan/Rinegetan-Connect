@@ -17,7 +17,7 @@ export function WorshipScheduleSection({ services }: { services: WorshipService[
           const people = otherRoles(service);
           return (
             <li key={service.id} id={`ibadah-${service.id}`}
-              className="card-surface flex scroll-mt-28 flex-col overflow-hidden rounded-2xl p-5 target:ring-2 target:ring-sabbath-400 sm:p-6">
+              className="card-surface flex scroll-mt-40 flex-col overflow-hidden rounded-2xl p-5 target:ring-2 target:ring-sabbath-400 sm:p-6">
               {service.flyer_url && (
                 <div className="-mx-5 -mt-5 mb-4 sm:-mx-6 sm:-mt-6"><FlyerImage src={service.flyer_url} alt={`Flyer ${serviceTitle(service)}`} zoomable /></div>
               )}
