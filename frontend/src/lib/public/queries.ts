@@ -5,6 +5,7 @@ import type { MediaAlbum, MediaAsset } from "@/types/media";
 export {
   getPublishedAnnouncements,
   getPublishedEvents,
+  getPublishedEventBySlug,
   getPublishedSchedules,
   getPublishedServants,
   getUpcomingWorshipServices,

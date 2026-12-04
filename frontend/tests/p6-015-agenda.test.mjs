@@ -61,3 +61,47 @@ test("home agenda cards link to their page, show the preacher or the notes, and 
   assert.equal(second.image_url, "https://example.test/flyer.jpg");
   assert.equal(third.href, "/kegiatan/baksos-desa");
 });
+
+import { formatEventWita, getPublicMediaAssets, getPublishedEventBySlug } from "../src/lib/public/queries.mjs";
+
+test("event times: one day stays as before; several days show both dates", () => {
+  assert.deepEqual(formatEventWita("2026-12-16T01:00:00Z", "2026-12-16T04:00:00Z"), { date: "Rab, 16 Des 2026", time: "09.00 – 12.00 WITA" });
+  assert.deepEqual(formatEventWita("2026-12-16T01:00:00Z", "2026-12-18T01:00:00Z"), {
+    date: "Rab, 16 Des – Jum, 18 Des 2026",
+    time: "16 Des 09.00 – 18 Des 09.00 WITA",
+  });
+  assert.deepEqual(formatEventWita("2026-12-30T01:00:00Z", "2027-01-02T01:00:00Z").date, "Rab, 30 Des 2026 – Sab, 2 Jan 2027");
+  // 23.00 WITA to 01.00 WITA next day is two calendar days in WITA.
+  assert.equal(formatEventWita("2026-12-16T15:00:00Z", "2026-12-16T17:00:00Z").time, "16 Des 23.00 – 17 Des 01.00 WITA");
+});
+
+/** Records every filter call; resolves to `result`. */
+function fakeClient(result) {
+  const calls = [];
+  const chain = new Proxy({}, {
+    get(_, name) {
+      if (name === "then") return (resolve) => resolve(result);
+      return (...args) => { calls.push([name, ...args]); return chain; };
+    },
+  });
+  return { calls, client: { from: (table) => { calls.push(["from", table]); return chain; } } };
+}
+
+test("the public gallery leaves out assets that are not shown in the gallery", async () => {
+  const { calls, client } = fakeClient({ data: [], error: null });
+  await getPublicMediaAssets({}, client);
+  assert.ok(calls.some(([name, column, value]) => name === "eq" && column === "show_in_gallery" && value === true));
+});
+
+test("an event page loads only a published event by slug, with its flyer", async () => {
+  const row = { id: "e1", slug: "kemah", title: "Kemah", status: "published", starts_at: "2026-12-16T01:00:00Z", ends_at: "2026-12-18T01:00:00Z", cover_asset_id: "a1" };
+  const { calls, client } = fakeClient({ data: row, error: null });
+  const event = await getPublishedEventBySlug("kemah", client);
+  assert.ok(calls.some(([name, column, value]) => name === "eq" && column === "slug" && value === "kemah"));
+  assert.ok(calls.some(([name, column, value]) => name === "eq" && column === "status" && value === "published"));
+  assert.equal(event.title, "Kemah");
+  assert.equal(event.date, "Rab, 16 Des – Jum, 18 Des 2026");
+  const missing = fakeClient({ data: null, error: null });
+  assert.equal(await getPublishedEventBySlug("tidak-ada", missing.client), null);
+  assert.equal(await getPublishedEventBySlug("", missing.client), null, "an empty slug never queries");
+});

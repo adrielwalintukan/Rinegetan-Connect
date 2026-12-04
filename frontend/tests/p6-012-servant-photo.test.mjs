@@ -45,7 +45,7 @@ test("the public gallery and home page leave servant portraits out", async () =>
   };
   const assets = await getPublicMediaAssets({}, { from: () => chain });
   assert.equal(assets.length, 1);
-  assert.deepEqual(calls.sort(), ["category!=pelayan", "consent_status=approved", "hidden_at is null", "status=published"]);
+  assert.deepEqual(calls.sort(), ["category!=pelayan", "consent_status=approved", "hidden_at is null", "show_in_gallery=true", "status=published"]);
 });
 
 const load = tsxLoader({ "@/components/ui/modal": { Modal: ({ children }) => React.createElement("div", null, children), MODAL_BACKDROP: "" } });
