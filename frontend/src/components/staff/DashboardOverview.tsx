@@ -8,7 +8,7 @@ import type { Course } from "@/types/courses";
 import { VisitsChart } from "./VisitsChart";
 import { countByStatus, summarizePageViews, upcomingWithin, witaToday, type DashboardStats } from "@/lib/staff/dashboard-stats";
 import { can, TAB_PERMISSION } from "@/lib/staff/permissions";
-import { formatServiceDate, formatTimeRange, leadRoles, serviceType, upcomingServices, type WorshipService } from "@/lib/worship/services";
+import { formatServiceDate, formatTimeRange, leadRoles, serviceTitle, upcomingServices, type WorshipService } from "@/lib/worship/services";
 
 interface DashboardOverviewProps {
   permissions: string[];
@@ -240,7 +240,7 @@ export function DashboardOverview({ permissions, announcements, events, schedule
                   <button type="button" onClick={() => onOpenTab("worship")} className={`flex min-h-11 w-full items-start gap-3 rounded-xl px-2 py-2 text-left hover:bg-slate-50 ${focusRing}`}>
                     <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" aria-hidden="true" />
                     <span className="min-w-0">
-                      <span className="block break-words text-sm font-semibold text-navy">{serviceType(service.service_type).label}</span>
+                      <span className="block break-words text-sm font-semibold text-navy">{serviceTitle(service)}</span>
                       <span className="block text-xs text-slate-600">{formatServiceDate(service.service_date)} · {formatTimeRange(service)}</span>
                       {leadRoles(service).map((role) => <span key={role.role} className="block text-xs text-slate-500">{role.role}: {role.names.join(", ")}</span>)}
                     </span>

@@ -4,6 +4,7 @@ import {
   getPublishedAnnouncements,
   getPublishedEvents,
   getPublicMediaAssets,
+  getPublishedSchedules,
   getSiteSectionMedia,
   getUpcomingWorshipServices,
 } from "@/lib/public/queries";
@@ -25,12 +26,13 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const [announcements, events, sectionMedia, photos, worship] = await Promise.all([
+  const [announcements, events, sectionMedia, photos, worship, schedules] = await Promise.all([
     getPublishedAnnouncements(),
     getPublishedEvents(),
     getSiteSectionMedia(),
     getPublicMediaAssets(),
     getUpcomingWorshipServices(),
+    getPublishedSchedules(),
   ]);
 
   return (
@@ -40,6 +42,7 @@ export default async function Page() {
       sectionMedia={sectionMedia}
       photos={photos}
       worship={worship}
+      schedules={schedules}
     />
   );
 }

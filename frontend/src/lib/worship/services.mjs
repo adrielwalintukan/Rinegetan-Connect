@@ -36,6 +36,27 @@ export const SERVICE_TYPES = [
   { type: "kelompok_kecil", label: "Kelompok Kecil (Care Group)", template: GENERAL, home: true },
 ];
 
+/** Starting suggestions for the Kelompok Kecil field (owner, 2026-12-04). Staff can type any other group. */
+export const SMALL_GROUPS = ["Yakub", "Israel", "Abigail", "Debora", "Maranatha", "Imanuel"];
+
+/** "Kelompok Kecil Israel" when a small group is named, else the type's label. @param {{ service_type: string, small_group?: string | null }} service */
+export function serviceTitle(service) {
+  return service.service_type === "kelompok_kecil" && service.small_group ? `Kelompok Kecil ${service.small_group}` : serviceType(service.service_type).label;
+}
+
+/** SMALL_GROUPS first, then groups saved before, ignoring case. @param {{ small_group?: string | null }[]} services */
+export function smallGroupSuggestions(services) {
+  const seen = new Set(SMALL_GROUPS.map((name) => name.toLowerCase()));
+  const extra = [];
+  for (const { small_group: name } of services) {
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      extra.push(name);
+    }
+  }
+  return [...SMALL_GROUPS, ...extra];
+}
+
 /** Roles shown first on public cards. */
 const LEAD_ROLES = ["Khotbah", "Pembawa Renungan"];
 
@@ -90,8 +111,14 @@ export function filledRoles(service) {
 /** The one or two people a public card shows before "Lihat semua petugas". */
 export function leadRoles(service) {
   const filled = filledRoles(service);
-  const lead = filled.filter((role) => LEAD_ROLES.includes(role.role));
-  return (lead.length ? lead : filled).slice(0, 2);
+  // No stand-in: without a preacher the card shows nobody rather than an unrelated role (owner, 2026-12-04).
+  return filled.filter((role) => LEAD_ROLES.includes(role.role)).slice(0, 2);
+}
+
+/** Filled roles that the card's lead summary does not already show. */
+export function otherRoles(service) {
+  const lead = leadRoles(service);
+  return filledRoles(service).filter((role) => !lead.includes(role));
 }
 
 /**
@@ -108,6 +135,8 @@ export function normalizeWorshipForm(form) {
     end_time: optional(form.end_time),
     location: text(form.location),
     host_family: optional(form.host_family),
+    small_group: form.service_type === "kelompok_kecil" ? text(form.small_group).replace(/\s+/g, " ").slice(0, 60).trim() || null : null,
+    flyer_asset_id: optional(form.flyer_asset_id),
     notes: optional(form.notes),
     status: text(form.status) || "draft",
     announce: form.announce === true,
@@ -132,6 +161,8 @@ export function duplicateForNextWeek(service) {
     end_time: service.end_time ? String(service.end_time).slice(0, 5) : null,
     location: service.location,
     host_family: null,
+    small_group: service.small_group ?? null,
+    flyer_asset_id: null,
     notes: null,
     status: "draft",
     roles: (service.roles ?? []).map((role) => ({ ...role, names: [] })),
@@ -169,17 +200,19 @@ const witaKey = (iso) => new Date(Date.parse(iso) + 8 * 3600e3).toISOString().sl
 export function homeAgenda(events, services, now = new Date(), limit = 6) {
   const upcoming = (events ?? [])
     .filter((event) => Date.parse(event.ends_at ?? event.starts_at) >= now.getTime())
-    .map((event) => ({ key: witaKey(event.starts_at), card: event }));
+    .map((event) => ({ key: witaKey(event.starts_at), card: event.slug ? { ...event, href: `/kegiatan/${event.slug}` } : event }));
   const worship = services.map((service) => ({
     key: `${service.service_date} ${formatTime(service.start_time).replace(".", ":")}`,
     card: {
       id: `ibadah-${service.id}`,
-      title: serviceType(service.service_type).label,
+      title: serviceTitle(service),
       category: "Ibadah",
+      href: `/kegiatan#ibadah-${service.id}`,
+      image_url: service.flyer_url ?? null,
       start_date: formatServiceDate(service.service_date),
       start_time: formatTimeRange(service),
       location: service.location,
-      summary: rosterText(leadRoles(service)),
+      summary: rosterText(leadRoles(service)) || service.notes || "",
     },
   }));
   return [...upcoming, ...worship].sort((a, b) => a.key.localeCompare(b.key)).slice(0, limit).map((entry) => entry.card);
@@ -194,7 +227,7 @@ export function homeAnnouncements(announcements, services) {
   return [
     ...(service ? [{
       id: `ibadah-${service.id}`,
-      title: serviceType(service.service_type).label,
+      title: serviceTitle(service),
       body: rosterText(filledRoles(service)),
       date_label: `${formatServiceDate(service.service_date)}, ${formatTimeRange(service)}`,
     }] : []),
@@ -222,7 +255,7 @@ export function whatsappText(service) {
   if (info.type === "sabat") {
     lines.push(`📢 *Jadwal Pelayanan ${info.label}*`, `_${formatServiceDate(service.service_date)}_`);
   } else {
-    lines.push(`📢 *INFO ${(info.shortLabel ?? info.label).toUpperCase()}:*`, "", `_${formatServiceDate(service.service_date)}_`);
+    lines.push(`📢 *INFO ${(service.small_group && info.type === "kelompok_kecil" ? serviceTitle(service) : info.shortLabel ?? info.label).toUpperCase()}:*`, "", `_${formatServiceDate(service.service_date)}_`);
   }
   lines.push(`_Jam ${formatTimeRange(service)}_`);
   if (service.host_family) lines.push(`atas nama *${service.host_family}*`);

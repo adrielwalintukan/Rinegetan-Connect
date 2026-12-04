@@ -1,9 +1,13 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Clock } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { SABBATH } from "@/data/content";
+import { weeklyRows } from "@/lib/weekly-schedule";
 
-export const SabbathSection = () => (
+/** @param {{ schedules?: any[] }} props Published weekly schedules (Portal Staff > Jadwal Rutin); empty keeps the fixed Sabbath times. */
+export const SabbathSection = ({ schedules = [] }) => {
+    const weekly = weeklyRows(schedules);
+    return (
     <section
         id="sabat"
         data-testid="sabbath-section"
@@ -47,6 +51,27 @@ export const SabbathSection = () => (
                         <path d="M0 300C120 220 260 360 380 270S560 150 600 190" fill="none" stroke="currentColor" strokeWidth="2" />
                         <path d="M0 340C130 260 270 390 400 310S570 200 600 240" fill="none" stroke="currentColor" strokeWidth="1.5" />
                     </svg>
+                    {weekly.length > 0 ? (
+                        <>
+                            <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-sabbath-300">Setiap minggu</p>
+                            <h3 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Jadwal ibadah mingguan</h3>
+                            <ul data-testid="sabbath-weekly" className="mt-6 divide-y divide-white/10 border-y border-white/10">
+                                {weekly.map((row, i) => (
+                                    <li key={i} className="py-5">
+                                        <p className="font-mono text-[0.6875rem] uppercase tracking-[0.2em] text-sabbath-300">{row.day}</p>
+                                        <div className="mt-1.5 flex items-baseline justify-between gap-3">
+                                            <span className="min-w-0 break-words text-lg font-semibold">{row.name}</span>
+                                            <span className="flex shrink-0 items-center gap-1.5 font-mono text-sm text-sabbath-400 sm:text-base">
+                                                <Clock className="h-4 w-4" aria-hidden="true" />
+                                                {row.time}
+                                            </span>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    ) : (
+                    <>
                     <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-sabbath-300">
                         Setiap Sabtu
                     </p>
@@ -67,6 +92,8 @@ export const SabbathSection = () => (
                             </li>
                         ))}
                     </ol>
+                    </>
+                    )}
                     <Link href="/kontak#berkunjung" data-testid="sabbath-cta-berkunjung" className="btn-sabbath group mt-8">
                         Rencanakan kunjungan
                         <ArrowUpRight
@@ -79,3 +106,4 @@ export const SabbathSection = () => (
         </div>
     </section>
 );
+};

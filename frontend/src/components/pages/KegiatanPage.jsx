@@ -14,7 +14,7 @@ import { WorshipScheduleSection } from "@/components/sections/WorshipScheduleSec
  * @param {{ initialEvents?: any[] | null, worshipServices?: any[] }} props
  */
 export default function KegiatanPage({ initialEvents = null, worshipServices = [] }) {
-    const allEvents = initialEvents ?? [];
+    const allEvents = (initialEvents ?? []).map((event) => (event.slug ? { ...event, href: `/kegiatan/${event.slug}` } : event));
     const [filter, setFilter] = useState("Semua");
     const visible =
         filter === "Semua" ? allEvents : allEvents.filter((e) => e.category === filter);
@@ -32,7 +32,7 @@ export default function KegiatanPage({ initialEvents = null, worshipServices = [
                     <div
                         role="group"
                         aria-label="Saring kegiatan berdasarkan kategori"
-                        className="flex flex-wrap gap-2 border-b border-navy/10 pb-8"
+                        className="mt-8 flex flex-wrap gap-2 border-b border-navy/10 pb-8"
                     >
                         {["Semua", ...EVENT_CATEGORIES].map((cat) => (
                             <button
