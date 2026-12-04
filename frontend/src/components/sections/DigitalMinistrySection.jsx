@@ -4,15 +4,17 @@ import { ArrowRight } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { MINISTRY_CARDS } from "@/data/content";
 import { WaveEdge } from "@/components/sections/WaveEdge";
+import { sectionImage } from "@/lib/section-media.mjs";
 
-export const DigitalMinistrySection = () => (
+/** Card photos come from Banner & Halaman (home_card_*) and fall back to the built-in ones. */
+export const DigitalMinistrySection = ({ sectionMedia = null }) => (
     <section
         data-testid="digital-ministry-section"
         aria-labelledby="digital-ministry-heading"
-        className="relative isolate overflow-hidden bg-navy-900 py-28 text-white sm:py-36 lg:py-44"
+        className="relative isolate overflow-x-clip bg-navy-900 py-28 text-white sm:py-36 lg:py-44"
     >
         {/* Soft flowing light behind the cards, in navy tones only. */}
-        <div aria-hidden="true" className="absolute inset-0 -z-10">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
             <div className="absolute -left-1/4 top-1/3 h-[38rem] w-[70rem] -rotate-12 rounded-[50%] bg-navy-500/50 blur-3xl" />
             <div className="absolute -right-1/4 bottom-0 h-[30rem] w-[60rem] rotate-6 rounded-[50%] bg-navy-400/25 blur-3xl" />
             <svg viewBox="0 0 1440 600" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-white/[0.06]">
@@ -37,17 +39,19 @@ export const DigitalMinistrySection = () => (
             </div>
 
             <div className="mx-auto mt-14 grid max-w-[96rem] gap-5 md:grid-cols-3 lg:gap-6">
-                {MINISTRY_CARDS.map((card, i) => (
+                {MINISTRY_CARDS.map((card, i) => {
+                    const image = sectionImage(sectionMedia?.[card.slot], card.image);
+                    return (
                     <Reveal key={card.id} delay={0.12 * i}>
                         <article
                             data-testid={`ministry-card-${card.id}`}
                             className="group relative isolate flex min-h-[28rem] flex-col items-center justify-end overflow-hidden rounded-2xl p-7 text-center shadow-[0_40px_80px_-40px_rgba(0,0,0,0.6)] sm:p-9 lg:min-h-[36rem]"
                         >
                             <img
-                                src={card.image.src}
-                                alt={card.image.alt}
+                                src={image.src}
+                                alt={image.alt}
                                 loading="lazy"
-                                className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105 motion-reduce:transition-none"
+                                className={`absolute inset-0 -z-10 h-full w-full ${image.fit} transition-transform duration-[1.2s] ease-out group-hover:scale-105 motion-reduce:transition-none`}
                             />
                             <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-900/95 via-navy-900/65 to-navy-900/20" />
                             <h3 className="text-3xl font-bold tracking-tight lg:text-4xl">{card.title}</h3>
@@ -58,7 +62,8 @@ export const DigitalMinistrySection = () => (
                             </Link>
                         </article>
                     </Reveal>
-                ))}
+                    );
+                })}
             </div>
         </div>
 

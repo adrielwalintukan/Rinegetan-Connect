@@ -5,7 +5,10 @@ import { triggerPublicRevalidation } from "@/lib/public/queries";
 import { publicErrorMessage } from "@/lib/api/errors";
 const VALID_SECTIONS = [
   "home_hero",
-  "home_welcome",
+  "home_visit",
+  "home_card_visit",
+  "home_card_prayer",
+  "home_card_study",
   "sekolah_sabat",
   "tentang_kami",
 ];

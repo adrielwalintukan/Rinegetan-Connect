@@ -131,7 +131,7 @@ export const EventsSection = ({ events = null }) => {
         <section
             data-testid="events-section"
             aria-labelledby="events-heading"
-            className="relative isolate overflow-hidden bg-navy-900 py-28 text-white sm:py-36 lg:py-44"
+            className="relative isolate overflow-x-clip bg-navy-900 py-28 text-white sm:py-36 lg:py-44"
         >
             <WaveEdge position="top" />
             <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12">
