@@ -4,7 +4,8 @@ import { PageHero, Accent } from "@/components/sections/PageHero";
 import { DigitalMinistrySection } from "@/components/sections/DigitalMinistrySection";
 import { Reveal } from "@/components/motion/Reveal";
 
-export default function PelayananPage() {
+/** @param {{ sectionMedia?: any }} props */
+export default function PelayananPage({ sectionMedia = null }) {
     return (
         <>
             <section data-testid="pelayanan-intro">
@@ -37,7 +38,7 @@ export default function PelayananPage() {
                     </Reveal>
                 </div>
             </section>
-            <DigitalMinistrySection />
+            <DigitalMinistrySection sectionMedia={sectionMedia} />
         </>
     );
 }

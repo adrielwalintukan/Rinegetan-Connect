@@ -411,6 +411,7 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
         hooks.revalidatePath("/");
         hooks.revalidatePath("/sekolah-sabat");
         hooks.revalidatePath("/tentang-kami");
+        hooks.revalidatePath("/pelayanan");
         hooks.revalidatePath("/staff");
       }
       return;

@@ -22,8 +22,8 @@ export default function HomePage({ announcements = [], events = null, sectionMed
             <SabbathSection schedules={schedules} />
             <EventsSection events={homeAgenda(events, worship)} />
             <MediaSection photos={photos} />
-            <DigitalMinistrySection />
-            <VisitCTA />
+            <DigitalMinistrySection sectionMedia={sectionMedia} />
+            <VisitCTA sectionMedia={sectionMedia} />
         </>
     );
 }

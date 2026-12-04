@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import PelayananPage from "@/components/pages/PelayananPage";
+import { getSiteSectionMedia } from "@/lib/public/queries";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/pelayanan" },
@@ -14,6 +17,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function Page() {
-  return <PelayananPage />;
+export default async function Page() {
+  const sectionMedia = await getSiteSectionMedia();
+  return <PelayananPage sectionMedia={sectionMedia} />;
 }

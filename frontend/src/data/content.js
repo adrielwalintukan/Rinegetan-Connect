@@ -149,6 +149,7 @@ export const MINISTRY_CARDS = [
         description:
             "Panduan ramah untuk kunjungan pertama: apa yang diharapkan, apa yang dikenakan, dan siapa yang akan menyambut Anda.",
         image: IMAGES.fellowship,
+        slot: "home_card_visit",
         href: "/kontak#berkunjung",
         cta: "Rencanakan kunjungan",
     },
@@ -158,6 +159,7 @@ export const MINISTRY_CARDS = [
         description:
             "Kirimkan pokok doa Anda secara pribadi. Permohonan hanya dibaca Admin gereja dan tidak dipublikasikan.",
         image: IMAGES.sabbath,
+        slot: "home_card_prayer",
         href: "/kontak#permohonan-doa",
         cta: "Kirim permohonan",
     },
@@ -167,6 +169,7 @@ export const MINISTRY_CARDS = [
         description:
             "Belajar Alkitab secara pribadi atau kelompok kecil, daring maupun tatap muka — gratis dan terbuka untuk semua.",
         image: IMAGES.bibleStudy,
+        slot: "home_card_study",
         href: "/pelajari-alkitab",
         cta: "Buka pelajaran",
     },

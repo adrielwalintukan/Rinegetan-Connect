@@ -15,18 +15,20 @@ interface Props {
   className?: string;
   /** Tailwind aspect class of the frame. */
   aspect?: string;
+  /** Extra classes for the sharp image, e.g. object-top to keep a landscape flyer clear of overlaid text. */
+  imgClassName?: string;
 }
 
 /**
  * A flyer in a fixed frame: the image is shown whole (portrait or landscape) over a blurred copy of itself,
  * so the frame never shows a thin crop of a tall poster.
  */
-export function FlyerImage({ src, alt, zoomable = false, className = "", aspect = "aspect-[16/9]" }: Props) {
+export function FlyerImage({ src, alt, zoomable = false, className = "", aspect = "aspect-[16/9]", imgClassName = "" }: Props) {
   const [open, setOpen] = useState(false);
   const frame = (
     <>
       <img src={src} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl brightness-90" />
-      <img src={src} alt={alt} loading="lazy" className="relative h-full w-full object-contain" />
+      <img src={src} alt={alt} loading="lazy" className={`relative h-full w-full object-contain ${imgClassName}`} />
     </>
   );
 
