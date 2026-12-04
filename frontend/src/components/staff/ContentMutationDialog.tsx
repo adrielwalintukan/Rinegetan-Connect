@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { clientErrorMessage } from "@/lib/api/errors";
 import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
+import { FlyerField } from "./FlyerField";
 import { DateTimeInput, toDateTimeLocalValue } from "@/components/ui/DateTimeInput";
 import type { MediaAsset } from "@/types/media";
 
@@ -272,31 +273,13 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
                 />
               </div>
 
-              {mediaAssets && mediaAssets.length > 0 && (
-                <SelectDropdown
-                  label="Foto Sampul (Opsional)"
-                  name="cover_asset_id"
-                  value={String(formData.cover_asset_id || "")}
-                  onChange={(val) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      cover_asset_id: val ? String(val) : "",
-                    }))
-                  }
-                  options={[
-                    {
-                      value: "",
-                      label: "Tanpa Foto Sampul (Hanya Teks & Badge)",
-                      description: "Kartu kegiatan akan tampil rapi tanpa gambar latar",
-                    },
-                    ...mediaAssets.map((asset) => ({
-                      value: asset.id,
-                      label: asset.alt_text || asset.caption || asset.storage_path.split("/").pop() || "Foto",
-                      description: asset.caption || `Kategori: ${asset.category}`,
-                    })),
-                  ]}
-                />
-              )}
+              <FlyerField
+                value={String(formData.cover_asset_id || "")}
+                onChange={(assetId) => setFormData((prev) => ({ ...prev, cover_asset_id: assetId }))}
+                assets={mediaAssets}
+                title={String(formData.title || "")}
+                disabled={isSaving}
+              />
             </>
           )}
 

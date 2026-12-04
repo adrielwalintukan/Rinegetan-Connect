@@ -11,15 +11,17 @@ import { witaToday } from "@/lib/staff/dashboard-stats";
 import { can } from "@/lib/staff/permissions";
 import {
   SERVICE_TYPES, duplicateForNextWeek, filledRoles, formatServiceDate, formatTimeRange, lastStartTime, possibleDuplicates,
-  serviceTitle, whatsappText, type WorshipService,
+  serviceTitle, smallGroupSuggestions, whatsappText, type WorshipService,
 } from "@/lib/worship/services";
 import type { ContentStatus } from "@/types/content";
+import type { MediaAsset } from "@/types/media";
 
 interface Props {
   initialServices: WorshipService[];
   permissions: string[];
   error?: string | null;
   onNotification: (type: "success" | "error", message: string) => void;
+  mediaAssets?: MediaAsset[];
 }
 
 const action = "flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition disabled:opacity-50";
@@ -31,7 +33,7 @@ async function post(path: string, body: object) {
   return json;
 }
 
-export function WorshipServiceManager({ initialServices, permissions, error, onNotification }: Props) {
+export function WorshipServiceManager({ initialServices, permissions, error, onNotification, mediaAssets = [] }: Props) {
   const canEdit = can(permissions, "ibadah.kelola");
   const router = useRouter();
   const [services, setServices] = useState<WorshipService[]>(initialServices);
@@ -158,6 +160,7 @@ export function WorshipServiceManager({ initialServices, permissions, error, onN
 
       {formOpen && (
         <WorshipServiceDialog key={editing?.id ?? `new-${editing?.service_date ?? ""}`} isOpen initialData={editing} defaultTimes={defaultTimes} isSaving={busy}
+          mediaAssets={mediaAssets} groupSuggestions={smallGroupSuggestions(services)}
           onClose={() => { setFormOpen(false); setEditing(null); }} onSave={save} />
       )}
       <DeleteConfirmationDialog isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={remove}
