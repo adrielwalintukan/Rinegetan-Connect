@@ -126,7 +126,7 @@ test("public section folds long rosters, hides empty roles and renders nothing w
   const markup = html([sabat, bwa]);
   assert.match(markup, /Jadwal Pelayanan Ibadah/);
   assert.match(markup, /<dt[^>]*>Khotbah<\/dt><dd[^>]*>Pdt\. Contoh<\/dd>/);
-  assert.match(markup, /<details[^>]*>[\s\S]*Lihat semua petugas \(3\)/);
+  assert.match(markup, /<details[^>]*>[\s\S]*Petugas lainnya \(2\)/, "the preacher shown above is not counted again");
   assert.match(markup, /<ol[^>]*><li>Nama A<\/li><li>Nama B<\/li><\/ol>/);
   assert.doesNotMatch(markup, /Doa Syafaat/);
   assert.match(markup, /Atas nama Kel\. Contoh/);
