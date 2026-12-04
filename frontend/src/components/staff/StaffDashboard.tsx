@@ -507,7 +507,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
               onOpenTab={handleTabChange}
             />
           ) : activeTab === "worship" ? (
-            <WorshipServiceManager initialServices={initialWorshipServices} permissions={permissions} error={worshipServicesError} onNotification={showNotification} />
+            <WorshipServiceManager initialServices={initialWorshipServices} permissions={permissions} error={worshipServicesError} onNotification={showNotification} mediaAssets={initialMediaAssets} />
           ) : activeTab === "push" ? (
             <PushDeliveryPanel />
           ) : activeTab === "servants" ? (

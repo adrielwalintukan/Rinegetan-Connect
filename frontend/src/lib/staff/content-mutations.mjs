@@ -107,6 +107,8 @@ export const ALLOWED_FIELDS = {
     "end_time",
     "location",
     "host_family",
+    "small_group",
+    "flyer_asset_id",
     "notes",
     "roles",
     "announce",
@@ -122,6 +124,7 @@ export const ALLOWED_FIELDS = {
     "caption",
     "category",
     "public_download_enabled",
+    "show_in_gallery",
   ],
 };
 

@@ -1,10 +1,27 @@
-/* eslint-disable @next/next/no-img-element -- Phase 1 keeps external static fallback images. */
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, CalendarX, Clock, MapPin } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { WaveEdge } from "@/components/sections/WaveEdge";
+import { FlyerImage } from "@/components/sections/FlyerImage";
 
+/** A card that opens its own page when the event has an href (Kegiatan detail, or the service on /kegiatan). */
 export const EventCard = ({ event, featured = false }) => {
+    const card = <EventCardBody event={event} featured={featured} />;
+    return event.href ? (
+        <Link
+            href={event.href}
+            data-testid={`event-link-${event.id}`}
+            aria-label={`Lihat detail: ${event.title}`}
+            className="group block h-full rounded-2xl transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sabbath-400 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        >
+            {card}
+        </Link>
+    ) : (
+        card
+    );
+};
+
+const EventCardBody = ({ event, featured }) => {
     const hasImage = Boolean(event.image_url || event.image);
     const dateText = event.start_date || event.date;
     const timeText = event.start_time || event.time;
@@ -17,13 +34,8 @@ export const EventCard = ({ event, featured = false }) => {
             className="card-surface group flex h-full flex-col overflow-hidden rounded-2xl"
         >
             {hasImage ? (
-                <div className="img-frame relative aspect-[16/9] rounded-b-none border-0">
-                    <img
-                        src={event.image_url || event.image}
-                        alt={`Foto kegiatan: ${event.title}`}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                    />
+                <div className="relative">
+                    <FlyerImage src={event.image_url || event.image} alt={`Flyer ${event.title}`} />
                     {event.category && (
                         <span className="chip absolute left-4 top-4 !bg-white/95 shadow-sm">
                             {event.category}
@@ -45,7 +57,7 @@ export const EventCard = ({ event, featured = false }) => {
                     </p>
                 )}
                 <h3
-                    className={`font-semibold tracking-tight text-navy ${dateText ? "mt-3" : ""} ${
+                    className={`font-semibold tracking-tight text-navy transition-colors group-hover:text-sabbath-700 ${dateText ? "mt-3" : ""} ${
                         featured ? "text-xl sm:text-2xl" : "text-lg"
                     }`}
                 >

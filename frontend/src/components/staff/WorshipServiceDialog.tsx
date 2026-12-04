@@ -6,7 +6,9 @@ import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { DateTimeInput } from "@/components/ui/DateTimeInput";
 import { clientErrorMessage } from "@/lib/api/errors";
-import { SERVICE_TYPES, formatServiceDate, normalizeWorshipForm, serviceType, templateRoles, weekdayWarning, type WorshipService } from "@/lib/worship/services";
+import type { MediaAsset } from "@/types/media";
+import { FlyerField } from "./FlyerField";
+import { SERVICE_TYPES, formatServiceDate, normalizeWorshipForm, serviceTitle, serviceType, templateRoles, weekdayWarning, type WorshipService } from "@/lib/worship/services";
 
 const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-slate-200 p-3 text-sm text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy";
 const LABEL = "block text-sm font-semibold text-slate-700";
@@ -25,11 +27,14 @@ interface Props {
   isSaving: boolean;
   onClose: () => void;
   onSave: (data: ReturnType<typeof normalizeWorshipForm>, id?: string) => Promise<void>;
+  mediaAssets?: MediaAsset[];
+  /** Kelompok Kecil names to suggest while typing. */
+  groupSuggestions?: string[];
 }
 
 const toRows = (roles: WorshipService["roles"]): RoleRow[] => roles.map((role) => ({ ...role, names: role.names.join("\n") }));
 
-export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSaving, onClose, onSave }: Props) {
+export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSaving, onClose, onSave, mediaAssets = [], groupSuggestions = [] }: Props) {
   const [form, setForm] = useState(() => {
     const type = initialData?.service_type ?? "sabat";
     return {
@@ -39,6 +44,8 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
       end_time: initialData?.end_time?.slice(0, 5) ?? "",
       location: initialData?.location ?? (serviceType(type).home ? "" : CHURCH),
       host_family: initialData?.host_family ?? "",
+      small_group: initialData?.small_group ?? "",
+      flyer_asset_id: initialData?.flyer_asset_id ?? "",
       notes: initialData?.notes ?? "",
       status: initialData?.status ?? "draft",
       announce: initialData?.announce ?? false,
@@ -101,6 +108,18 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
             <DateTimeInput type="time" name="end_time" label="Jam selesai (opsional)" badge="WITA" value={form.end_time} onChange={change} />
           </div>
 
+          {form.service_type === "kelompok_kecil" && (
+            <div>
+              <label htmlFor="worship-group" className={LABEL}>Kelompok{OPTIONAL}</label>
+              <input id="worship-group" name="small_group" aria-label="Kelompok Kecil" list="worship-group-list" value={form.small_group} onChange={change}
+                maxLength={60} autoComplete="off" placeholder="Ketik atau pilih, mis. Israel" className={FIELD} />
+              <datalist id="worship-group-list">
+                {groupSuggestions.map((name) => <option key={name} value={name} />)}
+              </datalist>
+              <p className="mt-1 text-xs text-slate-500">Kelompok baru cukup diketik; namanya akan muncul sebagai pilihan berikutnya.</p>
+            </div>
+          )}
+
           {weekdayWarning(form.service_type, form.service_date) && (
             <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{weekdayWarning(form.service_type, form.service_date)}</p>
           )}
@@ -116,6 +135,9 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
                 placeholder={info.home ? "Contoh: Rumah Kel. Contoh" : CHURCH} className={FIELD} />
             </div>
           </div>
+
+          <FlyerField value={form.flyer_asset_id} onChange={(assetId) => set("flyer_asset_id", assetId)} assets={mediaAssets}
+            title={`${serviceTitle(form)} ${form.service_date}`} disabled={isSaving} />
 
           <fieldset className="rounded-2xl border border-slate-200 p-3 sm:p-4">
             <legend className="px-1 text-sm font-bold text-navy">Petugas</legend>

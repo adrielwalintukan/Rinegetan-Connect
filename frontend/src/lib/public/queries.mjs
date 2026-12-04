@@ -36,8 +36,17 @@ export async function getPublishedAnnouncements() {
   }
 }
 
+const WITA = "Asia/Makassar";
+const dayFormat = new Intl.DateTimeFormat("id-ID", { timeZone: WITA, weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const dayNoYear = new Intl.DateTimeFormat("id-ID", { timeZone: WITA, weekday: "short", day: "numeric", month: "short" });
+const shortDay = new Intl.DateTimeFormat("id-ID", { timeZone: WITA, day: "numeric", month: "short" });
+const timeFormat = new Intl.DateTimeFormat("id-ID", { timeZone: WITA, hour: "2-digit", minute: "2-digit", hour12: false });
+const witaDay = (date) => new Date(date.getTime() + 8 * 3600e3).toISOString().slice(0, 10);
+const hhmm = (date) => timeFormat.format(date).replace(":", ".");
+
 /**
- * Formats event timestamps into readable WITA date and time string.
+ * Formats event timestamps into readable WITA date and time strings. Events ending on a later WITA day show both dates,
+ * so a three-day camp reads "16 Des 09.00 – 18 Des 09.00" instead of "09.00 – 09.00".
  * @param {string | null | undefined} startsAt
  * @param {string | null | undefined} endsAt
  * @returns {{ date: string; time: string }}
@@ -47,33 +56,46 @@ export function formatEventWita(startsAt, endsAt) {
   try {
     const start = new Date(startsAt);
     if (isNaN(start.getTime())) return { date: "", time: "WITA" };
-    const df = new Intl.DateTimeFormat("id-ID", {
-      timeZone: "Asia/Makassar",
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-    const tf = new Intl.DateTimeFormat("id-ID", {
-      timeZone: "Asia/Makassar",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-    const dateStr = df.format(start);
-    const startTime = tf.format(start).replace(":", ".");
-    if (!endsAt) {
-      return { date: dateStr, time: `${startTime} WITA` };
-    }
-    const end = new Date(endsAt);
-    if (isNaN(end.getTime())) {
-      return { date: dateStr, time: `${startTime} WITA` };
-    }
-    const endTime = tf.format(end).replace(":", ".");
-    return { date: dateStr, time: `${startTime} – ${endTime} WITA` };
+    const end = endsAt ? new Date(endsAt) : null;
+    if (!end || isNaN(end.getTime())) return { date: dayFormat.format(start), time: `${hhmm(start)} WITA` };
+    if (witaDay(start) === witaDay(end)) return { date: dayFormat.format(start), time: `${hhmm(start)} – ${hhmm(end)} WITA` };
+    const sameYear = witaDay(start).slice(0, 4) === witaDay(end).slice(0, 4);
+    return {
+      date: `${(sameYear ? dayNoYear : dayFormat).format(start)} – ${dayFormat.format(end)}`,
+      time: `${shortDay.format(start)} ${hhmm(start)} – ${shortDay.format(end)} ${hhmm(end)} WITA`,
+    };
   } catch {
     return { date: "", time: "WITA" };
   }
+}
+
+/** Published flyer/cover URLs by asset id. RLS hides unpublished or unconsented assets, so they simply drop out. */
+async function assetUrls(client, ids) {
+  const wanted = [...new Set(ids.filter(Boolean))];
+  if (wanted.length === 0) return {};
+  try {
+    const { data } = await client.from("media_assets").select("id, storage_path, alt_text").in("id", wanted);
+    return Object.fromEntries((data || []).filter((a) => a.storage_path).map((a) => [a.id, getMediaPublicUrl(a.storage_path)]));
+  } catch (e) {
+    console.warn("Failed to fetch flyer assets:", e instanceof Error ? e.name : "unknown");
+    return {};
+  }
+}
+
+/** Card/detail shape shared by the agenda list and the event page. */
+function toPublicEvent(event, urls) {
+  const dt = formatEventWita(event.starts_at, event.ends_at);
+  const place = event.venue || event.location || "Gereja GMAHK Rinegetan";
+  return {
+    ...event,
+    image_url: (event.cover_asset_id && urls[event.cover_asset_id]) || event.image_url || event.image || null,
+    start_date: dt.date,
+    date: dt.date,
+    start_time: dt.time,
+    time: dt.time,
+    location: place,
+    venue: place,
+  };
 }
 
 export async function getPublishedEvents() {
@@ -89,45 +111,26 @@ export async function getPublishedEvents() {
       console.error("Error fetching published events:", error);
       return [];
     }
-
     const rawEvents = data || [];
-    const coverAssetIds = rawEvents
-      .map((e) => e.cover_asset_id)
-      .filter(Boolean);
-
-    let assetsMap = {};
-    if (coverAssetIds.length > 0) {
-      try {
-        const { data: assets } = await client
-          .from("media_assets")
-          .select("id, storage_path, alt_text")
-          .in("id", coverAssetIds);
-        for (const a of assets || []) {
-          assetsMap[a.id] = a;
-        }
-      } catch (e) {
-        console.warn("Failed to fetch cover assets for events:", e);
-      }
-    }
-
-    return rawEvents.map((event) => {
-      const cover = event.cover_asset_id ? assetsMap[event.cover_asset_id] : null;
-      const coverUrl = cover?.storage_path ? getMediaPublicUrl(cover.storage_path) : null;
-      const dt = formatEventWita(event.starts_at, event.ends_at);
-      return {
-        ...event,
-        image_url: coverUrl || event.image_url || event.image || null,
-        start_date: dt.date,
-        date: dt.date,
-        start_time: dt.time,
-        time: dt.time,
-        location: event.venue || event.location || "Gereja GMAHK Rinegetan",
-        venue: event.venue || event.location || "Gereja GMAHK Rinegetan",
-      };
-    });
+    const urls = await assetUrls(client, rawEvents.map((e) => e.cover_asset_id));
+    return rawEvents.map((event) => toPublicEvent(event, urls));
   } catch (err) {
     console.error("Failed to query events:", err);
     return [];
+  }
+}
+
+/** One published event for /kegiatan/[slug], or null. @param {string} slug @param {any} [client] injected in tests */
+export async function getPublishedEventBySlug(slug, client = getPublicClient()) {
+  if (!client || typeof slug !== "string" || !slug) return null;
+  try {
+    const { data, error } = await client.from("events").select("*").eq("slug", slug).eq("status", "published").maybeSingle();
+    if (error || !data) return null;
+    const urls = await assetUrls(client, [data.cover_asset_id]);
+    return toPublicEvent(data, urls);
+  } catch (err) {
+    console.error("Failed to query event:", err instanceof Error ? err.name : "unknown");
+    return null;
   }
 }
 
@@ -175,7 +178,9 @@ export async function getUpcomingWorshipServices() {
       console.error("Error fetching worship services:", error.code ?? "unknown");
       return [];
     }
-    return upcomingServices(data || [], today, 14);
+    const services = upcomingServices(data || [], today, 14);
+    const urls = await assetUrls(client, services.map((service) => service.flyer_asset_id));
+    return services.map((service) => ({ ...service, flyer_url: (service.flyer_asset_id && urls[service.flyer_asset_id]) || null }));
   } catch (err) {
     console.error("Failed to query worship services:", err instanceof Error ? err.name : "unknown");
     return [];
@@ -296,6 +301,8 @@ export async function getPublicMediaAssets(options = {}, client = getPublicClien
       .is("hidden_at", null)
       // Servant portraits belong to the Pelayan Jemaat pages, not the gallery or the home page.
       .neq("category", "pelayan")
+      // Flyers uploaded from a form (and assets staff switched off) stay out of the gallery.
+      .eq("show_in_gallery", true)
       .order("created_at", { ascending: false });
 
     const { data, error } = await query;

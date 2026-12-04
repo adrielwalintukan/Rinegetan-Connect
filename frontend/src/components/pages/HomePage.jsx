@@ -9,9 +9,9 @@ import { VisitCTA } from "@/components/sections/VisitCTA";
 import { homeAgenda, homeAnnouncements } from "@/lib/worship/services";
 
 /**
- * @param {{ announcements?: any[], events?: any[] | null, sectionMedia?: any, photos?: any[], worship?: any[] }} props
+ * @param {{ announcements?: any[], events?: any[] | null, sectionMedia?: any, photos?: any[], worship?: any[], schedules?: any[] }} props
  */
-export default function HomePage({ announcements = [], events = null, sectionMedia = null, photos = [], worship = [] }) {
+export default function HomePage({ announcements = [], events = null, sectionMedia = null, photos = [], worship = [], schedules = [] }) {
     // A service is typed once in Jadwal Pelayanan and shows up here too.
     const items = homeAnnouncements(announcements ?? [], worship);
     return (
@@ -19,7 +19,7 @@ export default function HomePage({ announcements = [], events = null, sectionMed
             <Hero sectionMedia={sectionMedia} />
             {items.length > 0 && <AnnouncementBanner announcements={items} />}
             <SabbathMarquee />
-            <SabbathSection />
+            <SabbathSection schedules={schedules} />
             <EventsSection events={homeAgenda(events, worship)} />
             <MediaSection photos={photos} />
             <DigitalMinistrySection />
