@@ -1,8 +1,7 @@
-/* eslint-disable @next/next/no-img-element -- photos come from the private-bucket proxy, not next/image. */
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
-import { getMediaPublicUrl } from "@/lib/media/url.mjs";
+import { GalleryGrid } from "@/components/sections/GalleryGrid";
 
 /** Latest published photos from the gallery; hidden until the church publishes some. */
 export const MediaSection = ({ photos = [] }) => {
@@ -41,25 +40,7 @@ export const MediaSection = ({ photos = [] }) => {
                     </Reveal>
                 </div>
 
-                <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                    {photos.slice(0, 4).map((photo, i) => (
-                        <li key={photo.id}>
-                            <Reveal delay={0.06 * i} className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-navy-100">
-                                <img
-                                    src={getMediaPublicUrl(photo.storage_path)}
-                                    alt={photo.alt_text}
-                                    loading="lazy"
-                                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                                />
-                                {photo.caption && (
-                                    <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-900/90 to-transparent p-3 text-xs text-white/90">
-                                        {photo.caption}
-                                    </p>
-                                )}
-                            </Reveal>
-                        </li>
-                    ))}
-                </ul>
+                <GalleryGrid photos={photos.slice(0, 4)} />
             </div>
         </section>
     );

@@ -15,7 +15,14 @@ export {
   triggerPublicRevalidation,
 } from "./queries.mjs";
 
-export type SectionMediaKey = "home_hero" | "home_welcome" | "sekolah_sabat" | "tentang_kami";
+export type SectionMediaKey =
+  | "home_hero"
+  | "home_visit"
+  | "home_card_visit"
+  | "home_card_prayer"
+  | "home_card_study"
+  | "sekolah_sabat"
+  | "tentang_kami";
 
 export interface SectionMediaItem {
   section_key: SectionMediaKey;
