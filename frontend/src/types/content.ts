@@ -19,6 +19,11 @@ export interface Announcement {
   summary: string;
   body: string;
   department_id: string | null;
+  cover_asset_id?: string | null;
+  image_url?: string | null;
+  image_alt?: string;
+  image_width?: number | null;
+  image_height?: number | null;
   status: ContentStatus;
   published_at: string | null;
   created_at: string;

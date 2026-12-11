@@ -277,33 +277,34 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
                   className={FIELD}
                 />
               </div>
-
-              {mediaAssets && mediaAssets.length > 0 && (
-                <SelectDropdown
-                  label="Foto Sampul (Opsional)"
-                  name="cover_asset_id"
-                  value={String(formData.cover_asset_id || "")}
-                  onChange={(val) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      cover_asset_id: val ? String(val) : "",
-                    }))
-                  }
-                  options={[
-                    {
-                      value: "",
-                      label: "Tanpa Foto Sampul (Hanya Teks & Badge)",
-                      description: "Kartu kegiatan akan tampil rapi tanpa gambar latar",
-                    },
-                    ...mediaAssets.map((asset) => ({
-                      value: asset.id,
-                      label: asset.alt_text || asset.caption || asset.storage_path.split("/").pop() || "Foto",
-                      description: asset.caption || `Kategori: ${asset.category}`,
-                    })),
-                  ]}
-                />
-              )}
             </>
+          )}
+
+          {/* Optional cover (events) / flyer (announcements) */}
+          {(entityType === "events" || entityType === "announcements") && mediaAssets && mediaAssets.length > 0 && (
+            <SelectDropdown
+              label={entityType === "announcements" ? "Flyer (opsional)" : "Foto Sampul (Opsional)"}
+              name="cover_asset_id"
+              value={String(formData.cover_asset_id || "")}
+              onChange={(val) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  cover_asset_id: val ? String(val) : "",
+                }))
+              }
+              options={[
+                {
+                  value: "",
+                  label: entityType === "announcements" ? "Tanpa Flyer" : "Tanpa Foto Sampul (Hanya Teks & Badge)",
+                  description: entityType === "announcements" ? "Pengumuman tampil sebagai teks saja" : "Kartu kegiatan akan tampil rapi tanpa gambar latar",
+                },
+                ...mediaAssets.map((asset) => ({
+                  value: asset.id,
+                  label: asset.alt_text || asset.caption || asset.storage_path.split("/").pop() || "Foto",
+                  description: asset.caption || `Kategori: ${asset.category}`,
+                })),
+              ]}
+            />
           )}
 
           {/* Summary / Description (schedules have no such column, so the field is not shown) */}

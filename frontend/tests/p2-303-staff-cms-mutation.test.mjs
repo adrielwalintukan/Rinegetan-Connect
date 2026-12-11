@@ -211,3 +211,10 @@ test("Reusable mobile-responsive components exist", () => {
   assert.match(backdropContent, /backdrop-blur-md/, "backdrop must use full blur");
   assert.match(backdropContent, /z-\[100\]/, "backdrop must sit on top of sticky header");
 });
+
+test("announcements keep cover_asset_id (flyer) and blank becomes null", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const base = { title: "Pengumuman", summary: "Ringkas", body: "Isi", status: "draft" };
+  assert.equal(sanitizeSavePayload("announcements", { ...base, cover_asset_id: id }).cover_asset_id, id);
+  assert.equal(sanitizeSavePayload("announcements", { ...base, cover_asset_id: "" }).cover_asset_id, null);
+});

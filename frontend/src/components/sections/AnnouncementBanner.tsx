@@ -54,6 +54,21 @@ export const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
           </time>
         </p>
       </div>
+      {latest.image_url && (
+        <div className="container-site pb-4">
+          {/* Fixed aspect box when dimensions are unknown, so the flyer never shifts layout. */}
+          <img
+            src={latest.image_url}
+            alt={latest.image_alt || `Flyer ${latest.title}`}
+            width={latest.image_width ?? undefined}
+            height={latest.image_height ?? undefined}
+            loading="lazy"
+            className={`mx-auto max-h-[28rem] w-full max-w-md rounded-lg border border-white/10 object-contain ${
+              latest.image_width && latest.image_height ? "h-auto" : "aspect-[4/5]"
+            }`}
+          />
+        </div>
+      )}
     </aside>
   );
 };

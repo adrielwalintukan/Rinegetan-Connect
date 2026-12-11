@@ -16,8 +16,38 @@ function getPublicClient() {
   });
 }
 
-export async function getPublishedAnnouncements() {
-  const client = getPublicClient();
+/**
+ * Sets image_url from each row's cover asset (plus image_alt/width/height when withMeta). Visibility is enforced by the
+ * media_assets anon RLS policy (published, consent approved, not hidden): hidden assets simply do not come back.
+ * A failed lookup logs a warning and returns the rows untouched.
+ * @param {any} client
+ * @param {any[]} rows
+ * @param {{ withMeta?: boolean }} [opts]
+ */
+export async function attachCoverUrls(client, rows, { withMeta = false } = {}) {
+  const ids = rows.map((r) => r.cover_asset_id).filter(Boolean);
+  if (ids.length === 0) return rows;
+  const assetsMap = {};
+  try {
+    const { data: assets } = await client
+      .from("media_assets")
+      .select("id, storage_path, alt_text, width, height")
+      .in("id", ids);
+    for (const a of assets || []) assetsMap[a.id] = a;
+  } catch (e) {
+    console.warn("Failed to fetch cover assets:", e);
+    return rows;
+  }
+  return rows.map((row) => {
+    const cover = row.cover_asset_id ? assetsMap[row.cover_asset_id] : null;
+    if (!cover?.storage_path) return row;
+    const out = { ...row, image_url: getMediaPublicUrl(cover.storage_path) };
+    if (withMeta) Object.assign(out, { image_alt: cover.alt_text || "", image_width: cover.width ?? null, image_height: cover.height ?? null });
+    return out;
+  });
+}
+
+export async function getPublishedAnnouncements(client = getPublicClient()) {
   if (!client) return [];
   try {
     const { data, error } = await client
@@ -29,7 +59,8 @@ export async function getPublishedAnnouncements() {
       console.error("Error fetching published announcements:", error);
       return [];
     }
-    return data || [];
+    const rows = await attachCoverUrls(client, data || [], { withMeta: true });
+    return rows.map((a) => ({ ...a, image_url: a.image_url ?? null }));
   } catch (err) {
     console.error("Failed to query announcements:", err);
     return [];
@@ -90,33 +121,13 @@ export async function getPublishedEvents() {
       return [];
     }
 
-    const rawEvents = data || [];
-    const coverAssetIds = rawEvents
-      .map((e) => e.cover_asset_id)
-      .filter(Boolean);
-
-    let assetsMap = {};
-    if (coverAssetIds.length > 0) {
-      try {
-        const { data: assets } = await client
-          .from("media_assets")
-          .select("id, storage_path, alt_text")
-          .in("id", coverAssetIds);
-        for (const a of assets || []) {
-          assetsMap[a.id] = a;
-        }
-      } catch (e) {
-        console.warn("Failed to fetch cover assets for events:", e);
-      }
-    }
+    const rawEvents = await attachCoverUrls(client, data || []);
 
     return rawEvents.map((event) => {
-      const cover = event.cover_asset_id ? assetsMap[event.cover_asset_id] : null;
-      const coverUrl = cover?.storage_path ? getMediaPublicUrl(cover.storage_path) : null;
       const dt = formatEventWita(event.starts_at, event.ends_at);
       return {
         ...event,
-        image_url: coverUrl || event.image_url || event.image || null,
+        image_url: event.image_url || event.image || null,
         start_date: dt.date,
         date: dt.date,
         start_time: dt.time,
