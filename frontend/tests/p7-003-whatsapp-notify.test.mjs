@@ -50,3 +50,13 @@ test("recipient read failure resolves without throwing", async () => {
   const admin = adminFor({ data: null, error: { message: "boom" } });
   assert.deepEqual(await notifyStaff(admin, "visitor_submissions", row, { waha: { sendText: async () => {} } }), { sent: 0, failed: 0 });
 });
+
+test("after a network failure the rest are logged failed without calling WAHA again", async () => {
+  const admin = adminFor({ data: [...recipients, { id: "r3", phone: "6283@c.us" }] }); let calls = 0;
+  const waha = { sendText: async () => { calls++; throw new WahaError("timeout", null); } };
+  const r = await notifyStaff(admin, "prayer_requests", row, { waha });
+  assert.equal(calls, 1);
+  assert.deepEqual(r, { sent: 0, failed: 3 });
+  assert.deepEqual(admin.inserts.map((i) => i.status), ["failed", "failed", "failed"]);
+  assert.equal(admin.inserts[2].error, "WAHA tidak terjangkau");
+});

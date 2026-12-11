@@ -29,9 +29,12 @@ export async function postPublicForm(request, { table, submit, createAdmin, sche
       return data === true;
     },
     insertRow: async (/** @type {object} */ row) => {
-      const { data, error } = await admin.from(table).insert(row).select("*").single();
+      // No read-back: service_role has INSERT only on the pastoral tables.
+      const id = crypto.randomUUID();
+      const { error } = await admin.from(table).insert({ ...row, id });
       if (error) throw error;
-      schedule?.(() => notifyStaff(admin, table, data));
+      // A scheduler failure must not turn a stored submission into a 500 (a retry would duplicate it).
+      try { schedule?.(() => notifyStaff(admin, table, { ...row, id, created_at: new Date().toISOString() })); } catch { /* ignore */ }
     },
   });
   return Response.json(result.body, { status: result.status });

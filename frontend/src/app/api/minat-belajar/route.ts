@@ -29,9 +29,11 @@ export async function POST(request: Request): Promise<Response> {
       return data === true;
     },
     insertLead: async (row) => {
-      const { data, error } = await admin.from("study_interest_leads").insert(row).select("*").single();
+      const id = crypto.randomUUID();
+      const { error } = await admin.from("study_interest_leads").insert({ ...row, id });
       if (error) throw error;
-      after(() => notifyStaff(admin, "study_interest_leads", data));
+      // A scheduler failure must not turn a stored submission into a 500.
+      try { after(() => notifyStaff(admin, "study_interest_leads", { ...row, id, created_at: new Date().toISOString() })); } catch { /* ignore */ }
     },
   });
   return Response.json(result.body, { status: result.status });

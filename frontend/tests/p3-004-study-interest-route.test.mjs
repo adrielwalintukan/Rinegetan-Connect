@@ -18,7 +18,7 @@ function adminFor({ rate = true, insertError = null } = {}) {
   return {
     calls,
     async rpc(name, args) { calls.push(["rpc", name, args]); return { data: rate, error: null }; },
-    from(table) { return { insert(row) { calls.push(["insert", table, row]); return { select: () => ({ single: async () => ({ data: insertError ? null : { ...row, id: "row-1" }, error: insertError }) }) }; } }; },
+    from(table) { return { insert(row) { calls.push(["insert", table, row]); return Promise.resolve({ error: insertError }); } }; },
   };
 }
 function setup({ admin = adminFor(), secret = "turnstile-secret", serverKey = "server-key", turnstile = true } = {}) {
@@ -79,4 +79,14 @@ test("valid POST schedules exactly one notification; failed insert schedules non
   setup({ admin: adminFor({ insertError: { code: "XX000", message: "x" } }) });
   assert.equal((await post(validInput())).status, 500);
   assert.equal(scheduled.length, 0);
+});
+
+test("insert is write-only with a client id; a throwing scheduler still gives 201", async () => {
+  const admin = setup();
+  globalThis[Symbol.for("after-calls")] = { push() { throw new Error("scheduler down"); } };
+  const res = await post(validInput());
+  assert.equal(res.status, 201);
+  const [, , row] = admin.calls.find((c) => c[0] === "insert");
+  assert.match(row.id, /^[0-9a-f-]{36}$/);
+  globalThis[Symbol.for("after-calls")] = [];
 });

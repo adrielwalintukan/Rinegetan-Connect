@@ -111,8 +111,8 @@ export async function sendTestMessage(client, waha, recipientId, userId) {
   if (error !== null) throw new AdminError("Pesan uji gagal dikirim.", 502);
 }
 
-/** Re-sends a failed staff notification from its (re-read) source row. @param {any} client @param {any} waha @param {string} messageId */
-export async function retryMessage(client, waha, messageId) {
+/** Re-sends a failed staff notification from its (re-read) source row. @param {any} client @param {any} waha @param {string} messageId @param {string} [userId] */
+export async function retryMessage(client, waha, messageId, userId) {
   requireWaha(waha);
   const log = unwrap(await client.from("whatsapp_messages")
     .select("id, kind, status, source_table, source_id, recipient_id").eq("id", messageId).single());
@@ -128,7 +128,7 @@ export async function retryMessage(client, waha, messageId) {
   const already = unwrap(await client.from("whatsapp_messages").select("id").eq("kind", "staff_notification")
     .eq("source_table", log.source_table).eq("source_id", log.source_id).eq("recipient_id", recipient.id).eq("status", "sent").limit(1));
   if (already.length) throw new AdminError("Pesan ini sudah terkirim.", 409);
-  if (!(await sendStaffNotification(client, waha, log.source_table, source, recipient))) {
+  if (!(await sendStaffNotification(client, waha, log.source_table, source, recipient, userId))) {
     throw new AdminError("Pengiriman ulang gagal.", 502);
   }
 }
