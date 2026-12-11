@@ -56,3 +56,29 @@ test("worshipGroupText appends schedule link", () => {
   const text = worshipGroupText({ service_type: "sabat", service_date: "2026-12-12", start_time: "09:00", location: "Gereja", roles: [] });
   assert.ok(text.endsWith("\n\nhttps://gmahkrinegetan.web.id/kegiatan"));
 });
+
+test("congregation text is capped before escaping", () => {
+  const long = "*".repeat(3000);
+  const text = staffNotificationText("prayer_requests", { name: "N".repeat(500), contact: "", request: long, wants_contact: false, created_at });
+  assert.ok(!text.includes("N".repeat(101)));
+  assert.equal(text.split("*\u200b").length - 1, 2000); // every kept star keeps its ZWSP
+  const visit = staffNotificationText("visitor_submissions", { name: "N", contact: "c", message: "x".repeat(1500), created_at });
+  assert.ok(!visit.includes("x".repeat(1001)) && visit.includes("x".repeat(1000)));
+});
+
+test("announcement text is capped at 1000 with ellipsis", () => {
+  const text = announcementGroupText({ title: "T", body: "<p>" + "a".repeat(2000) + "</p>" });
+  assert.ok(text.includes("a".repeat(999) + "\u2026") && !text.includes("a".repeat(1000)));
+});
+
+test("announcement html: block tags become newlines and entities decode", () => {
+  assert.match(announcementGroupText({ title: "T", body: "<p>A</p><p>B</p>" }), /A\nB/);
+  assert.match(announcementGroupText({ title: "T", body: "a<br>b" }), /a\nb/);
+  assert.match(announcementGroupText({ title: "T", body: "<p>Doa &amp; Puasa &lt;3 &quot;x&quot; it&#39;s&nbsp;ok</p>" }), /Doa & Puasa <3 "x" it's ok/);
+});
+
+test("title is escaped, invalid date shows dash, blank lines collapse", () => {
+  assert.ok(announcementGroupText({ title: "A*B", body: "x" }).startsWith("*A*\u200bB*"));
+  assert.match(staffNotificationText("study_interest_leads", { name: "N", contact: "c", message: "", created_at: "bogus" }), /Diterima: -/);
+  assert.ok(!/\n\n\n/.test(staffNotificationText("study_interest_leads", { name: "N", contact: "c", message: "a\n \n\n\n b", created_at })));
+});
