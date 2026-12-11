@@ -127,3 +127,36 @@ test("recipient PATCH/DELETE succeed and missing rows are 404", async () => {
   setup({ client: clientFor({ whatsapp_recipients: ok([]) }) });
   assert.equal((await call("delete")).status, 404);
 });
+
+const failedLog = { id: "m-1", kind: "staff_notification", status: "failed", source_table: "prayer_requests", source_id: "s-1", recipient_id: "r-1" };
+const sentCheck = (q) => q.ops.some((o) => o[0] === "eq" && o[1] === "status" && o[2] === "sent");
+function retrySetup({ log = failedLog, recipient = { id: "r-1", phone: "6281@c.us", active: true }, already = [] } = {}) {
+  const sent = [];
+  setup({ waha: { sendText: async (...a) => sent.push(a) }, client: clientFor({
+    whatsapp_messages: (q) => ({ data: sentCheck(q) ? already : log, error: null }),
+    prayer_requests: ok({ id: "s-1", name: "A", request: "doa", created_at: "2026-01-01T00:00:00Z" }),
+    whatsapp_recipients: ok(recipient) }) });
+  return sent;
+}
+
+test("retry refuses duplicates, inactive or missing recipients and rows that did not fail", async () => {
+  let sent = retrySetup({ already: [{ id: "x" }] });
+  let res = await call("retry");
+  assert.equal(res.status, 409); assert.equal((await res.json()).error, "Pesan ini sudah terkirim."); assert.equal(sent.length, 0);
+  sent = retrySetup({ recipient: { id: "r-1", phone: "6281@c.us", active: false } });
+  res = await call("retry");
+  assert.equal(res.status, 409); assert.equal((await res.json()).error, "Penerima sudah dinonaktifkan."); assert.equal(sent.length, 0);
+  retrySetup({ log: { ...failedLog, status: "sent" } });
+  assert.equal((await call("retry")).status, 400);
+  retrySetup({ recipient: null });
+  res = await call("retry");
+  assert.equal(res.status, 410); assert.equal((await res.json()).error, "Penerima sudah dihapus.");
+});
+
+test("test route: WAHA failure is 502 and logs a failed row", async () => {
+  const client = setup({ waha: { sendText: async () => { throw new Error("boom"); } }, client: clientFor({ whatsapp_recipients: ok({ id: "r-1", phone: "6281@c.us" }), whatsapp_messages: ok([{ id: "m" }]) }) });
+  const res = await call("test");
+  assert.equal(res.status, 502); assert.ok(!(await res.text()).includes("boom"));
+  const row = client.calls[0].ops.find((o) => o[0] === "insert")[1];
+  assert.equal(row.kind, "test"); assert.equal(row.status, "failed"); assert.equal(row.error, "boom");
+});
