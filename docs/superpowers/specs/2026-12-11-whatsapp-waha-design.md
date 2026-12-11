@@ -30,7 +30,7 @@ Menghubungkan WhatsApp dengan gmahkrinegetan.web.id untuk notifikasi dan pengumu
 
 - **Jalur tidak resmi:** nomor bot bisa diblokir WhatsApp. Pakai **nomor khusus bot**, bukan nomor pribadi pemilik. Volume kirim rendah: satu pesan grup per pengumuman, dan beberapa pesan per kiriman formulir.
 - **Formulir publik tidak boleh gagal karena WhatsApp.** Kiriman tersimpan dulu. Notifikasi berjalan sesudah respons terkirim ke jemaat (`after()` dari `next/server`, pola yang sudah dipakai di `app/api/media/download/*`).
-- Kontak jemaat (nomor WhatsApp atau email) dikirim dalam pesan persis seperti diisi. Kontak itu tetap tersimpan di baris formulir seperti sebelumnya, dan tidak ada daftar terpisah nomor jemaat. Nomor yang disimpan sebagai daftar terpisah hanya milik penerima notifikasi staf, di tabel yang hanya bisa dibaca dan diubah admin.
+- Kontak jemaat (nomor WhatsApp atau email) dikirim seperti diisi (karakter format WhatsApp dinetralkan, maksimal 254 karakter). Kontak itu tetap tersimpan di baris formulir seperti sebelumnya, dan tidak ada daftar terpisah nomor jemaat. Nomor yang disimpan sebagai daftar terpisah hanya milik penerima notifikasi staf, di tabel yang hanya bisa dibaca dan diubah admin.
 - Rahasia (kunci API WAHA, URL Funnel) hanya ada di environment Vercel dan `.env.local`. Tidak pernah di-commit dan tidak pernah dikirim ke browser.
 - Migration hanya lewat repo. pgTAP wajib untuk tabel, RLS, dan RPC baru. Nama dan nomor di test dan fixture harus fiktif.
 

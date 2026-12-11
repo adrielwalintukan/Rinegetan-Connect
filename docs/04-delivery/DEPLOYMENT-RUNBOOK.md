@@ -131,7 +131,12 @@ Cache pratinjau tautan pada WhatsApp/Facebook dapat bertahan setelah `og:image` 
 
 ## Supabase lokal di Windows dengan Podman
 
-Container runtime di laptop pemilik adalah Podman, bukan Docker. Dengan Podman di Windows, Supabase CLI membutuhkan `DOCKER_HOST=npipe:////./pipe/docker_engine`, yang terverifikasi di laptop pemilik (11-12-2026). Pipe `podman-machine-default` tidak merespons di laptop yang sama.
+Container runtime di laptop pemilik adalah Podman, bukan Docker. Dengan Podman di Windows, Supabase CLI membutuhkan `DOCKER_HOST` yang menunjuk ke pipe API Podman. Fakta yang tercatat di laptop pemilik:
+
+- Pada 11-12-2026, `supabase start`, `supabase db reset`, dan `supabase test db` berhasil dengan `DOCKER_HOST=npipe:////./pipe/docker_engine`, setelah `podman machine stop` lalu `podman machine start`. Output start mengumumkan "API forwarding listening on: npipe:////./pipe/docker_engine".
+- Sebelum restart itu, tidak ada pipe podman maupun docker yang tersedia.
+- Pada 2026-11-17, pipe `npipe:////./pipe/podman-machine-default` dipakai untuk dump ([catatan P5-003](records/P5-003-NOTIFICATION-PREFERENCES-2026-11-17.md)).
+- Saran: bila CLI tidak dapat tersambung, restart podman machine (`podman machine stop`, lalu `podman machine start`), kemudian pakai pipe yang diumumkan oleh `podman machine start`.
 
 ## Rollback
 
