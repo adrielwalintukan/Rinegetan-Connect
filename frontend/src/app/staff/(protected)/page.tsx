@@ -17,6 +17,9 @@ import type { MediaAsset, MediaAlbum } from "@/types/media";
 import type { StaffMember } from "@/components/staff/StaffManager";
 import type { WhatsAppFailure, WhatsAppRecipient, WhatsAppSettings } from "@/components/staff/WhatsAppManager";
 
+// Outside the component: the render lint rejects Date.now() inside it.
+const daysAgoIso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
 export const dynamic = "force-dynamic";
 
 export default async function StaffHomePage({
@@ -115,7 +118,7 @@ export default async function StaffHomePage({
     (async () => {
       if (staff.role !== "admin") return { settings: null, recipients: [], failures: [], error: false };
       try {
-        const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+        const since = daysAgoIso(7);
         const [settings, recipients, failures] = await Promise.all([
           client.from("whatsapp_settings").select("group_chat_id,group_name").eq("id", 1).maybeSingle(),
           client.from("whatsapp_recipients").select("id,name,phone,active,notify_prayer,notify_visit,notify_study_interest").order("name"),

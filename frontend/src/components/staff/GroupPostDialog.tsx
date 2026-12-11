@@ -21,28 +21,33 @@ interface Props {
   source: GroupPostSource | null;
   onClose: () => void;
   onNotification: (type: "success" | "error", message: string) => void;
+  /** Test seam: shows this preview and skips the request when given. */
+  initialData?: Preview | null;
 }
 
 const query = (s: GroupPostSource) => `source_table=${s.table}&source_id=${encodeURIComponent(s.id)}`;
 
 /** Shows the exact WhatsApp text (and whether a flyer goes along) before staff send it to the congregation group. */
-export function GroupPostDialog({ source, onClose, onNotification }: Props) {
-  const [data, setData] = useState<Preview | null>(null);
+export function GroupPostDialog(props: Props) {
+  const { source } = props;
+  // Keyed by item so each open starts with fresh state instead of resetting it inside an effect.
+  return source ? <GroupPostBody key={`${source.table}:${source.id}`} {...props} source={source} /> : null;
+}
+
+function GroupPostBody({ source, onClose, onNotification, initialData = null }: Props & { source: GroupPostSource }) {
+  const [data, setData] = useState<Preview | null>(initialData);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    if (!source) return;
+    if (initialData) return;
     let live = true;
-    setData(null); setError(null);
     fetch(`/api/staff/whatsapp/group-post?${query(source)}`)
       .then(async (res) => { const json = await res.json().catch(() => ({})); if (!res.ok) throw new Error(json.error); return json; })
       .then((json) => { if (live) setData(json); })
       .catch((err) => { if (live) setError(clientErrorMessage(err, "Gagal memuat pratinjau.")); });
     return () => { live = false; };
-  }, [source]);
-
-  if (!source) return null;
+  }, [source, initialData]);
 
   const send = async () => {
     setSending(true); setError(null);

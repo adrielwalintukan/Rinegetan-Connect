@@ -120,14 +120,12 @@ test("dialog shows the preview and the last-sent line", async () => {
   const React = (await import("react")).default;
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { tsxLoader } = await import("./helpers/load-tsx.mjs");
-  // Static render runs no effects, so seed the first state (the loaded preview) directly.
+  // Static render runs no effects, so hand the loaded preview in through the initialData seam.
   const seed = { preview: "*Pengumuman Uji*", hasImage: true, last: { created_at: "2026-12-10T01:00:00Z", sent_by_name: "Nama Uji" } };
-  let first = true;
-  const fakeReact = { ...React, useEffect() {}, useState: (init) => { if (first) { first = false; return [seed, () => {}]; } return React.useState(init); } };
   const { GroupPostDialog } = tsxLoader({
-    react: fakeReact, "react/jsx-runtime": require("react/jsx-runtime"),
+    react: React, "react/jsx-runtime": require("react/jsx-runtime"),
     "@/components/ui/modal": { Modal: ({ children }) => children, MODAL_BACKDROP: "" },
   })("src/components/staff/GroupPostDialog.tsx");
-  const markup = renderToStaticMarkup(React.createElement(GroupPostDialog, { source: { table: "announcements", id: "a-1", title: "Pengumuman Uji" }, onClose() {}, onNotification() {} }));
+  const markup = renderToStaticMarkup(React.createElement(GroupPostDialog, { source: { table: "announcements", id: "a-1", title: "Pengumuman Uji" }, onClose() {}, onNotification() {}, initialData: seed }));
   for (const text of ["*Pengumuman Uji*", "Terakhir dikirim 10 Des 2026", "oleh Nama Uji", "Flyer pengumuman ikut terkirim", 'aria-label="Pratinjau pesan"', "Kirim ke grup"]) assert.ok(markup.includes(text), text);
 });

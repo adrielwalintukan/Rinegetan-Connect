@@ -62,7 +62,7 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
   const working = status?.status === "WORKING";
   // The parent recreates onNotification every render; a ref keeps this effect to one fetch per `working` change.
   const notify = useRef(onNotification);
-  notify.current = onNotification;
+  useEffect(() => { notify.current = onNotification; });
   useEffect(() => {
     if (working) api("/api/staff/whatsapp/groups", "GET").then((json) => setGroups(json.groups)).catch(() => notify.current("error", "Daftar grup gagal dimuat."));
   }, [working]);
