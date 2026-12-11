@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
-import { Edit, Trash2, CheckCircle2, Archive, RefreshCw } from "lucide-react";
+import React, { useState } from "react";
+import { Edit, Trash2, CheckCircle2, Archive, RefreshCw, Send } from "lucide-react";
+import { GroupPostDialog, type GroupPostSource } from "./GroupPostDialog";
 import { ContentStatusBadge } from "./ContentStatusBadge";
 import type { ContentStatus } from "@/types/content";
 
@@ -31,6 +32,7 @@ interface ContentTableProps {
   onEdit: (item: ContentItem) => void;
   onDeletePrompt: (item: ContentItem) => void;
   isLoading?: boolean;
+  onNotification?: (type: "success" | "error", message: string) => void;
 }
 
 export const ContentTable: React.FC<ContentTableProps> = ({
@@ -41,7 +43,9 @@ export const ContentTable: React.FC<ContentTableProps> = ({
   onEdit,
   onDeletePrompt,
   isLoading,
+  onNotification,
 }) => {
+  const [posting, setPosting] = useState<GroupPostSource | null>(null);
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center">
@@ -109,6 +113,19 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                       </button>
                     )}
 
+                    {entityType === "announcements" && item.status === "published" && onNotification && (
+                      <button
+                        type="button"
+                        onClick={() => setPosting({ table: "announcements", id: item.id, title: getDisplayName(item) })}
+                        disabled={isLoading}
+                        aria-label={`Kirim ${getDisplayName(item)} ke grup WhatsApp`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 min-h-11 px-3 text-xs font-semibold md:min-h-0 md:px-2.5 md:py-1 text-emerald-700 hover:bg-emerald-100"
+                      >
+                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Kirim ke grup</span>
+                      </button>
+                    )}
+
                     {item.status === "published" && (
                       <button
                         type="button"
@@ -167,6 +184,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
           </tbody>
         </table>
       </div>
+      {onNotification && <GroupPostDialog source={posting} onClose={() => setPosting(null)} onNotification={onNotification} />}
     </div>
   );
 };

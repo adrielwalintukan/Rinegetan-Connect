@@ -574,6 +574,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
 
               <ContentTable
                 items={filteredItems}
+                onNotification={showNotification}
                 role={role}
                 entityType={activeTab}
                 onStatusChange={handleStatusChange}
