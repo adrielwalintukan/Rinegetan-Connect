@@ -28,31 +28,50 @@ export function isConfigured(env = process.env) {
 export function createWahaClient({ url, apiKey, session = "default", fetchImpl = fetch, timeoutMs = 10000 }) {
   const base = url.replace(/\/+$/, "");
 
-  /** @param {string} path @param {unknown} [body] */
-  async function call(path, body) {
+  /**
+   * The timeout covers the whole call, body included. `strict` = the caller needs a parsed JSON body
+   * (reads); sends only need res.ok, so an unparseable body is ignored there.
+   * @param {string} path @param {unknown} [body] @param {boolean} [strict]
+   */
+  async function call(path, body, strict = false) {
     // AbortController + ref'd timer (AbortSignal.timeout's timer is unref'd and can let the process exit mid-request).
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(new DOMException("timeout", "TimeoutError")), timeoutMs);
-    let res;
+    // Raced against the body read because a fetch stub (or a stalled stream) may ignore the signal.
+    const aborted = new Promise((_, reject) => ctl.signal.addEventListener("abort", () => reject(ctl.signal.reason)));
+    aborted.catch(() => {});
+    let text;
     try {
-      res = await fetchImpl(base + path, {
-        method: body === undefined ? "GET" : "POST",
-        headers: { "X-Api-Key": apiKey, "Content-Type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: ctl.signal,
-      });
+      const res = await Promise.race([
+        fetchImpl(base + path, {
+          method: body === undefined ? "GET" : "POST",
+          headers: { "X-Api-Key": apiKey, "Content-Type": "application/json" },
+          body: body === undefined ? undefined : JSON.stringify(body),
+          signal: ctl.signal,
+        }),
+        aborted,
+      ]);
+      if (!res.ok) throw new WahaError(`WAHA menolak permintaan (HTTP ${res.status})`, res.status);
+      text = await Promise.race([res.text(), aborted]);
     } catch (error) {
+      if (error instanceof WahaError) throw error;
       const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
       throw new WahaError(timedOut ? "WAHA timeout" : "WAHA tidak dapat dihubungi");
     } finally {
       clearTimeout(timer);
     }
-    if (!res.ok) throw new WahaError(`WAHA menolak permintaan (HTTP ${res.status})`, res.status);
     try {
-      return await res.json();
+      return JSON.parse(text);
     } catch {
+      if (strict) throw new WahaError("Respons WAHA tidak valid");
       return null;
     }
+  }
+
+  /** @param {unknown} data */
+  function requireObject(data) {
+    if (data === null || typeof data !== "object") throw new WahaError("Respons WAHA tidak valid");
+    return /** @type {any} */ (data);
   }
 
   return {
@@ -66,15 +85,15 @@ export function createWahaClient({ url, apiKey, session = "default", fetchImpl =
     },
     /** @returns {Promise<{ id: string, name: string }[]>} */
     async listGroups() {
-      const data = await call(PATHS.groups(session));
+      const data = await call(PATHS.groups(session), undefined, true);
       // Swagger types this as a bare object: accept an array or an id-keyed map.
-      const items = Array.isArray(data) ? data : Object.values(data ?? {});
+      const items = Array.isArray(data) ? data : Object.values(requireObject(data));
       return items.map((g) => ({ id: String(g.id ?? g.JID ?? ""), name: String(g.subject ?? g.Name ?? g.name ?? "") })).filter((g) => g.id);
     },
     /** @returns {Promise<{ status: string, me: string | null }>} */
     async sessionStatus() {
-      const data = await call(PATHS.session(session));
-      return { status: String(data?.status ?? "UNKNOWN"), me: data?.me?.id ?? null };
+      const data = requireObject(await call(PATHS.session(session), undefined, true));
+      return { status: String(data.status ?? "UNKNOWN"), me: data.me?.id ?? null };
     },
   };
 }

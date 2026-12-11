@@ -72,3 +72,26 @@ test("isConfigured and wahaFromEnv", () => {
   assert.equal(wahaFromEnv({}), null);
   assert.equal(typeof wahaFromEnv({ WAHA_URL: "http://x", WAHA_API_KEY: "k", WAHA_SESSION: "s" }).sendText, "function");
 });
+
+test("body that stalls after headers is bounded by timeoutMs", async () => {
+  const stalled = () => new Response(new ReadableStream({ start() {} }), { status: 200 });
+  const client = createWahaClient({ url: "http://x", apiKey: KEY, fetchImpl: async () => stalled(), timeoutMs: 20 });
+  for (const call of [() => client.sendText("1@c.us", "t"), () => client.listGroups(), () => client.sessionStatus()]) {
+    await assert.rejects(call(), (e) => e instanceof WahaError && e.message === "WAHA timeout");
+  }
+});
+
+test("reads reject unparseable, null, and non-object bodies; sends ignore a bad 2xx body", async () => {
+  for (const body of ["<html>", "null"]) {
+    const { client } = setup(() => new Response(body, { status: 200 }));
+    await assert.rejects(client.listGroups(), WahaError);
+    await assert.rejects(client.sessionStatus(), WahaError);
+  }
+  const { client } = setup(() => new Response("<html>", { status: 201 }));
+  await client.sendText("1@c.us", "t");
+});
+
+test("listGroups drops items without an id", async () => {
+  const { client } = setup(() => json([{ subject: "Tanpa id" }, { id: "1@g.us", subject: "Ada" }]));
+  assert.deepEqual(await client.listGroups(), [{ id: "1@g.us", name: "Ada" }]);
+});
