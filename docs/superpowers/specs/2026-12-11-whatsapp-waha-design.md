@@ -30,7 +30,7 @@ Menghubungkan WhatsApp dengan gmahkrinegetan.web.id untuk notifikasi dan pengumu
 
 - **Jalur tidak resmi:** nomor bot bisa diblokir WhatsApp. Pakai **nomor khusus bot**, bukan nomor pribadi pemilik. Volume kirim rendah: satu pesan grup per pengumuman, dan beberapa pesan per kiriman formulir.
 - **Formulir publik tidak boleh gagal karena WhatsApp.** Kiriman tersimpan dulu. Notifikasi berjalan sesudah respons terkirim ke jemaat (`after()` dari `next/server`, pola yang sudah dipakai di `app/api/media/download/*`).
-- Nomor HP jemaat tetap tidak disimpan. Nomor yang disimpan hanya milik penerima notifikasi staf, di tabel yang hanya bisa dibaca dan diubah admin.
+- Kontak jemaat (nomor WhatsApp atau email) dikirim dalam pesan persis seperti diisi. Kontak itu tetap tersimpan di baris formulir seperti sebelumnya, dan tidak ada daftar terpisah nomor jemaat. Nomor yang disimpan sebagai daftar terpisah hanya milik penerima notifikasi staf, di tabel yang hanya bisa dibaca dan diubah admin.
 - Rahasia (kunci API WAHA, URL Funnel) hanya ada di environment Vercel dan `.env.local`. Tidak pernah di-commit dan tidak pernah dikirim ke browser.
 - Migration hanya lewat repo. pgTAP wajib untuk tabel, RLS, dan RPC baru. Nama dan nomor di test dan fixture harus fiktif.
 
@@ -43,17 +43,17 @@ Staf ─ tombol ─▶    │
                     ▼  HTTPS + header X-Api-Key
              Tailscale Funnel (https://<laptop>.<tailnet>.ts.net)
                     ▼
-             Podman: container WAHA (127.0.0.1:3000, engine GOWS, volume sesi)
+             Podman: container WAHA (127.0.0.1:3100, engine GOWS, volume sesi)
                     ▼
                  WhatsApp
 ```
 
 ### Bagian 1: container WAHA di laptop (ops, di luar kode aplikasi)
 
-- Image `devlikeapro/waha`, dijalankan dengan Podman: port hanya di `127.0.0.1:3000`, volume bernama untuk `/app/.sessions`, `--restart=always`.
+- Image `devlikeapro/waha`, dijalankan dengan Podman: port hanya di `127.0.0.1:3100` (port host 3100, port container 3000), volume bernama untuk `/app/.sessions`, `--restart=always`. Port host 3000 dipakai `next dev`, jadi WAHA memakai 3100.
 - Environment container (nama variabel diperiksa di dokumentasi WAHA saat implementasi): kunci API wajib (`WAHA_API_KEY`), engine `GOWS` (cadangan `NOWEB`), login dasbor dengan username dan password, dan sesi `default` yang dimulai otomatis saat container hidup.
 - Podman machine di WSL harus otomatis menyala saat Windows login. Caranya: Task Scheduler menjalankan `podman machine start`, lalu container ikut hidup karena ada restart policy. Pembuat memverifikasi dengan reboot laptop sungguhan.
-- `tailscale funnel` diarahkan ke `127.0.0.1:3000`. Pemilik membuat akun Tailscale sendiri.
+- `tailscale funnel` diarahkan ke `127.0.0.1:3100`. Pemilik membuat akun Tailscale sendiri.
 - Berkas yang di-commit: `ops/whatsapp/` berisi skrip PowerShell (start, stop, status, cadangan volume sesi) dan `README.md` langkah demi langkah dalam bahasa Indonesia: pasang, scan QR, aktifkan Funnel, isi env Vercel, dan pulihkan bila nomor terputus.
 
 ### Bagian 2: modul klien di web

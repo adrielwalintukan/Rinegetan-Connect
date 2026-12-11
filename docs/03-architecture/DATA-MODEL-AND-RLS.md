@@ -41,8 +41,8 @@ Migration: `20261211000000_p7_001_whatsapp.sql`. Keputusan dan rancangan: [spec 
 | Tabel | Isi | Akses |
 | --- | --- | --- |
 | whatsapp_settings | Satu baris: group_chat_id, group_name, updated_by, updated_at | Hanya Admin |
-| whatsapp_recipients | Penerima notifikasi staf: id, name, phone (dinormalisasi dan divalidasi format Indonesia), notify_prayer, notify_visit, notify_study_interest, active, timestamp. Tidak terhubung ke profiles, karena penerima boleh bukan pengguna portal | Hanya Admin |
-| whatsapp_messages | Log kirim: id, kind (staff_notification, group_post, test), source_table, source_id, recipient_id atau chat_id, status (sent, failed), error (ringkas, maksimal 200 karakter), sent_by, created_at | Hanya Admin; Editor hanya membaca baris group_post |
+| whatsapp_recipients | Penerima notifikasi staf: id, name, phone (dinormalisasi dan divalidasi format Indonesia), notify_prayer, notify_visit, notify_study_interest, active, created_at, updated_at. Tidak terhubung ke profiles, karena penerima boleh bukan pengguna portal | Hanya Admin |
+| whatsapp_messages | Log kirim: id, kind (staff_notification, group_post, test), source_table, source_id, recipient_id atau chat_id (untuk notifikasi staf berisi nomor lengkap penerima `62…@c.us`; untuk group_post berisi id grup), status (sent, failed), error (ringkas, maksimal 200 karakter), sent_by, created_at | Hanya Admin; Editor hanya membaca baris group_post. Baris log belum dihapus otomatis (titik terbuka) |
 
 - Log tidak menyimpan isi pesan. Pesan yang gagal dikirim ulang dengan menyusun teksnya lagi dari baris sumber.
 - Penulisan dari server memakai admin client. Setiap perubahan pengaturan dan penerima masuk `audit_logs` mengikuti `lib/staff/audit.mjs`, dengan nomor penerima hanya empat digit terakhir.

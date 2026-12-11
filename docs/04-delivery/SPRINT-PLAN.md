@@ -47,7 +47,7 @@ Cadence usulan adalah satu minggu fokus per sprint. Bila ada blocker konten, izi
 | S5.0 | Tambahkan manifest, installability, offline application shell, dan strategi update/recovery yang aman. | Selesai dan terverifikasi di production (P5-001 issue #55 dan P5-002 issue #56 ditutup) |
 | S5.1 | Tambahkan Web Push opt-in: kategori, frekuensi, preference centre, unsubscribe, dan observability pengiriman. | Berjalan: P5-003 (preference centre) selesai dan terverifikasi di production 2026-11-28; P5-004 (pengiriman, cap, retry) belum dimulai — angkanya sudah diputuskan pemilik |
 | S5.2 | Lakukan security/privacy review, capacity review layanan gratis, dan release readiness untuk domain produksi. | Backlog |
-| S5.3 | Nilai adapter WhatsApp hanya jika ada consent, persetujuan anggaran, dan provider resmi; tidak termasuk pilot gratis. Digantikan keputusan pemilik 11-12-2026: WhatsApp lewat WAHA (open source, jalur tidak resmi, di laptop pemilik dengan Podman), lihat [spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md). | Digantikan 11-12-2026; migration `20261211000000_p7_001_whatsapp.sql` |
+| S5.3 | Nilai adapter WhatsApp hanya jika ada consent, persetujuan anggaran, dan provider resmi; tidak termasuk pilot gratis. Digantikan keputusan pemilik 11-12-2026: WhatsApp lewat WAHA (open source, jalur tidak resmi, di laptop pemilik dengan Podman), lihat [spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md). Implementasi: migration `20261211000000_p7_001_whatsapp.sql`. | Deferred (digantikan 11-12-2026) |
 
 ## Exit criteria per fase
 

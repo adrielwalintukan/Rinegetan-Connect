@@ -131,7 +131,7 @@ Cache pratinjau tautan pada WhatsApp/Facebook dapat bertahan setelah `og:image` 
 
 ## Supabase lokal di Windows dengan Podman
 
-Container runtime di laptop pemilik adalah Podman, bukan Docker. Dengan Podman di Windows, Supabase CLI membutuhkan `DOCKER_HOST=npipe:////./pipe/docker_engine`.
+Container runtime di laptop pemilik adalah Podman, bukan Docker. Dengan Podman di Windows, Supabase CLI membutuhkan `DOCKER_HOST=npipe:////./pipe/docker_engine`, yang terverifikasi di laptop pemilik (11-12-2026). Pipe `podman-machine-default` tidak merespons di laptop yang sama.
 
 ## Rollback
 

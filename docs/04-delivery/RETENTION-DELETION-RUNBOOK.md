@@ -11,6 +11,7 @@ Menepati janji copy form "Data disimpan paling lama 24 bulan, lalu dihapus" untu
 - Runbook dijalankan **setiap minggu**.
 - Sejak P3-006, Admin menghapus lewat tombol **Hapus data kedaluwarsa** di tab **Log Audit** portal staff. Tombol memanggil `purge_expired_pastoral_data()`, yang hanya menghapus baris sebelum cut-off dan mencatat jumlahnya di audit. Tetap tidak ada grant `DELETE` untuk role mana pun ([DATA-MODEL-AND-RLS](../03-architecture/DATA-MODEL-AND-RLS.md)). SQL di bawah menjadi **cadangan** bila portal tidak dapat dipakai.
 - Penghapusan permanen hanya atas keputusan Admin, bukan untuk memperbaiki bug aplikasi (perbaiki dengan migration forward atau rollback deploy).
+- Salinan WhatsApp di ponsel penerima notifikasi staf berada di luar penghapusan otomatis ini (lihat [SECURITY-PRIVACY](../03-architecture/SECURITY-PRIVACY.md#notifikasi-whatsapp-lewat-waha-keputusan-11-12-2026)).
 
 ## Peran
 
