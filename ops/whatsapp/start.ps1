@@ -15,8 +15,8 @@ $exists = podman ps -a --filter 'name=^waha$' --format '{{.Names}}'
 if ($exists -eq 'waha') {
     podman start waha
 } else {
-    podman run -d --name waha --restart=always -p 127.0.0.1:3000:3000 `
+    podman run -d --name waha --restart=always -p 127.0.0.1:3100:3000 `
         --env-file $EnvFile -v waha-sessions:/app/.sessions $Image
 }
 if ($LASTEXITCODE -ne 0) { Write-Error 'Gagal menjalankan container waha.' }
-Write-Host 'WAHA berjalan di http://127.0.0.1:3000'
+Write-Host 'WAHA berjalan di http://127.0.0.1:3100'

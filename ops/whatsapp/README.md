@@ -14,29 +14,35 @@ Semua perintah dijalankan dari akar repo di PowerShell.
 ```powershell
 Copy-Item ops/whatsapp/waha.env.example ops/whatsapp/waha.env
 ```
-Isi `WAHA_API_KEY` (string acak panjang), `WAHA_DASHBOARD_USERNAME`, dan `WAHA_DASHBOARD_PASSWORD`.
+Isi semua kredensial: `WAHA_API_KEY`, `WAHA_DASHBOARD_USERNAME`, `WAHA_DASHBOARD_PASSWORD`,
+`WHATSAPP_SWAGGER_USERNAME`, dan `WHATSAPP_SWAGGER_PASSWORD`. Semuanya harus terisi sebelum Funnel (langkah 5) dinyalakan,
+karena Funnel membuka WAHA ke internet termasuk Swagger.
+`WAHA_API_KEY` harus string acak biasa (plain), bukan bentuk `sha512:...`, karena skrip dan portal mengirimnya apa adanya sebagai `X-Api-Key`.
 Berkas ini di-ignore git; jangan dibagikan atau di-commit.
+
+Setiap kali `waha.env` diubah, jalankan `podman rm -f waha` lalu `./ops/whatsapp/start.ps1` lagi
+(`podman start` tidak membaca ulang env-file; sesi tetap aman di volume `waha-sessions`).
 
 ## 3. Jalankan
 ```powershell
 ./ops/whatsapp/start.ps1
 ./ops/whatsapp/status.ps1
 ```
-Skrip aman dijalankan berulang. Container memakai `--restart=always` dan hanya mendengarkan `127.0.0.1:3000`.
+Skrip aman dijalankan berulang. Port host 3100 (3000 dipakai `next dev`). Container memakai `--restart=always` dan hanya mendengarkan `127.0.0.1:3100`.
 
 ## 4. Scan QR
-Buka `http://127.0.0.1:3000/dashboard`, login dengan akun dashboard, mulai sesi `default`, lalu scan QR
+Buka `http://127.0.0.1:3100/dashboard`, login dengan akun dashboard, mulai sesi `default`, lalu scan QR
 dari WhatsApp di HP nomor bot (Perangkat tertaut). Status sesi menjadi `WORKING`.
 
 ## 5. Tailscale Funnel
 ```powershell
-tailscale funnel --bg 3000
+tailscale funnel --bg 3100
 ```
 Catat alamat `https://<host>.<tailnet>.ts.net` yang ditampilkan. Semua permintaan ke WAHA wajib memakai header `X-Api-Key`.
 
 ## 6. Variabel di Vercel dan lokal
 Isi di Vercel (Production dan Preview) serta `frontend/.env.local`:
-- `WAHA_URL` = alamat Funnel (lokal boleh `http://127.0.0.1:3000`)
+- `WAHA_URL` = alamat Funnel (lokal boleh `http://127.0.0.1:3100`)
 - `WAHA_API_KEY` = nilai yang sama dengan di `waha.env`
 - `WAHA_SESSION` = `default`
 

@@ -111,6 +111,5 @@ design_guidelines.json
 .ai-context/
 .claude/
 
-
 # WAHA secrets (ops)
 ops/whatsapp/waha.env
