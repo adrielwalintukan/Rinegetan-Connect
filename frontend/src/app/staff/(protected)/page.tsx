@@ -15,6 +15,7 @@ import type { WorshipService } from "@/lib/worship/services";
 import type { ChurchAssignment, ChurchPerson } from "@/types/church";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
 import type { StaffMember } from "@/components/staff/StaffManager";
+import type { WhatsAppFailure, WhatsAppRecipient, WhatsAppSettings } from "@/components/staff/WhatsAppManager";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function StaffHomePage({
   const client = await createServerSupabaseClient();
   const staff = await requireActiveStaff(client);
   const rawTab = typeof resolvedParams?.tab === "string" ? resolvedParams.tab : undefined;
-  const initialTab = (rawTab === "staff" || rawTab === "audit" || rawTab === "interest" || rawTab === "prayer" || rawTab === "visit") && staff.role !== "admin" ? "announcements" : rawTab;
+  const initialTab = (rawTab === "staff" || rawTab === "audit" || rawTab === "interest" || rawTab === "prayer" || rawTab === "visit" || rawTab === "whatsapp") && staff.role !== "admin" ? "announcements" : rawTab;
 
   // Fetch initial content securely server-side
   const [
@@ -50,6 +51,7 @@ export default async function StaffHomePage({
     dashboardStats,
     worshipRes,
     churchRes,
+    whatsappRes,
   ] = await Promise.all([
     client
       .from("announcements")
@@ -107,6 +109,21 @@ export default async function StaffHomePage({
         return { people: people.data, assignments: assignments.data, error: Boolean(people.error || assignments.error) };
       } catch {
         return { people: null, assignments: null, error: true };
+      }
+    })(),
+    // Admin only, and fails on its own like the rosters above. Failures: the last 7 days of staff notifications.
+    (async () => {
+      if (staff.role !== "admin") return { settings: null, recipients: [], failures: [], error: false };
+      try {
+        const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+        const [settings, recipients, failures] = await Promise.all([
+          client.from("whatsapp_settings").select("group_chat_id,group_name").eq("id", 1).maybeSingle(),
+          client.from("whatsapp_recipients").select("id,name,phone,active,notify_prayer,notify_visit,notify_study_interest").order("name"),
+          client.from("whatsapp_messages").select("id,source_table,recipient_id,error,created_at").eq("kind", "staff_notification").eq("status", "failed").gte("created_at", since).order("created_at", { ascending: false }).limit(100),
+        ]);
+        return { settings: settings.data, recipients: recipients.data ?? [], failures: failures.data ?? [], error: Boolean(settings.error || recipients.error || failures.error) };
+      } catch {
+        return { settings: null, recipients: [], failures: [], error: true };
       }
     })(),
   ]);
@@ -175,6 +192,10 @@ export default async function StaffHomePage({
       initialChurchPeople={(churchRes.people as ChurchPerson[]) || []}
       initialChurchAssignments={(churchRes.assignments as ChurchAssignment[]) || []}
       churchError={churchRes.error ? "Daftar pelayan jemaat gagal dimuat. Silakan coba muat ulang." : null}
+      initialWhatsAppSettings={whatsappRes.settings as WhatsAppSettings | null}
+      initialWhatsAppRecipients={whatsappRes.recipients as WhatsAppRecipient[]}
+      initialWhatsAppFailures={whatsappRes.failures as WhatsAppFailure[]}
+      whatsAppError={whatsappRes.error ? "Data WhatsApp gagal dimuat. Silakan coba muat ulang." : null}
       coursesError={coursesRes.error || lessonsRes.error ? "Materi gagal dimuat. Silakan coba muat ulang." : null}
     />
   );

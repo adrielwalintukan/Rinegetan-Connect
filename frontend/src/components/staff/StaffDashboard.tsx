@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
   LayoutTemplate,
   Users,
+  MessageCircle,
   LayoutDashboard,
   ClipboardList,
   UsersRound,
@@ -38,6 +39,7 @@ import { StaffTopbar } from "./StaffTopbar";
 import { buildSearchIndex, buildStaffNotifications } from "@/lib/staff/portal-header";
 import { DashboardOverview } from "./DashboardOverview";
 import { WorshipServiceManager } from "./WorshipServiceManager";
+import { WhatsAppManager, type WhatsAppFailure, type WhatsAppRecipient, type WhatsAppSettings } from "./WhatsAppManager";
 import { ServantManager } from "./ServantManager";
 import type { ChurchAssignment, ChurchPerson } from "@/types/church";
 import type { WorshipService } from "@/lib/worship/services";
@@ -83,6 +85,10 @@ interface StaffDashboardProps {
   initialChurchPeople?: ChurchPerson[];
   initialChurchAssignments?: ChurchAssignment[];
   churchError?: string | null;
+  initialWhatsAppSettings?: WhatsAppSettings | null;
+  initialWhatsAppRecipients?: WhatsAppRecipient[];
+  initialWhatsAppFailures?: WhatsAppFailure[];
+  whatsAppError?: string | null;
 }
 
 export type TabType =
@@ -100,7 +106,8 @@ export type TabType =
   | "interest"
   | "prayer"
   | "visit"
-  | "staff";
+  | "staff"
+  | "whatsapp";
 
 export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   userEmail,
@@ -137,6 +144,10 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   initialChurchPeople = [],
   initialChurchAssignments = [],
   churchError,
+  initialWhatsAppSettings = null,
+  initialWhatsAppRecipients = [],
+  initialWhatsAppFailures = [],
+  whatsAppError,
 }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>(() => {
@@ -151,7 +162,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       "servants",
       "media",
       "banners",
-      ...(role === "admin" ? (["interest", "prayer", "visit", "audit", "staff"] as const) : []),
+      ...(role === "admin" ? (["interest", "prayer", "visit", "audit", "staff", "whatsapp"] as const) : []),
     ];
     if (initialTab && validTabs.includes(initialTab)) return initialTab;
     if (typeof window !== "undefined") {
@@ -166,7 +177,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   });
 
   const handleTabChange = (tabId: TabType) => {
-    if ((tabId === "staff" || tabId === "audit" || tabId === "interest" || tabId === "prayer" || tabId === "visit") && role !== "admin") return;
+    if ((tabId === "staff" || tabId === "audit" || tabId === "interest" || tabId === "prayer" || tabId === "visit" || tabId === "whatsapp") && role !== "admin") return;
     if (tabId === "audit") router.refresh();
     setActiveTab(tabId);
     setCurrentFilter("all");
@@ -418,6 +429,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       { id: "visit" as TabType, label: "Kunjungan", icon: DoorOpen },
       { id: "audit" as TabType, label: "Log Audit", icon: History },
       { id: "staff" as TabType, label: "Kelola Staff", icon: Users },
+      { id: "whatsapp" as TabType, label: "WhatsApp", icon: MessageCircle },
     ] : []),
   ];
 
@@ -475,7 +487,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           <h1 className="text-xl font-bold text-navy sm:text-2xl">{activeLabel}</h1>
 
           {/* Create Button (only for content tabs) */}
-          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && activeTab !== "whatsapp" && (
             <button
               type="button"
               onClick={() => {
@@ -519,6 +531,8 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
             role === "admin" ? <PrayerRequestManager rows={initialPrayerRequests} error={prayerRequestsError} /> : null
           ) : activeTab === "visit" ? (
             role === "admin" ? <VisitManager rows={initialVisits} error={visitsError} /> : null
+          ) : activeTab === "whatsapp" ? (
+            role === "admin" ? <WhatsAppManager initialSettings={initialWhatsAppSettings} initialRecipients={initialWhatsAppRecipients} initialFailures={initialWhatsAppFailures} error={whatsAppError} onNotification={showNotification} /> : null
           ) : activeTab === "audit" ? (
             role === "admin" ? <>
               <PastoralRetentionPanel counts={expiredPastoralCounts} error={expiredPastoralError} accessLogs={initialPastoralAccessLogs} />
@@ -579,7 +593,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       </main>
 
       {/* Dialogs */}
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && activeTab !== "whatsapp" && (
         <ContentMutationDialog
           key={`${activeTab}_${editingItem?.id || "new"}`}
           isOpen={isMutationOpen}
@@ -595,7 +609,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         />
       )}
 
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && activeTab !== "whatsapp" && (
         <DeleteConfirmationDialog
           isOpen={isDeleteOpen}
           onClose={() => {

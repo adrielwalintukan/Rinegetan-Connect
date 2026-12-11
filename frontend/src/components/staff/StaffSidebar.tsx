@@ -27,7 +27,7 @@ const GROUPS: { label: string; ids: TabType[] }[] = [
   { label: "Konten", ids: ["announcements", "events", "schedules", "worship", "departments", "servants", "courses"] },
   { label: "Media", ids: ["media", "banners"] },
   { label: "Jemaat", ids: ["interest", "prayer", "visit"] },
-  { label: "Pengaturan", ids: ["audit", "staff"] },
+  { label: "Pengaturan", ids: ["audit", "staff", "whatsapp"] },
 ];
 
 function NavContent({ tabs, activeTab, onSelect, badges = {} }: Pick<StaffSidebarProps, "tabs" | "activeTab" | "onSelect" | "badges">) {
