@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Publik | Pengumuman Published, jadwal, artikel, foto berizin | RLS read-only anon, validasi publish |
 | Internal | Draft, audit ringkas, profil staff | RLS staff; least privilege |
-| Privat pastoral | Permohonan doa, respons pastoral, data kunjungan | Admin saja; tidak dicari/diekspor Editor |
+| Privat pastoral | Permohonan doa, respons pastoral, data kunjungan | Admin saja; tidak dicari/diekspor Editor. Digantikan keputusan pemilik 11-12-2026 untuk isinya: isi formulir juga dikirim lewat WhatsApp ke penerima notifikasi staf (lihat bagian Notifikasi WhatsApp di bawah) |
 | Sensitif operasional | Password, access token, service-role key, SMTP key | Hanya secret manager/server; tidak pernah client/log |
 
 ## Auth dan staff
@@ -26,22 +26,36 @@ Semua form publik yang memproses data pastoral harus:
 2. Divalidasi di server dengan schema yang ketat dan batas panjang.
 3. Memverifikasi Cloudflare Turnstile di server; token tidak dianggap cukup di browser.
 4. Memakai rate limit, honeypot, dan respons generik agar tidak menjadi oracle spam.
-5. Tidak mengirim detail sensitif lewat email atau log. Email hanya memberi sinyal bahwa ada permintaan baru.
+5. Tidak mengirim detail sensitif lewat email atau log. Email hanya memberi sinyal bahwa ada permintaan baru. Digantikan keputusan pemilik 11-12-2026: detail formulir kini dikirim lewat WhatsApp kepada penerima notifikasi staf (lihat bagian Notifikasi WhatsApp di bawah).
 
 Form minat belajar (P3-004) menerapkan ini sebagai berikut:
 
-- Route `POST /api/minat-belajar` mewajibkan `Content-Type: application/json`, body maksimal 8 KB UTF-8 ketat, dan daftar kunci yang diizinkan; checkbox persetujuan tidak tercentang default dan versi copy (`2026-10-29`) disimpan bersama lead.
+- Route `POST /api/minat-belajar` mewajibkan `Content-Type: application/json`, body maksimal 8 KB UTF-8 ketat, dan daftar kunci yang diizinkan; checkbox persetujuan tidak tercentang default dan versi copy (`2026-10-29`) disimpan bersama lead. Digantikan keputusan pemilik 11-12-2026: versi consent untuk form ini menjadi `2026-12-11-wa`.
 - Honeypot terisi mendapat respons sukses generik tanpa penyimpanan. Batas percobaan 20 per jam per hash IP sebelum Turnstile, lalu 5 submit tersimpan per jam setelah Turnstile.
 - Turnstile fail-closed: tanpa secret server route menjawab 503; verifikasi gagal atau timeout 5 detik ditolak.
 - Hash IP memakai HMAC-SHA256 berkunci server, bukan SHA-256 polos, dan event rate dihapus setelah 24 jam.
-- Isi form tidak masuk log, audit, atau email; tidak ada email notifikasi. Lead hanya terbaca Admin aktif.
+- Isi form tidak masuk log, audit, atau email; tidak ada email notifikasi. Lead hanya terbaca Admin aktif. Digantikan keputusan pemilik 11-12-2026: isi form juga dikirim lewat WhatsApp kepada penerima notifikasi staf, sehingga lead tidak lagi hanya terbaca Admin aktif.
 - Test key Turnstile Cloudflare hanya dipakai lokal/CI; key production diisi pemilik di Vercel.
 
 Form doa dan kunjungan (P3-005) memakai alur yang sama lewat helper bersama `lib/forms/public-form.mjs`:
 
 - Route `POST /api/doa` dan `POST /api/kunjungan` dengan aturan body, honeypot, Turnstile, dan HMAC IP yang sama. Rate limit terpisah per form: `prayer_attempt`/`prayer` dan `visit_attempt`/`visit`, masing-masing 20 percobaan dan 5 submit tersimpan per jam per hash IP.
 - Doa: nama dan kontak opsional; "Saya ingin dihubungi" hanya berlaku bila kontak diisi. Kunjungan: tanggal tidak boleh lewat menurut Asia/Makassar, jumlah orang 1-20.
-- Versi consent `draft-2026-11-02` disimpan per baris sampai copy disahkan gereja. Tidak ada email notifikasi; isi doa dan data kunjungan tidak masuk log atau audit dan hanya terbaca Admin aktif.
+- Versi consent `draft-2026-11-02` disimpan per baris sampai copy disahkan gereja. Tidak ada email notifikasi; isi doa dan data kunjungan tidak masuk log atau audit dan hanya terbaca Admin aktif. Digantikan keputusan pemilik 11-12-2026: isi doa dan data kunjungan juga dikirim lewat WhatsApp kepada penerima notifikasi staf, dan versi consent menjadi `2026-12-11-wa` (lihat bagian Notifikasi WhatsApp di bawah).
+
+## Notifikasi WhatsApp lewat WAHA (keputusan 11-12-2026)
+
+Keputusan pemilik 11-12-2026 menetapkan jalur ini. Rancangan lengkapnya ada di [spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md).
+
+- **Jalur tidak resmi:** WAHA (open source) berjalan di laptop pemilik dengan Podman, bukan WhatsApp Cloud API resmi. Nomor bot dapat diblokir WhatsApp. Karena itu dipakai nomor khusus bot, bukan nomor pribadi, dan volume kirim dibuat rendah.
+- **Ketersediaan:** bila laptop mati, WhatsApp ikut mati dan tidak ada pesan yang terkirim. Pemilik menerima risiko ini untuk sekarang. Formulir tetap tersimpan dan berhasil; kegagalan dicatat, dan admin dapat mengirim ulang dari portal.
+- **Penerima:** nomor staf atau pelayan di tabel `whatsapp_recipients`, diatur admin di tab WhatsApp portal. Penerima tidak perlu akun portal dan tidak terhubung ke `profiles`. Tabel ini hanya dapat dibaca dan diubah admin; audit hanya mencatat empat digit terakhir nomor.
+- **Isi pesan:** nama, kontak, dan isi kiriman lengkap, ditambah tautan portal yang hanya berguna bagi admin. Data pastoral dengan demikian sampai ke penerima yang tidak bisa melihatnya di portal. Nomor HP jemaat tidak disimpan, dan tidak ada pesan ke nomor pribadi jemaat.
+- **Salinan:** salinan di ponsel penerima berada di luar penghapusan otomatis 24 bulan. Setiap pesan diakhiri dengan "Mohon hapus pesan ini setelah ditindaklanjuti."
+- **Persetujuan:** formulir doa, kunjungan, dan minat belajar memakai versi consent `2026-12-11-wa` dengan kalimat: "Data diteruskan lewat WhatsApp kepada pelayan yang bertugas dan disimpan di sistem paling lama 24 bulan, lalu dihapus. Pelayan diminta menghapus pesan WhatsApp setelah ditindaklanjuti."
+- **Log:** `whatsapp_messages` hanya mencatat jenis, sumber, status, dan error ringkas (maksimal 200 karakter). Isi pesan tidak disimpan. Editor hanya dapat membaca baris `group_post`.
+- **Grup jemaat:** kiriman ke grup hanya lewat tombol staf, dengan konfirmasi dan pratinjau. Tidak ada pengiriman otomatis. Flyer pengumuman ikut terkirim hanya bila aset Published, consent `approved`, dan tidak hidden.
+- **Rahasia:** `WAHA_API_KEY` dan URL Funnel hanya ada di env server (Vercel dan `.env.local`), tidak pernah dikirim ke browser.
 
 ## Foto, anak, dan unduhan
 
@@ -87,7 +101,7 @@ Form doa dan kunjungan (P3-005) memakai alur yang sama lewat helper bersama `lib
 
 ## Retensi, backup, dan pemulihan
 
-- Doa, pengunjung, dan lead: retensi tetap paling lama 24 bulan; retensi data yang sudah dikumpulkan tidak dapat diubah atau diperpanjang. Lead minat belajar (consent `2026-10-29`, "paling lama 24 bulan") serta permohonan doa dan data kunjungan (copy "paling lama 24 bulan") dihapus pada cut-off tetap 24 bulan dikurangi 120 hari agar salinan backup (paling lama 90 hari) juga hilang sebelum 24 bulan ([runbook retensi](../04-delivery/RETENTION-DELETION-RUNBOOK.md)). Periode lain hanya berlaku untuk pengumpulan baru dengan copy dan versi consent baru yang disahkan, lewat issue terpisah. Sejak P3-006, Admin menjalankan penghapusan mingguan lewat tombol **Hapus data kedaluwarsa** di tab Log Audit; portal tidak menyediakan ubah retensi atau ekspor (keputusan pemilik 2026-11-03).
+- Doa, pengunjung, dan lead: retensi tetap paling lama 24 bulan; retensi data yang sudah dikumpulkan tidak dapat diubah atau diperpanjang. Lead minat belajar (consent `2026-10-29`, "paling lama 24 bulan") serta permohonan doa dan data kunjungan (copy "paling lama 24 bulan") dihapus pada cut-off tetap 24 bulan dikurangi 120 hari agar salinan backup (paling lama 90 hari) juga hilang sebelum 24 bulan ([runbook retensi](../04-delivery/RETENTION-DELETION-RUNBOOK.md)). Periode lain hanya berlaku untuk pengumpulan baru dengan copy dan versi consent baru yang disahkan, lewat issue terpisah. Sejak P3-006, Admin menjalankan penghapusan mingguan lewat tombol **Hapus data kedaluwarsa** di tab Log Audit; portal tidak menyediakan ubah retensi atau ekspor (keputusan pemilik 2026-11-03). Salinan di WhatsApp (lihat bagian Notifikasi WhatsApp di atas) berada di luar penghapusan otomatis ini (keputusan pemilik 11-12-2026).
 - Akses data pastoral diaudit: setiap muat portal Admin menulis satu `pastoral.viewed` berisi jumlah baris per tabel, dan data tidak ditampilkan bila audit gagal. Audit penghapusan (`*.purged`) berisi jumlah dan cut-off saja.
 - Konten publik archived tetap dipertahankan hingga Admin melakukan penghapusan sesuai kebijakan.
 - Backup manual terenkripsi: bulanan dan sebelum migration yang mengubah struktur/data.

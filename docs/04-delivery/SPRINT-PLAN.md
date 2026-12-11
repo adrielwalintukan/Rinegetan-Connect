@@ -47,7 +47,7 @@ Cadence usulan adalah satu minggu fokus per sprint. Bila ada blocker konten, izi
 | S5.0 | Tambahkan manifest, installability, offline application shell, dan strategi update/recovery yang aman. | Selesai dan terverifikasi di production (P5-001 issue #55 dan P5-002 issue #56 ditutup) |
 | S5.1 | Tambahkan Web Push opt-in: kategori, frekuensi, preference centre, unsubscribe, dan observability pengiriman. | Berjalan: P5-003 (preference centre) selesai dan terverifikasi di production 2026-11-28; P5-004 (pengiriman, cap, retry) belum dimulai — angkanya sudah diputuskan pemilik |
 | S5.2 | Lakukan security/privacy review, capacity review layanan gratis, dan release readiness untuk domain produksi. | Backlog |
-| S5.3 | Nilai adapter WhatsApp hanya jika ada consent, persetujuan anggaran, dan provider resmi; tidak termasuk pilot gratis. | Deferred |
+| S5.3 | Nilai adapter WhatsApp hanya jika ada consent, persetujuan anggaran, dan provider resmi; tidak termasuk pilot gratis. Digantikan keputusan pemilik 11-12-2026: WhatsApp lewat WAHA (open source, jalur tidak resmi, di laptop pemilik dengan Podman), lihat [spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md). | Digantikan 11-12-2026; migration `20261211000000_p7_001_whatsapp.sql` |
 
 ## Exit criteria per fase
 
@@ -55,6 +55,6 @@ Cadence usulan adalah satu minggu fokus per sprint. Bila ada blocker konten, izi
 - **Phase 2:** Admin/Editor, RLS, CMS, jadwal, galeri consent-aware, backup/restore drill, dan CI tervalidasi.
 - **Phase 3:** Course publik serta form pastoral memiliki consent, anti-spam, retensi, dan akses Admin-only yang diuji.
 - **Phase 4:** Sekolah Sabat Indonesia terintegrasi dan cache tervalidasi; offline hanya aktif setelah izin tertulis pemegang hak.
-- **Phase 5:** PWA installable, update/recovery aman, Web Push opt-in/category/unsubscribe siap; WhatsApp tetap opsi masa depan berbiaya.
+- **Phase 5:** PWA installable, update/recovery aman, Web Push opt-in/category/unsubscribe siap; WhatsApp tetap opsi masa depan berbiaya. Digantikan keputusan pemilik 11-12-2026: WhatsApp tidak lagi opsi berbiaya, karena memakai WAHA gratis ([spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md)).
 
 Dokumen [Phase 2 Sprint Plan](PHASE-2-SPRINT-PLAN.md) adalah rincian eksekusi historis untuk S2.0–S2.5 (Phase 2 selesai). Dokumentasi direview melalui PR awal; sprint menghasilkan issue kecil dengan bukti verifikasi, sedangkan PR kode Phase 2 menuju `development` dibuka setelah seluruh scope Phase 2 selesai sesuai keputusan saat ini.

@@ -13,7 +13,7 @@ Platform dapat dibangun dan diuji sebagai pilot tanpa biaya, tetapi tidak boleh 
 | Media video | Embed/link YouTube, tidak mengunggah video ke Storage |
 | Hosting | Vercel Hobby hanya bila penggunaan sesuai syarat saat itu |
 | Email | Konfigurasi pilot terbatas; sender domain resmi setelah domain tersedia |
-| Notifikasi | Ditunda; tidak ada WhatsApp atau push live |
+| Notifikasi | Ditunda; tidak ada WhatsApp atau push live. Digantikan keputusan pemilik 11-12-2026 untuk WhatsApp: memakai WAHA gratis (open source) di laptop pemilik dengan Podman, dibuka lewat Tailscale Funnel; bagian push tidak berubah ([spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md)) |
 | Backup | Manual terenkripsi bulanan dan sebelum migration |
 
 ## Lingkungan

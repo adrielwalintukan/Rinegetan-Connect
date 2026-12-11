@@ -34,6 +34,20 @@ P3-001 menyediakan courses dan course_lessons; P3-003 menambah course_imports; P
 
 sabbath_content_cache, sabbath_offline_manifests, notification_preferences, push_subscriptions, notification_deliveries. Progres pelajaran tidak menjadi tabel karena tetap lokal di browser.
 
+### Tabel WhatsApp (keputusan 11-12-2026)
+
+Migration: `20261211000000_p7_001_whatsapp.sql`. Keputusan dan rancangan: [spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md).
+
+| Tabel | Isi | Akses |
+| --- | --- | --- |
+| whatsapp_settings | Satu baris: group_chat_id, group_name, updated_by, updated_at | Hanya Admin |
+| whatsapp_recipients | Penerima notifikasi staf: id, name, phone (dinormalisasi dan divalidasi format Indonesia), notify_prayer, notify_visit, notify_study_interest, active, timestamp. Tidak terhubung ke profiles, karena penerima boleh bukan pengguna portal | Hanya Admin |
+| whatsapp_messages | Log kirim: id, kind (staff_notification, group_post, test), source_table, source_id, recipient_id atau chat_id, status (sent, failed), error (ringkas, maksimal 200 karakter), sent_by, created_at | Hanya Admin; Editor hanya membaca baris group_post |
+
+- Log tidak menyimpan isi pesan. Pesan yang gagal dikirim ulang dengan menyusun teksnya lagi dari baris sumber.
+- Penulisan dari server memakai admin client. Setiap perubahan pengaturan dan penerima masuk `audit_logs` mengikuti `lib/staff/audit.mjs`, dengan nomor penerima hanya empat digit terakhir.
+- Tabel, RLS, dan RPC baru wajib diuji dengan pgTAP.
+
 ## Bentuk record penting
 
 ### courses dan course_lessons (P3-001)
@@ -108,6 +122,10 @@ Migration: `20261103010000_p3_006_pastoral_retention.sql`.
 
 Memuat title, slug, summary, body, starts_at, ends_at, all_day, timezone, venue, department_id, cover_asset_id, status, published_at. Validasi: ends_at tidak boleh sebelum starts_at; timezone default Asia/Makassar.
 
+### announcements (cover_asset_id, 11-12-2026)
+
+Migration `20261211000000_p7_001_whatsapp.sql` menambah `cover_asset_id` (FK ke `media_assets`, sama seperti `events`). Sebelumnya tabel `announcements` belum memiliki gambar. Aturan consent media untuk sampul acara berlaku juga untuk pengumuman, dan halaman pengumuman publik menampilkan flyer bila ada.
+
 ### schedules dan schedule_exceptions
 
 Schedule menyimpan day_of_week, start_local_time, end_local_time opsional, title, location, department_id, active_from, active_until, dan status. Exception menunjuk schedule opsional atau berdiri sendiri, memiliki exception_date, kind (override/add/cancel), dan detail. Tampilan kalender menghitung recurrence di server dengan zona Asia/Makassar, kemudian mengubah hasil ke UTC bila diperlukan.
@@ -152,6 +170,8 @@ Gunakan soft archive untuk konten. Penghapusan permanen melakukan pemeriksaan re
 | schedules/settings publik | SELECT filter Published | CRUD relevan | CRUD |
 | course_imports | Tidak | SELECT/INSERT | SELECT/INSERT + tolak; setujui lewat fungsi approve |
 | prayer_requests/visitor_submissions/leads | Tidak | Tidak | CRUD/ekspor terkontrol |
+| whatsapp_settings, whatsapp_recipients | Tidak | Tidak | Hanya Admin |
+| whatsapp_messages | Tidak | SELECT jenis `group_post` saja | Hanya Admin; penulisan dari server |
 | storage object | Read jika metadata mengizinkan | Scoped upload/edit | Scoped full control |
 
 Policy publik tidak boleh menggunakan kondisi sekadar status Published jika aset foto consent-nya belum approved atau ter-hidden. Policy dan query server harus sama-sama menerapkan kondisi ini.
@@ -185,7 +205,7 @@ Tambah indeks hanya sesudah melihat pola query dan EXPLAIN ANALYZE pada data rep
 
 ## Kontrak audit
 
-Audit mencatat action, actor_id, entity_type, entity_id, occurred_at, request correlation ID, serta delta terredaksi. Jangan catat password, token, payload doa lengkap, nomor telepon lengkap, atau URL bertanda tangan di audit log. Audit pastoral P3-006 (`pastoral.viewed`, `*.purged`) hanya berisi jumlah dan cut-off, tanpa id baris.
+Audit mencatat action, actor_id, entity_type, entity_id, occurred_at, request correlation ID, serta delta terredaksi. Jangan catat password, token, payload doa lengkap, nomor telepon lengkap, atau URL bertanda tangan di audit log. Audit pastoral P3-006 (`pastoral.viewed`, `*.purged`) hanya berisi jumlah dan cut-off, tanpa id baris. Perubahan penerima dan pengaturan WhatsApp juga hanya mencatat empat digit terakhir nomor (keputusan 11-12-2026).
 
 ## Lifecycle staff P2-203
 
