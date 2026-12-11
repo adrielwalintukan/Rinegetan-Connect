@@ -42,3 +42,10 @@ test("NOT_CONFIGURED points to the ops README", async () => {
   assert.ok(markup.includes("WhatsApp belum dikonfigurasi"));
   assert.ok(markup.includes("ops/whatsapp/README.md"));
 });
+
+test("effects do not depend on the parent's per-render onNotification", () => {
+  const src = read("components/staff/WhatsAppManager.tsx");
+  assert.match(src, /\}, \[working\]\);/);
+  assert.match(src, /\}, \[initialStatus\]\);/);
+  assert.doesNotMatch(src, /\[working, onNotification\]/);
+});

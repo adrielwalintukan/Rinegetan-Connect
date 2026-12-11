@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Plus, RotateCw, Send, Trash2 } from "lucide-react";
 import { clientErrorMessage } from "@/lib/api/errors";
 
@@ -60,9 +60,12 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
     api("/api/staff/whatsapp/status", "GET").then(setStatus).catch(() => setStatusFailed(true));
   }, [initialStatus]);
   const working = status?.status === "WORKING";
+  // The parent recreates onNotification every render; a ref keeps this effect to one fetch per `working` change.
+  const notify = useRef(onNotification);
+  notify.current = onNotification;
   useEffect(() => {
-    if (working) api("/api/staff/whatsapp/groups", "GET").then((json) => setGroups(json.groups)).catch(() => onNotification("error", "Daftar grup gagal dimuat."));
-  }, [working, onNotification]);
+    if (working) api("/api/staff/whatsapp/groups", "GET").then((json) => setGroups(json.groups)).catch(() => notify.current("error", "Daftar grup gagal dimuat."));
+  }, [working]);
 
   const run = async (work: () => Promise<void>, failure: string) => {
     setBusy(true);
