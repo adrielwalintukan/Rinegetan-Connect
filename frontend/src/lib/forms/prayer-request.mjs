@@ -1,7 +1,7 @@
 // frontend/src/lib/forms/prayer-request.mjs
 import { PublicFormError, formFields, formText, isContact, submitPublicForm, turnstileToken } from "./public-form.mjs";
 
-export const PRAYER_CONSENT_VERSION = "draft-2026-11-02";
+export const PRAYER_CONSENT_VERSION = "2026-12-11-wa";
 export const PRAYER_SUCCESS = "Terima kasih. Permohonan doa Anda sudah kami terima.";
 const KEYS = ["name", "contact", "request", "wantsContact", "consent", "website", "turnstileToken"];
 

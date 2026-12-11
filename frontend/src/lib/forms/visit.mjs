@@ -1,7 +1,7 @@
 // frontend/src/lib/forms/visit.mjs
 import { PublicFormError, formFields, formText, isContact, submitPublicForm, turnstileToken } from "./public-form.mjs";
 
-export const VISIT_CONSENT_VERSION = "draft-2026-11-02";
+export const VISIT_CONSENT_VERSION = "2026-12-11-wa";
 export const VISIT_SUCCESS = "Terima kasih. Tim kami akan menghubungi Anda untuk menyambut kunjungan Anda.";
 const KEYS = ["name", "contact", "visitDate", "partySize", "message", "consent", "website", "turnstileToken"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

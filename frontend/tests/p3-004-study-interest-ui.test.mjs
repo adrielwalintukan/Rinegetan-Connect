@@ -5,7 +5,7 @@ const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 
 
 test("form shows purpose, 24-month retention and an unchecked consent box", () => {
   const form = read("components/learning/StudyInterestForm.tsx");
-  for (const text of ["Admin gereja", "24 bulan", "tidak dibagikan", "Saya setuju data ini disimpan", "/api/minat-belajar"]) assert.ok(form.includes(text), text);
+  for (const text of ["Admin gereja", "Data diteruskan lewat WhatsApp kepada pelayan yang bertugas dan disimpan di sistem paling lama 24 bulan, lalu dihapus. Pelayan diminta menghapus pesan WhatsApp setelah ditindaklanjuti.", "tidak dibagikan", "Saya setuju data ini disimpan", "/api/minat-belajar"]) assert.ok(form.includes(text), text);
   assert.ok(!/defaultChecked|checked=\{true\}/.test(form), "consent must not be pre-checked");
   assert.ok(!form.includes("dangerouslySetInnerHTML"));
 });

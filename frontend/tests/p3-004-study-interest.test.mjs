@@ -12,6 +12,7 @@ const deps = (over = {}) => {
     insertLead: async (row) => { calls.push(["insert", row]); }, ...over };
 };
 
+test("consent version is the 2026-12-11-wa copy", () => assert.equal(STUDY_INTEREST_CONSENT_VERSION, "2026-12-11-wa"));
 test("valid submission runs attempt rate, turnstile, submit rate, insert in order", async () => {
   const d = deps();
   const res = await submitStudyInterest(validInput(), d);
