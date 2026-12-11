@@ -1,4 +1,6 @@
 // frontend/src/app/api/minat-belajar/route.ts
+import { after } from "next/server";
+import { notifyStaff } from "@/lib/whatsapp/notify";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { publicErrorMessage } from "@/lib/api/errors";
 import { StudyInterestError, clientIp, hashFormIp, readFormBody, submitStudyInterest, verifyTurnstile } from "@/lib/forms/study-interest";
@@ -27,8 +29,9 @@ export async function POST(request: Request): Promise<Response> {
       return data === true;
     },
     insertLead: async (row) => {
-      const { error } = await admin.from("study_interest_leads").insert(row);
+      const { data, error } = await admin.from("study_interest_leads").insert(row).select("*").single();
       if (error) throw error;
+      after(() => notifyStaff(admin, "study_interest_leads", data));
     },
   });
   return Response.json(result.body, { status: result.status });

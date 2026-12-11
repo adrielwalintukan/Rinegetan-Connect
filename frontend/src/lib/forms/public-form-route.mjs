@@ -1,13 +1,14 @@
 // frontend/src/lib/forms/public-form-route.mjs
 import { publicErrorMessage } from "../api/errors.mjs";
+import { notifyStaff } from "../whatsapp/notify.mjs";
 import { PublicFormError, clientIp, hashFormIp, readFormBody, verifyTurnstile } from "./public-form.mjs";
 
 const unavailable = () => Response.json({ error: "Formulir sementara tidak tersedia." }, { status: 503 });
 
 /** Shared POST handler for public pastoral forms (same flow as /api/minat-belajar).
  * @param {Request} request
- * @param {{ table: string, submit: (input: unknown, deps: any) => Promise<{ status: number, body: object }>, createAdmin: () => any }} options */
-export async function postPublicForm(request, { table, submit, createAdmin }) {
+ * @param {{ table: string, submit: (input: unknown, deps: any) => Promise<{ status: number, body: object }>, createAdmin: () => any, schedule?: (task: () => Promise<unknown>) => void }} options */
+export async function postPublicForm(request, { table, submit, createAdmin, schedule }) {
   let input;
   try { input = await readFormBody(request); }
   catch (error) {
@@ -28,8 +29,9 @@ export async function postPublicForm(request, { table, submit, createAdmin }) {
       return data === true;
     },
     insertRow: async (/** @type {object} */ row) => {
-      const { error } = await admin.from(table).insert(row);
+      const { data, error } = await admin.from(table).insert(row).select("*").single();
       if (error) throw error;
+      schedule?.(() => notifyStaff(admin, table, data));
     },
   });
   return Response.json(result.body, { status: result.status });

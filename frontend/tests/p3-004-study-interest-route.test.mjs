@@ -5,6 +5,8 @@ import { validInput } from "./p3-004-study-interest.test.mjs";
 
 const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const modules = {
+  "next/server": dataUrl('export const after = (fn) => globalThis[Symbol.for("after-calls")]?.push(fn);'),
+  "@/lib/whatsapp/notify": dataUrl("export const notifyStaff = async () => ({ sent: 0, failed: 0 });"),
   "@/lib/supabase/admin": dataUrl('export const createSupabaseAdminClient = () => globalThis[Symbol.for("p3-004-admin")]();'),
   "@/lib/forms/study-interest": new URL("../src/lib/forms/study-interest.mjs", import.meta.url).href,
 };
@@ -16,7 +18,7 @@ function adminFor({ rate = true, insertError = null } = {}) {
   return {
     calls,
     async rpc(name, args) { calls.push(["rpc", name, args]); return { data: rate, error: null }; },
-    from(table) { return { async insert(row) { calls.push(["insert", table, row]); return { error: insertError }; } }; },
+    from(table) { return { insert(row) { calls.push(["insert", table, row]); return { select: () => ({ single: async () => ({ data: insertError ? null : { ...row, id: "row-1" }, error: insertError }) }) }; } }; },
   };
 }
 function setup({ admin = adminFor(), secret = "turnstile-secret", serverKey = "server-key", turnstile = true } = {}) {
@@ -67,4 +69,14 @@ test("database insert error is a generic 500", async () => {
   const res = await post(validInput());
   assert.equal(res.status, 500);
   assert.ok(!(await res.text()).includes("secret db detail"));
+});
+test("valid POST schedules exactly one notification; failed insert schedules none", async () => {
+  const scheduled = (globalThis[Symbol.for("after-calls")] = []);
+  setup();
+  assert.equal((await post(validInput())).status, 201);
+  assert.equal(scheduled.length, 1);
+  scheduled.length = 0;
+  setup({ admin: adminFor({ insertError: { code: "XX000", message: "x" } }) });
+  assert.equal((await post(validInput())).status, 500);
+  assert.equal(scheduled.length, 0);
 });

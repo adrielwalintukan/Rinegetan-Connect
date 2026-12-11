@@ -7,6 +7,7 @@ import { prayerInput, visitInput } from "./p3-005-prayer-visit.test.mjs";
 const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const lib = (name) => new URL(`../src/lib/forms/${name}.mjs`, import.meta.url).href;
 const modules = {
+  "next/server": dataUrl('export const after = (fn) => globalThis[Symbol.for("after-calls")]?.push(fn);'),
   "@/lib/supabase/admin": dataUrl('export const createSupabaseAdminClient = () => globalThis[Symbol.for("p3-005-admin")]();'),
   "@/lib/forms/public-form-route": lib("public-form-route"),
   "@/lib/forms/prayer-request": lib("prayer-request"),
@@ -19,7 +20,7 @@ function adminFor({ rate = true, insertError = null } = {}) {
   const calls = [];
   return { calls,
     async rpc(name, args) { calls.push(["rpc", name, args]); return { data: rate, error: null }; },
-    from(table) { return { async insert(row) { calls.push(["insert", table, row]); return { error: insertError }; } }; } };
+    from(table) { return { insert(row) { calls.push(["insert", table, row]); return { select: () => ({ single: async () => ({ data: insertError ? null : { ...row, id: "row-1" }, error: insertError }) }) }; } }; } };
 }
 function setup({ admin = adminFor(), secret = "turnstile-secret", serverKey = "server-key", turnstile = true } = {}) {
   globalThis[Symbol.for("p3-005-admin")] = () => admin;
@@ -62,4 +63,16 @@ test("routes enforce JSON, size, secrets, Turnstile, rate and generic errors", a
     const res = await post(route, route === prayer ? prayerInput() : visitInput());
     assert.equal(res.status, 500); assert.ok(!(await res.text()).includes("secret db detail"));
   }
+});
+
+test("valid prayer POST schedules exactly one notification; failed insert schedules none", async () => {
+  const scheduled = (globalThis[Symbol.for("after-calls")] = []);
+  setup();
+  const res = await post(prayer, prayerInput());
+  assert.equal(res.status, 201);
+  assert.equal(scheduled.length, 1);
+  scheduled.length = 0;
+  setup({ admin: adminFor({ insertError: { code: "XX000", message: "x" } }) });
+  assert.equal((await post(prayer, prayerInput())).status, 500);
+  assert.equal(scheduled.length, 0);
 });
