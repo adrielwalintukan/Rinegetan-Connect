@@ -31,8 +31,9 @@ Setiap kali `waha.env` diubah, jalankan `podman rm -f waha` lalu `./ops/whatsapp
 Skrip aman dijalankan berulang. Port host 3100 (3000 dipakai `next dev`). Container memakai `--restart=always` dan hanya mendengarkan `127.0.0.1:3100`.
 
 ## 4. Scan QR
-Buka `http://127.0.0.1:3100/dashboard`, login dengan akun dashboard, mulai sesi `default`, lalu scan QR
-dari WhatsApp di HP nomor bot (Perangkat tertaut). Status sesi menjadi `WORKING`.
+Buka `http://127.0.0.1:3100/dashboard`, login dengan akun dashboard. Bila baris worker WAHA bertanda ✕ merah,
+klik Edit (pensil) dan isi API Key dengan `WAHA_API_KEY`. Pakai sesi `default` (jangan "Start New"), klik ikon QR,
+lalu scan dari WhatsApp di HP nomor bot (Perangkat tertaut). Status sesi menjadi `WORKING`.
 
 ## 5. Tailscale Funnel
 ```powershell
@@ -55,4 +56,6 @@ Setelah reboot dan login, `status.ps1` harus menampilkan `WORKING` tanpa tindaka
 - **Sesi logout / status `SCAN_QR_CODE` atau `FAILED`:** coba restart sesi di dashboard; bila tetap, scan ulang QR (langkah 4).
 - **Nomor diblokir WhatsApp:** siapkan nomor bot baru, hapus volume lama (`podman rm -f waha; podman volume rm waha-sessions`),
   jalankan `start.ps1`, scan QR dengan nomor baru, lalu pilih ulang grup tujuan di portal.
+- **Port 3100 tidak menjawab padahal container `Up`** (terjadi 11-12-2026 setelah `podman machine` di-restart):
+  `podman machine ssh "podman network reload waha"`, lalu cek `status.ps1`. Sesi tidak perlu scan ulang.
 - **Cadangan sesi:** `./ops/whatsapp/backup-session.ps1` menyimpan `%USERPROFILE%\waha-backup\<tanggal>.tar`.
