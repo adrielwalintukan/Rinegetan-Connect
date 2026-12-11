@@ -111,9 +111,9 @@ test("retry: deleted source is 410; failed row re-sends through sendStaffNotific
   assert.equal(gone.status, 410); assert.equal((await gone.json()).error, "Data asli sudah dihapus.");
   const sent = [];
   const client = setup({ waha: { sendText: async (...a) => sent.push(a) }, client: clientFor({
-    whatsapp_messages: (q) => q.ops.some((o) => o[0] === "insert") ? { data: null, error: null } : { data: log, error: null },
+    whatsapp_messages: (q) => q.ops.some((o) => o[0] === "insert") ? { data: null, error: null } : { data: q.ops.some((o) => o[1] === "status") ? [] : log, error: null },
     prayer_requests: ok({ id: "s-1", name: "A", request: "doa", created_at: "2026-01-01T00:00:00Z" }),
-    whatsapp_recipients: ok({ id: "r-1", phone: "6281@c.us" }) }) });
+    whatsapp_recipients: ok({ id: "r-1", phone: "6281@c.us", active: true }) }) });
   assert.equal((await call("retry")).status, 200);
   assert.equal(sent.length, 1);
   assert.ok(client.calls.some((q) => q.table === "whatsapp_messages"));
