@@ -21,13 +21,14 @@ import {
 import type { MediaAlbum, MediaAsset } from "@/types/media";
 import type { ContentStatus } from "@/types/content";
 import { clientErrorMessage } from "@/lib/api/errors";
+import { can } from "@/lib/staff/permissions";
 import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 
 export interface MediaManagerProps {
   initialAssets: MediaAsset[];
   initialAlbums: MediaAlbum[];
-  role: "admin" | "editor";
+  permissions: string[];
   userEmail: string;
   onNotification: (type: "success" | "error", message: string) => void;
 }
@@ -35,9 +36,11 @@ export interface MediaManagerProps {
 export const MediaManager: React.FC<MediaManagerProps> = ({
   initialAssets,
   initialAlbums,
-  role,
+  permissions,
   onNotification,
 }) => {
+  const canEdit = can(permissions, "media.kelola");
+  const canDelete = can(permissions, "media.hapus");
   const [assets, setAssets] = useState<MediaAsset[]>(initialAssets);
   const [albums, setAlbums] = useState<MediaAlbum[]>(initialAlbums);
 
@@ -201,6 +204,25 @@ export const MediaManager: React.FC<MediaManagerProps> = ({
     }
   };
 
+  const handleGalleryToggle = async (asset: MediaAsset, shown: boolean) => {
+    try {
+      setIsSubmitting(true);
+      const res = await fetch("/api/staff/content/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entityType: "media_assets", id: asset.id, data: { show_in_gallery: shown } }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Gagal mengubah tampilan galeri");
+      setAssets((prev) => prev.map((item) => (item.id === asset.id ? { ...item, show_in_gallery: shown } : item)));
+      onNotification("success", shown ? "Gambar ini sekarang tampil di galeri." : "Gambar ini disembunyikan dari galeri.");
+    } catch (err) {
+      onNotification("error", clientErrorMessage(err, "Gagal mengubah tampilan galeri"));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleAlbumDownloadToggle = async (album: MediaAlbum, enabled: boolean) => {
     try {
       setIsSubmitting(true);
@@ -275,10 +297,10 @@ export const MediaManager: React.FC<MediaManagerProps> = ({
     }
   };
 
-  // Permanent delete (Admin exclusive)
+  // Permanent delete needs media.hapus
   const handleDelete = async (asset: MediaAsset) => {
-    if (role !== "admin") {
-      onNotification("error", "Hanya Admin yang dapat menghapus media secara permanen.");
+    if (!canDelete) {
+      onNotification("error", "Peran Anda tidak memiliki hak menghapus media.");
       return;
     }
 
@@ -344,7 +366,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({
             </div>
           </div>
 
-          <button
+          {canEdit && <button
             type="button"
             onClick={() => setIsUploadOpen(true)}
             disabled={isFrozen}
@@ -352,7 +374,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({
           >
             <Plus className="h-4 w-4" />
             <span>Unggah Foto Baru</span>
-          </button>
+          </button>}
         </div>
 
         {/* Progress Bar */}
@@ -591,11 +613,23 @@ export const MediaManager: React.FC<MediaManagerProps> = ({
                       className="h-5 w-5 accent-navy"
                     />
                   </label>
+                  {asset.category !== "pelayan" && (
+                    <label className="mt-2 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 text-xs font-semibold text-slate-700">
+                      <span>Tampilkan di galeri</span>
+                      <input
+                        type="checkbox"
+                        checked={asset.show_in_gallery !== false}
+                        disabled={isSubmitting}
+                        onChange={(e) => handleGalleryToggle(asset, e.target.checked)}
+                        className="h-5 w-5 accent-navy"
+                      />
+                    </label>
+                  )}
 
                   {/* Action Buttons */}
                   <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-1">
                     <div className="flex items-center gap-1">
-                      {asset.status !== "published" && (
+                      {canEdit && asset.status !== "published" && (
                         <button
                           type="button"
                           disabled={!canPublish || isSubmitting}
@@ -611,7 +645,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({
                         </button>
                       )}
 
-                      {asset.status === "published" && (
+                      {canEdit && asset.status === "published" && (
                         <button
                           type="button"
                           disabled={isSubmitting}
@@ -622,7 +656,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({
                         </button>
                       )}
 
-                      {!asset.hidden_at && (
+                      {canEdit && !asset.hidden_at && (
                         <button
                           type="button"
                           disabled={isSubmitting}
@@ -635,7 +669,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({
                       )}
                     </div>
 
-                    {role === "admin" && (
+                    {canDelete && (
                       <button
                         type="button"
                         disabled={isSubmitting}

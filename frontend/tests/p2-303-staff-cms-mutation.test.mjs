@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import { fileURLToPath } from "node:url";
 import {
   SUPPORTED_ENTITIES,
@@ -22,7 +23,6 @@ test("Supported entities and valid statuses constants are defined correctly", ()
   assert.deepEqual(SUPPORTED_ENTITIES, [
     "announcements",
     "events",
-    "departments",
     "schedules",
     "media_assets",
     "worship_services",
@@ -60,24 +60,24 @@ test("validateDeletePayload requires a non-empty, meaningful reason", () => {
 });
 
 test("assertCanMutateStatus allows both editor and admin", () => {
-  assert.doesNotThrow(() => assertCanMutateStatus("editor"));
-  assert.doesNotThrow(() => assertCanMutateStatus("admin"));
-  assert.throws(() => assertCanMutateStatus("guest"), /not_staff/);
-  assert.throws(() => assertCanMutateStatus(""), /not_staff/);
+  assert.doesNotThrow(() => assertCanMutateStatus(EDITOR, "announcements"));
+  assert.doesNotThrow(() => assertCanMutateStatus(ADMIN, "announcements"));
+  assert.throws(() => assertCanMutateStatus(["dasbor.lihat"], "announcements"), (err) => err.code === "forbidden");
+  assert.throws(() => assertCanMutateStatus([], "announcements"), (err) => err.code === "forbidden");
 });
 
 test("assertCanDeletePermanently allows only admin and strictly rejects editor", () => {
   // Admin is allowed
-  assert.doesNotThrow(() => assertCanDeletePermanently("admin"));
+  assert.doesNotThrow(() => assertCanDeletePermanently(ADMIN, "announcements"));
 
   // Editor is strictly rejected
   assert.throws(
-    () => assertCanDeletePermanently("editor"),
-    (err) => err.code === "not_admin" || err.message.includes("not_admin")
+    () => assertCanDeletePermanently(EDITOR, "announcements"),
+    (err) => err.code === "forbidden"
   );
 
   // Non-staff rejected
-  assert.throws(() => assertCanDeletePermanently("guest"), /not_admin/);
+  assert.throws(() => assertCanDeletePermanently(["dasbor.lihat"], "announcements"), (err) => err.code === "forbidden");
 });
 
 test("Content mutation API route files exist and define POST handlers", () => {

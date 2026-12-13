@@ -6,12 +6,12 @@ const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 
 
 test("tabs are Admin-only and the page loads pastoral rows only for Admin", () => {
   const dashboard = read("components/staff/StaffDashboard.tsx");
-  assert.match(dashboard, /role === "admin" \? \[[\s\S]*id: "prayer" as TabType, label: "Doa"[\s\S]*id: "visit" as TabType, label: "Kunjungan"/);
-  assert.match(dashboard, /tabId === "prayer"/); assert.match(dashboard, /tabId === "visit"/);
+  assert.match(dashboard, /may\("pastoral\.doa"\) \? <PrayerRequestManager[\s\S]*may\("pastoral\.kunjungan"\) \? <VisitManager/);
+  assert.match(dashboard, /if \(!tabs\.some\(\(tab\) => tab\.id === tabId\)\) return;/);
   const page = read("app/staff/(protected)/page.tsx");
-  assert.match(page, /staff\.role === "admin" \? await loadPastoralRows\(client, "prayer_requests"\)/);
-  assert.match(page, /staff\.role === "admin" \? await loadPastoralRows\(client, "visitor_submissions"\)/);
-  assert.match(page, /rawTab === "prayer"/); assert.match(page, /rawTab === "visit"/);
+  assert.match(page, /may\("pastoral\.doa"\) \? await loadPastoralRows\(client, "prayer_requests"\)/);
+  assert.match(page, /may\("pastoral\.kunjungan"\) \? await loadPastoralRows\(client, "visitor_submissions"\)/);
+  assert.match(page, /TAB_PERMISSION\[rawTab as TabType\]/);
 });
 test("managers render rows safely with status control and age", () => {
   const manager = read("components/staff/PastoralManagers.tsx");

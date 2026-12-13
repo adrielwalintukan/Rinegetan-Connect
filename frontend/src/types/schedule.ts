@@ -15,7 +15,6 @@ export interface Schedule {
   location: string;
   description: string | null;
   category: string;
-  department_id?: string | null;
   status: ContentStatus;
   position: number;
   created_at?: string;

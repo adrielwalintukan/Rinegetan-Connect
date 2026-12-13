@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { sendPendingNotifications } from "@/lib/notifications/dispatch";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
@@ -16,7 +18,9 @@ export async function POST(request: Request): Promise<Response> {
     const mutation = parseCourseMutation(input);
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
-    const data = await executeCourseMutation(client, mutation, staff.role);
+    const data = await executeCourseMutation(client, mutation, staff.permissions);
+    // Publishing puts a row in the notification outbox; send it now instead of waiting for the daily cron.
+    after(sendPendingNotifications);
     try {
       invalidateCourseReader({ revalidateTag, revalidatePath });
     } catch {

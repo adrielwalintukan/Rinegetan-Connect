@@ -1,4 +1,4 @@
--- supabase/tests/p7_002_form_insert_grants.test.sql
+-- supabase/tests/p7_004_form_insert_grants.test.sql
 -- service_role is INSERT-only on the pastoral tables; the form routes must insert without RETURNING.
 begin;
 select plan(6);

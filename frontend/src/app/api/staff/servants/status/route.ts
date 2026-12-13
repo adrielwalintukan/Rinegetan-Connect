@@ -16,7 +16,7 @@ export async function POST(request: Request): Promise<Response> {
     const parsed = parseBulkStatusInput(input);
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
-    const data = await runBulkStatus(client, staff.role, parsed);
+    const data = await runBulkStatus(client, staff.permissions, parsed);
     triggerPublicRevalidation("church_assignments");
     return Response.json({ success: true, data });
   } catch (error) {

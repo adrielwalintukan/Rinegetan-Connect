@@ -98,7 +98,7 @@ test("reading signs a one-minute URL only when RLS lets the reader see the lesso
 });
 
 test("routes, reader and form are wired", () => {
-  assert.match(read("app/api/staff/courses/attachment/route.ts"), /requireActiveStaff[\s\S]*attachLessonPdf[\s\S]*removeLessonPdf/);
+  assert.match(read("app/api/staff/courses/attachment/route.ts"), /requirePermission\(session, "pelajaran\.kelola"\)[\s\S]*attachLessonPdf[\s\S]*removeLessonPdf/);
   const reader = read("app/api/pelajari-alkitab/pdf/[lessonId]/route.ts");
   assert.match(reader, /signLessonPdf/);
   assert.match(reader, /Response\.redirect|status: 302/);

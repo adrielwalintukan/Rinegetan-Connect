@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
+import { requirePermission, StaffAccessError } from "@/lib/staff/server";
 import {
   validateUploadGuardrails,
   getStorageQuotaMetrics,
@@ -14,7 +14,7 @@ const MEDIA_CATEGORIES = ["ibadah", "pemuda", "sekolah_sabat", "sosial", "fellow
 export async function POST(request: Request) {
   try {
     const client = await createServerSupabaseClient();
-    const staff = await requireActiveStaff(client);
+    const staff = await requirePermission(client, "media.kelola");
 
     // 1. Periksa penggunaan kuota penyimpanan saat ini
     const { data: usageData, error: usageError } = await client
@@ -160,6 +160,8 @@ export async function POST(request: Request) {
         processing_state: "ready",
         consent_status: "pending",
         category,
+        // Flyers uploaded from a form say "false" so they stay out of the public gallery.
+        show_in_gallery: formData.get("show_in_gallery") !== "false",
         status: "draft",
         created_by: staff.user.id,
         updated_by: staff.user.id,

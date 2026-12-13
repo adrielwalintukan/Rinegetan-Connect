@@ -115,7 +115,7 @@
 ### Task 4: Skema database
 
 **Files:**
-- Create: `supabase/migrations/20261211000000_p7_001_whatsapp.sql`, `supabase/tests/p7_001_whatsapp.test.sql`
+- Create: `supabase/migrations/20261213000000_p7_003_whatsapp.sql`, `supabase/tests/p7_003_whatsapp.test.sql`
 
 **Interfaces:**
 - Produces:

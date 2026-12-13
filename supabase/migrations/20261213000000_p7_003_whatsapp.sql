@@ -1,6 +1,6 @@
--- Migration: 20261211000000_p7_001_whatsapp.sql
+-- Migration: 20261213000000_p7_003_whatsapp.sql
 -- WhatsApp (WAHA) integration: group settings, staff recipients, send log, and a flyer image for announcements.
--- Admin only, except that editors may read the log of group posts.
+-- Admin only, except that staff who may view announcements or worship services read the log of group posts.
 
 create table public.whatsapp_settings (
   id smallint primary key default 1 check (id = 1),
@@ -99,19 +99,19 @@ grant select, insert, update, delete on table
 
 create policy whatsapp_settings_admin on public.whatsapp_settings
 for all to authenticated
-using ((select private.is_admin())) with check ((select private.is_admin()));
+using ((select private.has_permission('hak_akses.kelola'))) with check ((select private.has_permission('hak_akses.kelola')));
 
 create policy whatsapp_recipients_admin on public.whatsapp_recipients
 for all to authenticated
-using ((select private.is_admin())) with check ((select private.is_admin()));
+using ((select private.has_permission('hak_akses.kelola'))) with check ((select private.has_permission('hak_akses.kelola')));
 
 create policy whatsapp_messages_select on public.whatsapp_messages
 for select to authenticated
-using ((select private.is_admin()) or (kind = 'group_post' and (select private.is_editor_or_admin())));
+using ((select private.has_permission('hak_akses.kelola')) or (kind = 'group_post' and ((select private.has_permission('konten.lihat')) or (select private.has_permission('ibadah.lihat')))));
 create policy whatsapp_messages_insert_admin on public.whatsapp_messages
-for insert to authenticated with check ((select private.is_admin()));
+for insert to authenticated with check ((select private.has_permission('hak_akses.kelola')));
 create policy whatsapp_messages_update_admin on public.whatsapp_messages
 for update to authenticated
-using ((select private.is_admin())) with check ((select private.is_admin()));
+using ((select private.has_permission('hak_akses.kelola'))) with check ((select private.has_permission('hak_akses.kelola')));
 create policy whatsapp_messages_delete_admin on public.whatsapp_messages
-for delete to authenticated using ((select private.is_admin()));
+for delete to authenticated using ((select private.has_permission('hak_akses.kelola')));

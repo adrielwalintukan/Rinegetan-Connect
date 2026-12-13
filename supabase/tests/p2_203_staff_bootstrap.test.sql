@@ -7,7 +7,7 @@ select ok(
   'bootstrap_first_admin exists'
 );
 select ok(
-  to_regprocedure('public.provision_invited_editor(uuid,text)') is not null,
+  to_regprocedure('public.provision_invited_editor(uuid,text,text)') is not null,
   'provision_invited_editor exists'
 );
 select ok(
@@ -26,7 +26,7 @@ select ok(
   coalesce((
     select prosecdef
     from pg_proc
-    where oid = to_regprocedure('public.provision_invited_editor(uuid,text)')
+    where oid = to_regprocedure('public.provision_invited_editor(uuid,text,text)')
   ), false),
   'provision_invited_editor is security definer'
 );
@@ -48,11 +48,11 @@ select ok(
   'authenticated can execute bootstrap_first_admin'
 );
 select ok(
-  not has_function_privilege('public', 'public.provision_invited_editor(uuid,text)', 'execute'),
+  not has_function_privilege('public', 'public.provision_invited_editor(uuid,text,text)', 'execute'),
   'PUBLIC cannot execute provision_invited_editor'
 );
 select ok(
-  has_function_privilege('authenticated', 'public.provision_invited_editor(uuid,text)', 'execute'),
+  has_function_privilege('authenticated', 'public.provision_invited_editor(uuid,text,text)', 'execute'),
   'authenticated can execute provision_invited_editor'
 );
 select ok(
@@ -246,9 +246,10 @@ select throws_ok(
   $$ select public.deactivate_staff('22222222-2222-2222-2222-222222222222', 'Again') $$,
   'P0001', 'target_not_editor', 'an inactive Editor cannot be deactivated twice'
 );
-select throws_ok(
+-- P7-002: a Superadmin may deactivate another Superadmin while one active Superadmin remains.
+select lives_ok(
   $$ select public.deactivate_staff('10000000-0000-0000-0000-000000000000', 'Admin') $$,
-  'P0001', 'target_not_editor', 'an Admin cannot be deactivated by this procedure'
+  'an Admin can be deactivated by another active Admin'
 );
 select throws_ok(
   $$ select public.deactivate_staff('11111111-1111-1111-1111-111111111111', 'Self') $$,

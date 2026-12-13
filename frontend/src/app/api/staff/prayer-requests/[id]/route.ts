@@ -20,7 +20,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     let input: unknown;
     try { input = await request.json(); } catch { return Response.json({ error: "Format permintaan tidak valid." }, { status: 400 }); }
     const status = parsePastoralStatus(input, TABLE);
-    return Response.json({ success: true, data: await updatePastoralStatus(client, TABLE, (await context.params).id, status, staff.role) });
+    return Response.json({ success: true, data: await updatePastoralStatus(client, TABLE, (await context.params).id, status, staff.permissions) });
   } catch (error) {
     const denied = staffAccessResponse(error);
     if (denied) return denied;

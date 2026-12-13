@@ -1,4 +1,4 @@
--- supabase/tests/p7_001_whatsapp.test.sql
+-- supabase/tests/p7_003_whatsapp.test.sql
 begin;
 select no_plan();
 -- Synthetic fixtures only; everything is rolled back.

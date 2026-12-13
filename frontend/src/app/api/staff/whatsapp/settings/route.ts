@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireActiveAdmin } from "@/lib/staff/server";
+import { requirePermission } from "@/lib/staff/server";
 import { AdminError, adminFailure, parseGroup, readJsonObject, requireJson, unwrap } from "@/lib/whatsapp/admin";
 
 export async function POST(request: Request): Promise<Response> {
@@ -7,10 +7,10 @@ export async function POST(request: Request): Promise<Response> {
     const wrongType = requireJson(request);
     if (wrongType) return wrongType;
     const client = await createServerSupabaseClient();
-    const admin = await requireActiveAdmin(client);
+    const admin = await requirePermission(client, "hak_akses.kelola");
     const group = parseGroup(await readJsonObject(request));
     const rows = unwrap(await client.from("whatsapp_settings")
-      .update({ ...group, updated_by: admin.id, updated_at: new Date().toISOString() }).eq("id", 1).select("id"));
+      .update({ ...group, updated_by: admin.user.id, updated_at: new Date().toISOString() }).eq("id", 1).select("id"));
     if (!rows.length) throw new AdminError("Pengaturan WhatsApp tidak ditemukan.", 404);
     return Response.json({ success: true });
   } catch (error) {

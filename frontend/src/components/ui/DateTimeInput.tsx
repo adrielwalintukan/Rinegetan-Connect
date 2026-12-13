@@ -477,7 +477,7 @@ export function DateTimeInput({
                 {/* Common Presets for Routine Schedules */}
                 {type === "time" && (
                   <div className="mt-3 flex flex-wrap gap-1.5">
-                    {["08:45", "09:00", "10:30", "18:00"].map((preset) => (
+                    {["08:30", "08:45", "09:00", "10:30", "18:00", "19:00"].map((preset) => (
                       <button
                         key={preset}
                         type="button"

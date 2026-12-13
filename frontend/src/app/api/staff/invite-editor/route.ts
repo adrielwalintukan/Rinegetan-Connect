@@ -2,7 +2,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   StaffAccessError,
-  requireActiveAdmin,
+  requirePermission,
 } from "@/lib/staff/server";
 import { parseInviteEditorPayload } from "@/lib/staff/validation";
 
@@ -23,7 +23,12 @@ export async function POST(request: Request) {
   try {
     const payload = parseInviteEditorPayload(await request.json());
     const client = await createServerSupabaseClient();
-    await requireActiveAdmin(client);
+    const staff = await requirePermission(client, "staf.kelola");
+    // Checked before the email goes out; provision_invited_editor enforces it again. Only Superadmin holds
+    // hak_akses.kelola (save_role_permissions refuses to grant it), so it marks a Superadmin caller.
+    if (payload.roleCode === "admin" && !staff.permissions.includes("hak_akses.kelola")) {
+      return Response.json({ error: "forbidden" }, { status: 403 });
+    }
 
     const adminClient = createSupabaseAdminClient();
     // Default (locked) invite template returns the session in the URL fragment; /auth/confirm reads it
@@ -50,6 +55,7 @@ export async function POST(request: Request) {
       {
         p_target_user_id: inviteData.user.id,
         p_display_name: payload.displayName,
+        p_role_code: payload.roleCode,
       },
     );
 
@@ -58,6 +64,12 @@ export async function POST(request: Request) {
 
       if (provisionError?.message === "target_already_staff") {
         return Response.json({ error: "staff_conflict" }, { status: 409 });
+      }
+      if (provisionError?.message === "superadmin_only") {
+        return Response.json({ error: "forbidden" }, { status: 403 });
+      }
+      if (provisionError?.message === "role_unknown") {
+        return Response.json({ error: "validation_error" }, { status: 400 });
       }
 
       return Response.json({ error: "provision_failed" }, { status: 502 });

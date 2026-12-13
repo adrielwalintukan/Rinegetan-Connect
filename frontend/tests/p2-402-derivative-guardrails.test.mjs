@@ -170,7 +170,7 @@ test("Staff media upload API route exists and declares POST handler", async () =
   assert.ok(existsSync(routePath), "Upload route file must exist");
   const routeContent = readFileSync(routePath, "utf8");
   assert.match(routeContent, /export async function POST/);
-  assert.match(routeContent, /requireActiveStaff/);
+  assert.match(routeContent, /requirePermission\(client, "media\.kelola"\)/);
   assert.match(routeContent, /createJpegDerivative/);
   assert.match(routeContent, /validateUploadGuardrails/);
   assert.match(routeContent, /getStorageQuotaMetrics/);

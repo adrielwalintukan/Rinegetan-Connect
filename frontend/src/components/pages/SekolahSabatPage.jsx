@@ -4,16 +4,8 @@ import { Reveal } from "@/components/motion/Reveal";
 import { PageHero, Accent } from "@/components/sections/PageHero";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SABBATH, IMAGES } from "@/data/content";
+import { weeklyRows } from "@/lib/weekly-schedule";
 
-const DAYS_ID = [
-    "Minggu",
-    "Senin",
-    "Selasa",
-    "Rabu",
-    "Kamis",
-    "Jumat",
-    "Sabat (Sabtu)",
-];
 
 const OBJECT_FIT = {
     contain: "object-contain",
@@ -26,13 +18,7 @@ const OBJECT_FIT = {
  */
 export default function SekolahSabatPage({ initialSchedules = null, sectionMedia = null, catalog = null }) {
     const materials = catalog?.status === "available" && Array.isArray(catalog.classes) ? catalog.classes : [];
-    const weekly = initialSchedules !== null
-        ? initialSchedules.map((s) => ({
-            day: s.day || (s.day_of_week !== undefined ? DAYS_ID[s.day_of_week] : "Sabat (Sabtu)"),
-            name: s.name || s.title,
-            time: s.time || (s.start_time ? `${s.start_time.slice(0, 5)} WITA` : "08.45 WITA"),
-        }))
-        : SABBATH.weekly;
+    const weekly = initialSchedules !== null ? weeklyRows(initialSchedules) : SABBATH.weekly;
     const media = sectionMedia?.sekolah_sabat;
     return (
         <section data-testid="sekolah-sabat-page" className="pb-20 sm:pb-28">

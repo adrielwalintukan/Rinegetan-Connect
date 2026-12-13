@@ -22,11 +22,11 @@ export function parseImportInput(input) {
 
 /**
  * dryRun: parse and annotate only, no writes. Otherwise one RPC call that creates people and draft assignments atomically.
- * @param {any} client session client (RLS decides who may write) @param {string} role
+ * @param {any} client session client (RLS decides who may write) @param {string[]} permissions
  * @param {{ termYear: number, text: string, dryRun: boolean }} input
  */
-export async function runRosterImport(client, role, { termYear, text, dryRun }) {
-  assertCanMutateStatus(role);
+export async function runRosterImport(client, permissions, { termYear, text, dryRun }) {
+  assertCanMutateStatus(permissions, "church_people");
   const parsed = parseServantRoster(text);
   if (parsed.rows.length === 0) throw bad("Tidak ada nama yang dikenali. Periksa format: judul bagian dengan *tanda bintang*, lalu satu nama per baris.");
   if (parsed.rows.length > MAX_IMPORT_ROWS) throw bad(`Terlalu banyak baris (${parsed.rows.length}); maksimal ${MAX_IMPORT_ROWS} per impor.`);
@@ -66,9 +66,9 @@ export function parseBulkStatusInput(input) {
   return { termYear, from, to };
 }
 
-/** Changes the status of every assignment of one term year that has status `from`; RLS limits it to Editor and Admin. */
-export async function runBulkStatus(client, role, { termYear, from, to }) {
-  assertCanMutateStatus(role);
+/** Changes the status of every assignment of one term year that has status `from`; RLS limits it to jemaat.kelola. */
+export async function runBulkStatus(client, permissions, { termYear, from, to }) {
+  assertCanMutateStatus(permissions, "church_assignments");
   const { data, error } = await client.from("church_assignments").update({ status: to }).eq("term_year", termYear).eq("status", from).select("id");
   if (error) throw error;
   return { changed: (data ?? []).length };

@@ -29,6 +29,6 @@ export async function POST(request: Request, context: Context): Promise<Response
     const decision = parseCourseImportDecision(input);
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
-    return Response.json({ success: true, data: await decideCourseImport(client, id, decision, staff.role) });
+    return Response.json({ success: true, data: await decideCourseImport(client, id, decision, staff.permissions) });
   } catch (error) { return failure(error); }
 }

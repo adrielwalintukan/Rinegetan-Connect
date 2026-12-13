@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import { parseCourseMutation, executeCourseMutation, CourseMutationError } from "../src/lib/courses/mutations.mjs";
 import { clientFor, course, lesson, id } from "./helpers/course-client.mjs";
 const save = (data = course, extra = {}) => ({ entity: "courses", action: "save", data, ...extra });
@@ -66,25 +67,25 @@ test("create writes only form fields plus Draft and returns the database row", a
   for (const [entity, data] of [["courses", course], ["course_lessons", lesson]]) {
     const row = { ...data, id, status: "draft", created_by: id };
     const client = clientFor({ data: row });
-    assert.deepEqual(await executeCourseMutation(client, { entity, action: "save", data }, "editor"), row);
+    assert.deepEqual(await executeCourseMutation(client, { entity, action: "save", data }, EDITOR), row);
     assert.deepEqual(client.calls, [["from", entity], ["insert", { ...data, status: "draft" }], ["select", undefined], ["single"]]);
   }
 });
 test("save Published preserves status; status action only updates status", async () => {
   const row = { ...course, id, status: "published" }, client = clientFor({ data: row });
-  assert.deepEqual(await executeCourseMutation(client, save(course, { id }), "admin"), row);
+  assert.deepEqual(await executeCourseMutation(client, save(course, { id }), ADMIN), row);
   assert.deepEqual(client.calls, [["from", "courses"], ["update", course], ["eq", "id", id], ["select", undefined], ["single"]]);
   const statusClient = clientFor({ data: { ...row, status: "archived" } });
-  await executeCourseMutation(statusClient, { entity: "courses", action: "status", id, status: "archived" }, "editor");
+  await executeCourseMutation(statusClient, { entity: "courses", action: "status", id, status: "archived" }, EDITOR);
   assert.deepEqual(statusClient.calls[1], ["update", { status: "archived" }]);
 });
 test("only Admin deletes; validation and role check precede all queries", async () => {
   const client = clientFor({ data: { id } });
-  await assert.rejects(executeCourseMutation(client, { entity: "courses", action: "delete", id }, "editor"), (e) => e.status === 403);
+  await assert.rejects(executeCourseMutation(client, { entity: "courses", action: "delete", id }, EDITOR), (e) => e.status === 403);
   await assert.rejects(executeCourseMutation(client, save(), "guest"), (e) => e.status === 403);
-  await assert.rejects(executeCourseMutation(client, save({ ...course, status: "published" }), "admin"), (e) => e.status === 400);
+  await assert.rejects(executeCourseMutation(client, save({ ...course, status: "published" }), ADMIN), (e) => e.status === 400);
   assert.deepEqual(client.calls, []);
-  assert.deepEqual(await executeCourseMutation(client, { entity: "courses", action: "delete", id }, "admin"), { id });
+  assert.deepEqual(await executeCourseMutation(client, { entity: "courses", action: "delete", id }, ADMIN), { id });
   assert.deepEqual(client.calls, [["from", "courses"], ["delete"], ["eq", "id", id], ["select", "id"], ["single"]]);
 });
 test("missing rows and database failures become safe errors with clear conflicts", async () => {
@@ -94,7 +95,7 @@ test("missing rows and database failures become safe errors with clear conflicts
     [{ error: { code: "23514" } }, 400, /valid|lengkap/i], [{ error: { code: "42501" } }, 403, /izin/i], [{ error: { code: "XX000" } }, 500, /kesalahan/i],
   ]) {
     const client = clientFor({ ...result, ...(result.error ? { error: { ...result.error, message: "PRIVATE_SENTINEL", details: "PRIVATE_SENTINEL" } } : {}) });
-    await assert.rejects(executeCourseMutation(client, save(course, { id }), "admin"), (e) => e instanceof CourseMutationError && e.status === status && pattern.test(e.message) && !e.message.includes("PRIVATE_SENTINEL"));
+    await assert.rejects(executeCourseMutation(client, save(course, { id }), ADMIN), (e) => e instanceof CourseMutationError && e.status === status && pattern.test(e.message) && !e.message.includes("PRIVATE_SENTINEL"));
   }
-  await assert.rejects(executeCourseMutation(clientFor({ throws: new Error("PRIVATE_SENTINEL") }), save(), "admin"), (e) => e.status === 500 && !e.message.includes("PRIVATE_SENTINEL"));
+  await assert.rejects(executeCourseMutation(clientFor({ throws: new Error("PRIVATE_SENTINEL") }), save(), ADMIN), (e) => e.status === 500 && !e.message.includes("PRIVATE_SENTINEL"));
 });

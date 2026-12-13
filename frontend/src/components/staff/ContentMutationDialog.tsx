@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { clientErrorMessage } from "@/lib/api/errors";
 import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
+import { FlyerField } from "./FlyerField";
 import { DateTimeInput, toDateTimeLocalValue } from "@/components/ui/DateTimeInput";
 import type { MediaAsset } from "@/types/media";
 
@@ -16,7 +17,7 @@ interface ContentMutationDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: Record<string, unknown>) => Promise<void>;
-  entityType: "announcements" | "events" | "schedules" | "departments";
+  entityType: "announcements" | "events" | "schedules";
   initialData?: Record<string, unknown> | null;
   mediaAssets?: MediaAsset[];
   isSaving: boolean;
@@ -24,7 +25,7 @@ interface ContentMutationDialogProps {
 
 function getInitialFormData(
   initialData?: Record<string, unknown> | null,
-  entityType?: "announcements" | "events" | "schedules" | "departments"
+  entityType?: "announcements" | "events" | "schedules"
 ): Record<string, unknown> {
   if (initialData) {
     if (entityType === "events") {
@@ -116,9 +117,6 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
       if (trimmed.cover_asset_id === "") {
         trimmed.cover_asset_id = null;
       }
-      if (trimmed.department_id === "") {
-        trimmed.department_id = null;
-      }
       await onSave(trimmed);
       onClose();
     } catch (err) {
@@ -130,7 +128,6 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
     announcements: "Pengumuman",
     events: "Kegiatan",
     schedules: "Jadwal Rutin",
-    departments: "Departemen",
   };
 
   const isEditing = Boolean(initialData?.id);
@@ -162,14 +159,12 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
           {/* Title or Name */}
           <div>
             <label htmlFor="content-title" className={LABEL}>
-              {entityType === "departments" || entityType === "schedules"
-                ? "Nama"
-                : "Judul"}
+              {entityType === "schedules" ? "Nama" : "Judul"}
             </label>
             <input
               id="content-title"
               type="text"
-              name={entityType === "departments" || entityType === "schedules" ? "name" : "title"}
+              name={entityType === "schedules" ? "name" : "title"}
               value={String(formData.name || formData.title || "")}
               onChange={handleChange}
               required
@@ -277,27 +272,26 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
                   className={FIELD}
                 />
               </div>
+
+              <FlyerField
+                value={String(formData.cover_asset_id || "")}
+                onChange={(assetId) => setFormData((prev) => ({ ...prev, cover_asset_id: assetId }))}
+                assets={mediaAssets}
+                title={String(formData.title || "")}
+                disabled={isSaving}
+              />
             </>
           )}
 
-          {/* Optional cover (events) / flyer (announcements) */}
-          {(entityType === "events" || entityType === "announcements") && mediaAssets && mediaAssets.length > 0 && (
+          {/* Announcement flyer (events use FlyerField above) */}
+          {entityType === "announcements" && mediaAssets && mediaAssets.length > 0 && (
             <SelectDropdown
-              label={entityType === "announcements" ? "Flyer (opsional)" : "Foto Sampul (Opsional)"}
+              label="Flyer (opsional)"
               name="cover_asset_id"
               value={String(formData.cover_asset_id || "")}
-              onChange={(val) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  cover_asset_id: val ? String(val) : "",
-                }))
-              }
+              onChange={(val) => setFormData((prev) => ({ ...prev, cover_asset_id: val ? String(val) : "" }))}
               options={[
-                {
-                  value: "",
-                  label: entityType === "announcements" ? "Tanpa Flyer" : "Tanpa Foto Sampul (Hanya Teks & Badge)",
-                  description: entityType === "announcements" ? "Pengumuman tampil sebagai teks saja" : "Kartu kegiatan akan tampil rapi tanpa gambar latar",
-                },
+                { value: "", label: "Tanpa Flyer", description: "Pengumuman tampil sebagai teks saja" },
                 ...mediaAssets.map((asset) => ({
                   value: asset.id,
                   label: asset.alt_text || asset.caption || asset.storage_path.split("/").pop() || "Foto",
@@ -311,19 +305,19 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
           {entityType !== "schedules" && (
           <div>
             <label htmlFor="content-summary" className={LABEL}>
-              {entityType === "departments" ? <>Deskripsi{OPTIONAL}</> : "Ringkasan Singkat"}
+              Ringkasan Singkat
             </label>
             <textarea
               id="content-summary"
-              name={entityType === "departments" ? "description" : "summary"}
-              value={String(formData.description || formData.summary || "")}
+              name="summary"
+              value={String(formData.summary || "")}
               onChange={handleChange}
               required={entityType === "announcements" || entityType === "events"}
-              maxLength={entityType === "departments" ? undefined : 500}
+              maxLength={500}
               rows={2}
               className={FIELD}
             />
-            {entityType !== "departments" && <p className="mt-1 text-xs text-slate-500">Tampil di kartu daftar. Maksimal 500 karakter.</p>}
+            <p className="mt-1 text-xs text-slate-500">Tampil di kartu daftar. Maksimal 500 karakter.</p>
           </div>
           )}
 

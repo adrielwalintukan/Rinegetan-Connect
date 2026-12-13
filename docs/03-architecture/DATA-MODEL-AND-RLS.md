@@ -36,7 +36,7 @@ sabbath_content_cache, sabbath_offline_manifests, notification_preferences, push
 
 ### Tabel WhatsApp (keputusan 11-12-2026)
 
-Migration: `20261211000000_p7_001_whatsapp.sql`. Keputusan dan rancangan: [spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md).
+Migration: `20261213000000_p7_003_whatsapp.sql`. Keputusan dan rancangan: [spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md).
 
 | Tabel | Isi | Akses |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ Memuat title, slug, summary, body, starts_at, ends_at, all_day, timezone, venue,
 
 ### announcements (cover_asset_id, 11-12-2026)
 
-Migration `20261211000000_p7_001_whatsapp.sql` menambah `cover_asset_id` (FK ke `media_assets`, sama seperti `events`). Sebelumnya tabel `announcements` belum memiliki gambar. Aturan consent media untuk sampul acara berlaku juga untuk pengumuman, dan halaman pengumuman publik menampilkan flyer bila ada.
+Migration `20261213000000_p7_003_whatsapp.sql` menambah `cover_asset_id` (FK ke `media_assets`, sama seperti `events`). Sebelumnya tabel `announcements` belum memiliki gambar. Aturan consent media untuk sampul acara berlaku juga untuk pengumuman, dan halaman pengumuman publik menampilkan flyer bila ada.
 
 ### schedules dan schedule_exceptions
 

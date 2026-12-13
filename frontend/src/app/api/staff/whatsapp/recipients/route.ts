@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireActiveAdmin } from "@/lib/staff/server";
+import { requirePermission } from "@/lib/staff/server";
 import { adminFailure, parseRecipient, readJsonObject, requireJson, unwrap } from "@/lib/whatsapp/admin";
 
 export async function POST(request: Request): Promise<Response> {
@@ -7,7 +7,7 @@ export async function POST(request: Request): Promise<Response> {
     const wrongType = requireJson(request);
     if (wrongType) return wrongType;
     const client = await createServerSupabaseClient();
-    await requireActiveAdmin(client);
+    await requirePermission(client, "hak_akses.kelola");
     const row = parseRecipient(await readJsonObject(request), false);
     return Response.json({ success: true, data: unwrap(await client.from("whatsapp_recipients").insert(row).select().single()) });
   } catch (error) {

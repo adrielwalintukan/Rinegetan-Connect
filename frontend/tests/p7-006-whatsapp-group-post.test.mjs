@@ -12,7 +12,7 @@ const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).t
 const modules = {
   "@/lib/supabase/server": dataUrl(`export const createServerSupabaseClient = async () => ({});`),
   "@/lib/supabase/admin": dataUrl(`export const createSupabaseAdminClient = () => globalThis[Symbol.for("p7-006")].admin;`),
-  "@/lib/staff/server": dataUrl(`export const requireActiveStaff = async () => { const s = globalThis[Symbol.for("p7-006")]; if (s.deny) { const e = new Error(s.deny); e.name = "StaffAccessError"; e.code = s.deny; throw e; } return { role: "editor", user: { id: "editor-1" } }; };`),
+  "@/lib/staff/server": dataUrl(`export const requirePermission = async (_client, code) => { const s = globalThis[Symbol.for("p7-006")]; (s.asked ??= []).push(code); if (s.deny) { const e = new Error(s.deny); e.name = "StaffAccessError"; e.code = s.deny; throw e; } return { role: "editor", permissions: [code], user: { id: "editor-1" } }; };`),
   "@/lib/whatsapp/client": dataUrl(`export const wahaFromEnv = () => globalThis[Symbol.for("p7-006")].waha;`),
   "@/lib/whatsapp/admin": new URL("../src/lib/whatsapp/admin.mjs", import.meta.url).href,
   "@/lib/whatsapp/group-post": new URL("../src/lib/whatsapp/group-post.mjs", import.meta.url).href,
@@ -59,6 +59,13 @@ const post = (body = { source_table: "announcements", source_id: "a-1" }) =>
 test("anonymous gets 401", async () => {
   setup({ deny: "not_authenticated", admin: fakeAdmin(), waha: fakeWaha() });
   assert.equal((await post()).status, 401);
+});
+
+test("each source table asks for its own manage right", async () => {
+  setup({ admin: fakeAdmin(), waha: fakeWaha() });
+  await post();
+  await post({ source_table: "worship_services", source_id: "w-1" });
+  assert.deepEqual(globalThis[G].asked, ["konten.kelola", "ibadah.kelola"]);
 });
 
 test("a draft announcement gets 409", async () => {

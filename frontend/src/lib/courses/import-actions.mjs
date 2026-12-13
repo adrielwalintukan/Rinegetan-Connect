@@ -1,5 +1,6 @@
 import { CourseImportError, MAX_IMPORT_BYTES } from "./imports.mjs";
 import { publicErrorMessage } from "../api/errors.mjs";
+import { can } from "../staff/permissions.mjs";
 
 export const IMPORT_LIST_COLUMNS = "id, status, course_title, course_slug, lesson_count, source_name, source_url, rights_holder, license_name, license_url, license_notes, created_by, created_at, reviewed_by, reviewed_at, review_note, course_id";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,18 +27,18 @@ export function importId(value) {
   if (typeof value !== "string" || !uuid.test(value)) throw new CourseImportError("Impor tidak valid.", 400);
   return value;
 }
-/** @param {'admin' | 'editor'} role */
-function staffOnly(role) {
-  if (role !== "admin" && role !== "editor") throw new CourseImportError("Hanya staff aktif yang dapat mengimpor materi.", 403);
+/** @param {string[]} permissions */
+function staffOnly(permissions) {
+  if (!can(permissions, "pelajaran.kelola")) throw new CourseImportError("Peran Anda tidak memiliki hak mengimpor materi.", 403);
 }
 
 /** Insert a validated file as pending staging; lifecycle columns are set by the database.
  * @param {import('@supabase/supabase-js').SupabaseClient} client
  * @param {import('../../types/courses').CourseImportPayload} payload
- * @param {'admin' | 'editor'} role
+ * @param {string[]} permissions
  */
-export async function createCourseImport(client, payload, role) {
-  staffOnly(role);
+export async function createCourseImport(client, payload, permissions) {
+  staffOnly(permissions);
   const { data, error } = await client.from("course_imports").insert({
     payload,
     course_title: payload.course.title,
@@ -123,9 +124,9 @@ export function parseCourseImportDecision(value) {
 }
 
 /** @param {import('@supabase/supabase-js').SupabaseClient} client @param {string} id
- * @param {{ action: 'approve' } | { action: 'reject', note: string }} decision @param {'admin' | 'editor'} role */
-export async function decideCourseImport(client, id, decision, role) {
-  if (role !== "admin") throw new CourseImportError("Hanya Admin yang dapat menyetujui atau menolak impor.", 403);
+ * @param {{ action: 'approve' } | { action: 'reject', note: string }} decision @param {string[]} permissions */
+export async function decideCourseImport(client, id, decision, permissions) {
+  if (!can(permissions, "pelajaran.setujui_impor")) throw new CourseImportError("Peran Anda tidak memiliki hak menyetujui atau menolak impor.", 403);
   if (decision.action === "approve") {
     const { data, error } = await client.rpc("approve_course_import", { p_import_id: id });
     if (error || !data) throw importFailure(error);

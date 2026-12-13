@@ -2,6 +2,7 @@
 // Synthetic names only ("Kel. Contoh", "Pdt. Contoh", "Nama A") — never real congregation members.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import {
   SERVICE_TYPES, duplicateForNextWeek, filledRoles, formatServiceDate, formatTimeRange, lastStartTime, leadRoles,
   normalizeWorshipForm, possibleDuplicates, templateRoles, upcomingServices, whatsappText,
@@ -96,7 +97,7 @@ test("staff list and form render the roster safely for each role", async () => {
   const html = (path, name, props) => renderToStaticMarkup(React.createElement(load(path)[name], props));
   const future = { ...sabat, service_date: "2099-01-03", roles: [...sabat.roles, { role: "<script>x</script>", names: ["<b>Nama</b>"] }] };
   const list = (role) => html("src/components/staff/WorshipServiceManager.tsx", "WorshipServiceManager",
-    { initialServices: [future, { ...future, id: "s2" }], role, onNotification() {} });
+    { initialServices: [future, { ...future, id: "s2" }], permissions: role === "admin" ? ADMIN : EDITOR, onNotification() {} });
   const admin = list("admin");
   for (const text of ["Salin teks WhatsApp", "Duplikat ke minggu berikut", "Kemungkinan ganda", "Sabat, 3 Januari 2099", "4 peran terisi · 1 belum terisi", 'aria-label="Hapus jadwal permanen"']) {
     assert.ok(admin.includes(text), text);
@@ -125,7 +126,7 @@ test("public section folds long rosters, hides empty roles and renders nothing w
   const markup = html([sabat, bwa]);
   assert.match(markup, /Jadwal Pelayanan Ibadah/);
   assert.match(markup, /<dt[^>]*>Khotbah<\/dt><dd[^>]*>Pdt\. Contoh<\/dd>/);
-  assert.match(markup, /<details[^>]*>[\s\S]*Lihat semua petugas \(3\)/);
+  assert.match(markup, /<details[^>]*>[\s\S]*Petugas lainnya \(2\)/, "the preacher shown above is not counted again");
   assert.match(markup, /<ol[^>]*><li>Nama A<\/li><li>Nama B<\/li><\/ol>/);
   assert.doesNotMatch(markup, /Doa Syafaat/);
   assert.match(markup, /Atas nama Kel\. Contoh/);

@@ -16,25 +16,25 @@ select results_eq(
 );
 
 -- 2. Tables exist
-select ok(to_regclass('public.departments') is not null, 'departments table exists');
+select ok(to_regclass('public.departments') is null, 'departments table was retired in P6-014');
 select ok(to_regclass('public.announcements') is not null, 'announcements table exists');
 select ok(to_regclass('public.events') is not null, 'events table exists');
 
--- 3. Departments columns & constraints
-select ok(exists (
+-- 3. No content table still points at the retired departments
+select ok(not exists (
   select 1 from information_schema.columns
-  where table_schema = 'public' and table_name = 'departments' and column_name = 'slug'
-), 'departments has slug column');
+  where table_schema = 'public' and table_name = 'announcements' and column_name = 'department_id'
+), 'announcements has no department_id');
 
-select ok(exists (
-  select 1 from pg_constraint
-  where conrelid = to_regclass('public.departments') and contype = 'u'
-), 'departments has unique constraint (slug)');
+select ok(not exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'events' and column_name = 'department_id'
+), 'events has no department_id');
 
-select ok(exists (
-  select 1 from pg_constraint
-  where conrelid = to_regclass('public.departments') and contype = 'p'
-), 'departments has primary key');
+select ok(not exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'media_albums' and column_name = 'department_id'
+), 'media_albums has no department_id');
 
 -- 4. Announcements columns & constraints
 select ok(exists (
@@ -66,16 +66,17 @@ select ok(exists (
 ), 'events has ends_at >= starts_at check constraint');
 
 -- 6. Indexes exist
-select ok(to_regclass('public.idx_departments_status') is not null, 'departments status index exists');
+select ok(to_regclass('public.idx_departments_status') is null, 'departments status index is gone');
 select ok(to_regclass('public.idx_announcements_status') is not null, 'announcements status index exists');
 select ok(to_regclass('public.idx_announcements_published_at') is not null, 'announcements published_at index exists');
 select ok(to_regclass('public.idx_events_status_starts_at') is not null, 'events status starts_at index exists');
-select ok(to_regclass('public.idx_events_department') is not null, 'events department index exists');
+select ok(to_regclass('public.idx_events_department') is null, 'events department index is gone');
 
--- 7. RLS enabled on all three tables
-select ok((
-  select relrowsecurity from pg_class where oid = to_regclass('public.departments')
-), 'departments has RLS enabled');
+-- 7. RLS enabled on the content tables
+select ok(not exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'schedules' and column_name = 'department_id'
+), 'schedules has no department_id');
 
 select ok((
   select relrowsecurity from pg_class where oid = to_regclass('public.announcements')
@@ -88,18 +89,14 @@ select ok((
 -- 8. Seed fixture data under postgres superuser/service role
 savepoint test_fixtures;
 
-insert into public.departments (id, name, slug, status)
-values ('11111111-1111-4111-8111-111111111111', 'Pelayanan Pemuda', 'pelayanan-pemuda', 'published'),
-       ('22222222-2222-4222-8222-222222222222', 'Departemen Rahasia', 'departemen-rahasia', 'draft');
+insert into public.announcements (id, title, slug, summary, body, status, published_at)
+values ('33333333-3333-4333-8333-333333333333', 'Warta Sabat Ini', 'warta-sabat-ini', 'Ringkasan warta', 'Isi lengkap warta', 'published', now()),
+       ('44444444-4444-4444-8444-444444444444', 'Draft Warta', 'draft-warta', 'Ringkasan draft', 'Isi draft', 'draft', null),
+       ('55555555-5555-4555-8555-555555555555', 'Arsip Warta', 'arsip-warta', 'Ringkasan arsip', 'Isi arsip', 'archived', now() - interval '10 days');
 
-insert into public.announcements (id, title, slug, summary, body, department_id, status, published_at)
-values ('33333333-3333-4333-8333-333333333333', 'Warta Sabat Ini', 'warta-sabat-ini', 'Ringkasan warta', 'Isi lengkap warta', '11111111-1111-4111-8111-111111111111', 'published', now()),
-       ('44444444-4444-4444-8444-444444444444', 'Draft Warta', 'draft-warta', 'Ringkasan draft', 'Isi draft', '11111111-1111-4111-8111-111111111111', 'draft', null),
-       ('55555555-5555-4555-8555-555555555555', 'Arsip Warta', 'arsip-warta', 'Ringkasan arsip', 'Isi arsip', '11111111-1111-4111-8111-111111111111', 'archived', now() - interval '10 days');
-
-insert into public.events (id, title, slug, summary, starts_at, ends_at, department_id, status, published_at)
-values ('66666666-6666-4666-8666-666666666666', 'Kebaktian Sabat', 'kebaktian-sabat', 'Ibadah bersama', now(), now() + interval '2 hours', '11111111-1111-4111-8111-111111111111', 'published', now()),
-       ('77777777-7777-4777-8777-777777777777', 'Rapat Internal Draft', 'rapat-internal-draft', 'Rapat komite', now(), now() + interval '1 hours', '11111111-1111-4111-8111-111111111111', 'draft', null);
+insert into public.events (id, title, slug, summary, starts_at, ends_at, status, published_at)
+values ('66666666-6666-4666-8666-666666666666', 'Kebaktian Sabat', 'kebaktian-sabat', 'Ibadah bersama', now(), now() + interval '2 hours', 'published', now()),
+       ('77777777-7777-4777-8777-777777777777', 'Rapat Internal Draft', 'rapat-internal-draft', 'Rapat komite', now(), now() + interval '1 hours', 'draft', null);
 
 -- Setup test profiles & staff roles
 insert into auth.users (id, email)

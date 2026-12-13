@@ -5,15 +5,14 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
-test("WhatsApp tab is admin-only in page, dashboard and sidebar", () => {
+test("WhatsApp tab is Superadmin-only (hak_akses.kelola) in page, dashboard, permissions and sidebar", () => {
   const page = read("app/staff/(protected)/page.tsx");
-  assert.match(page, /rawTab === "whatsapp"\) && staff\.role !== "admin" \? "announcements"/);
-  assert.match(page, /staff\.role !== "admin"\) return \{ settings: null/);
+  assert.match(page, /if \(!may\("hak_akses\.kelola"\)\) return \{ settings: null/);
+  assert.match(read("lib/staff/permissions.mjs"), /whatsapp: "hak_akses\.kelola"/);
   const dashboard = read("components/staff/StaffDashboard.tsx");
-  assert.match(dashboard, /role === "admin" \? \(\[[^\]]*"whatsapp"/);
-  assert.match(dashboard, /role === "admin" \? \[[\s\S]*id: "whatsapp" as TabType, label: "WhatsApp"/);
-  assert.match(dashboard, /tabId === "whatsapp"\) && role !== "admin"/);
-  assert.match(read("components/staff/StaffSidebar.tsx"), /"staff", "whatsapp"/);
+  assert.match(dashboard, /id: "whatsapp", label: "WhatsApp"/);
+  assert.match(dashboard, /activeTab === "whatsapp" \? \(\s*may\("hak_akses\.kelola"\) \? <WhatsAppManager/);
+  assert.match(read("components/staff/StaffSidebar.tsx"), /"akses", "whatsapp"/);
 });
 
 async function render(props) {

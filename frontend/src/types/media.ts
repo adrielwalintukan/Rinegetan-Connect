@@ -21,12 +21,12 @@ export interface MediaAlbum {
   slug: string;
   category: MediaCategory;
   event_id?: string | null;
-  department_id?: string | null;
   occurred_on: string;
   description?: string | null;
   cover_asset_id?: string | null;
   status: ContentStatus;
   public_download_enabled: boolean;
+  show_in_gallery?: boolean;
   created_at: string;
   updated_at: string;
   created_by?: string | null;
@@ -45,6 +45,7 @@ export interface MediaAsset {
   captured_at?: string | null;
   processing_state: MediaProcessingState;
   public_download_enabled: boolean;
+  show_in_gallery?: boolean;
   consent_status: ConsentStatus;
   consent_recorded_at?: string | null;
   consent_recorded_by?: string | null;

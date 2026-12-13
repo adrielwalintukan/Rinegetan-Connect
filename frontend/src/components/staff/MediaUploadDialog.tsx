@@ -20,7 +20,7 @@ export interface MediaUploadDialogProps {
 // Vercel functions reject request bodies above ~4.5 MB, so large phone photos are shrunk in the browser first.
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
-async function shrinkForUpload(file: File): Promise<Blob> {
+export async function shrinkForUpload(file: File): Promise<Blob> {
   if (file.size <= MAX_UPLOAD_BYTES) return file;
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));

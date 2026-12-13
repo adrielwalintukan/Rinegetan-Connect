@@ -114,7 +114,7 @@ test("admins can invite and deactivate editors from the portal", () => {
   const manager = read("src/components/staff/StaffManager.tsx");
   assert.match(manager, /fetch\("\/api\/staff\/invite-editor"/);
   assert.match(manager, /endpoint: "\/api\/staff\/deactivate"/);
-  assert.match(manager, /JSON\.stringify\(\{ email: email\.trim\(\), displayName: displayName\.trim\(\) \}\)/);
+  assert.match(manager, /JSON\.stringify\(\{ email: email\.trim\(\), displayName: displayName\.trim\(\), roleCode \}\)/);
   assert.match(manager, /JSON\.stringify\(\{ userId: member\.id, reason: reason\.trim\(\) \}\)/);
   assert.match(manager, /member\.id !== currentUserId/, "admin cannot manage self from the UI");
 
@@ -148,11 +148,11 @@ test("admins can reactivate and delete editors through audited RPCs", () => {
   const manager = read("src/components/staff/StaffManager.tsx");
   assert.match(manager, /endpoint: "\/api\/staff\/reactivate"/);
   assert.match(manager, /endpoint: "\/api\/staff\/delete"/);
-  assert.match(manager, /member\.role === "editor"/, "only editors are manageable");
+  assert.match(manager, /member\.role !== "admin" \|\| isSuperadmin/, "Superadmin accounts are managed by a Superadmin only");
 
   assert.match(read("src/app/api/staff/reactivate/route.ts"), /runStaffLifecycleRpc\(request, "reactivate_staff"/);
   assert.match(read("src/app/api/staff/delete/route.ts"), /runStaffLifecycleRpc\(request, "delete_staff"/);
-  assert.match(read("src/lib/staff/lifecycle-route.ts"), /requireActiveAdmin/);
+  assert.match(read("src/lib/staff/lifecycle-route.ts"), /requirePermission\(client, "staf\.kelola"\)/);
 
   const sql = read("../supabase/migrations/20261014150000_p2_502_staff_lifecycle.sql");
   assert.match(sql, /create or replace function public\.reactivate_staff/);
@@ -185,7 +185,7 @@ test("photos carry their own category so public filters work without albums", ()
 
 test("staff can record consent later, and only approved photos can be published", () => {
   const route = read("src/app/api/staff/media/consent/route.ts");
-  assert.match(route, /requireActiveStaff/);
+  assert.match(route, /requirePermission\(client, "media\.kelola"\)/);
   assert.match(route, /recordConsent\(/);
   assert.match(read("src/lib/media/consent.mjs"), /status: "draft"/, "withdrawn consent takes a published photo back to draft atomically");
   const manager = read("src/components/staff/MediaManager.tsx");

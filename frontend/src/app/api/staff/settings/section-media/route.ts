@@ -1,10 +1,14 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
+import { can } from "@/lib/staff/permissions";
 import { triggerPublicRevalidation } from "@/lib/public/queries";
 import { publicErrorMessage } from "@/lib/api/errors";
 const VALID_SECTIONS = [
   "home_hero",
-  "home_welcome",
+  "home_visit",
+  "home_card_visit",
+  "home_card_prayer",
+  "home_card_study",
   "sekolah_sabat",
   "tentang_kami",
 ];
@@ -16,10 +20,9 @@ export async function POST(request: Request) {
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
 
-    // Only Editor and Admin can mutate
-    if (staff.role !== "admin" && staff.role !== "editor") {
+    if (!can(staff.permissions, "media.kelola")) {
       return Response.json(
-        { error: "forbidden", message: "Hanya Editor dan Admin yang diizinkan." },
+        { error: "forbidden", message: "Peran Anda tidak memiliki hak mengatur banner." },
         { status: 403 }
       );
     }

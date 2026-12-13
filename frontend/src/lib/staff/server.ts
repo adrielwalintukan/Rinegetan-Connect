@@ -1,11 +1,9 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
-export type StaffRole = "admin" | "editor";
-
 export class StaffAccessError extends Error {
-  code: "not_authenticated" | "not_staff" | "not_admin";
+  code: "not_authenticated" | "not_staff" | "forbidden";
 
-  constructor(code: "not_authenticated" | "not_staff" | "not_admin") {
+  constructor(code: "not_authenticated" | "not_staff" | "forbidden") {
     super(code);
     this.name = "StaffAccessError";
     this.code = code;
@@ -13,8 +11,13 @@ export class StaffAccessError extends Error {
 }
 
 export type ActiveStaff = {
-  role: StaffRole;
   user: User;
+  /** Role code, e.g. "admin" (Superadmin) or "editor" (Editor konten). */
+  role: string;
+  /** Display name of the role. */
+  roleName: string;
+  /** The account's rights ('modul.aksi'), as granted by the database. */
+  permissions: string[];
 };
 
 export const requireActiveStaff = async (
@@ -29,43 +32,35 @@ export const requireActiveStaff = async (
     throw new StaffAccessError("not_authenticated");
   }
 
-  const [roleResult, profileResult] = await Promise.all([
+  // my_permissions() is empty for an inactive account or one without a role.
+  const [roleResult, permissionResult] = await Promise.all([
     client
       .from("staff_roles")
-      .select("role")
+      .select("role, roles(name)")
       .eq("user_id", user.id)
       .maybeSingle(),
-    client
-      .from("profiles")
-      .select("is_active")
-      .eq("id", user.id)
-      .maybeSingle(),
+    client.rpc("my_permissions"),
   ]);
 
+  const permissions: string[] = Array.isArray(permissionResult.data) ? permissionResult.data : [];
   const role = roleResult.data?.role;
-
-  if (
-    roleResult.error ||
-    profileResult.error ||
-    !["admin", "editor"].includes(role ?? "") ||
-    profileResult.data?.is_active !== true
-  ) {
+  if (roleResult.error || permissionResult.error || !role || !permissions.includes("dasbor.lihat")) {
     throw new StaffAccessError("not_staff");
   }
 
-  return {
-    role: role as StaffRole,
-    user,
-  };
+  const roles = roleResult.data?.roles as { name?: string } | { name?: string }[] | null | undefined;
+  const roleName = (Array.isArray(roles) ? roles[0]?.name : roles?.name) ?? role;
+  return { user, role, roleName, permissions };
 };
 
-export const requireActiveAdmin = async (
+/** Active staff holding the given right, else StaffAccessError("forbidden"). */
+export const requirePermission = async (
   client: SupabaseClient,
-): Promise<User> => {
+  code: string,
+): Promise<ActiveStaff> => {
   const staff = await requireActiveStaff(client);
-  if (staff.role !== "admin") {
-    throw new StaffAccessError("not_admin");
+  if (!staff.permissions.includes(code)) {
+    throw new StaffAccessError("forbidden");
   }
-
-  return staff.user;
+  return staff;
 };

@@ -9,7 +9,7 @@ export async function POST(request: Request): Promise<Response> {
     const payload = parseCourseImport(await readImportBody(request));
     const client = await createServerSupabaseClient();
     const staff = await requireActiveStaff(client);
-    return Response.json({ success: true, data: await createCourseImport(client, payload, staff.role) });
+    return Response.json({ success: true, data: await createCourseImport(client, payload, staff.permissions) });
   } catch (error) {
     const denied = staffAccessResponse(error);
     if (denied) return denied;

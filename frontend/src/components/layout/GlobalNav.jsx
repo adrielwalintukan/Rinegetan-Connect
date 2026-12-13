@@ -10,6 +10,8 @@ import { AdventistSymbol } from "@/components/identity/AdventistSymbol";
 import { NAV_GROUPS, NAV_LINKS, SABBATH, SERVANTS_BASE, SERVANT_PAGES } from "@/data/content";
 import { cn } from "@/lib/utils";
 
+const ABOUT_HREF = "/tentang-kami";
+
 const HEADER_CLASS = [
     "inset-x-0 top-0 z-50 sticky bg-navy text-white shadow-[0_1px_0_rgba(255,255,255,0.08)] transition-[background-color,box-shadow] duration-500",
     "[body:has([data-testid=hero])_&]:fixed",
@@ -26,6 +28,7 @@ export const GlobalNav = () => {
     const [open, setOpen] = useState(false);
     const [openGroup, setOpenGroup] = useState(null);
     const [scrolled, setScrolled] = useState(false);
+    const [aboutOpen, setAboutOpen] = useState(false);
     const pathname = usePathname();
     const isHome = pathname === "/";
     const closeMenu = () => {
@@ -36,6 +39,12 @@ export const GlobalNav = () => {
     // `transparent` only feeds data-nav-tone: the visual state is CSS (below), because the pathname that ISR on
     // Vercel renders with can be wrong, and React does not repair a mismatched class after hydration.
     const transparent = isHome && !scrolled && !open;
+
+    // The About group starts collapsed, except when the visitor is already inside it.
+    const toggleMenu = () => {
+        if (!open) setAboutOpen(pathname.startsWith(ABOUT_HREF));
+        setOpen((v) => !v);
+    };
 
     useEffect(() => {
         document.body.style.overflow = open ? "hidden" : "";
@@ -86,8 +95,8 @@ export const GlobalNav = () => {
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/kegiatan" onClick={closeMenu} className="transition-colors hover:text-sabbath-400">
-                                    Kegiatan
+                                <Link href="/notifikasi" onClick={closeMenu} data-testid="nav-utility-notifikasi" className="transition-colors hover:text-sabbath-400">
+                                    Notifikasi
                                 </Link>
                             </li>
                             <li>
@@ -96,7 +105,7 @@ export const GlobalNav = () => {
                                     data-testid="nav-utility-menu"
                                     aria-expanded={open}
                                     aria-controls="mobile-menu"
-                                    onClick={() => setOpen((v) => !v)}
+                                    onClick={toggleMenu}
                                     className="inline-flex items-center gap-2 uppercase tracking-[0.16em] transition-colors hover:text-sabbath-400"
                                 >
                                     {open ? "Tutup" : "Menu"}
@@ -227,7 +236,7 @@ export const GlobalNav = () => {
                         aria-expanded={open}
                         aria-controls="mobile-menu"
                         aria-label={open ? "Tutup menu" : "Buka menu"}
-                        onClick={() => setOpen((v) => !v)}
+                        onClick={toggleMenu}
                         className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 text-white xl:hidden"
                     >
                         {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -255,23 +264,40 @@ export const GlobalNav = () => {
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: 0.06 * i + 0.1, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                                 >
-                                    <Link
-                                        href={link.href}
-                                        onClick={closeMenu}
-                                        aria-current={pathname === link.href ? "page" : undefined}
-                                        data-testid={`mobile-${link.testId}`}
-                                        className={cn(
-                                            "group flex items-baseline gap-4 border-b border-white/10 py-4",
-                                            pathname === link.href ? "text-sabbath-400" : "text-white"
-                                        )}
-                                    >
-                                        <span className="text-3xl font-bold tracking-tight transition-transform duration-300 group-hover:translate-x-2">
-                                            {link.label}
-                                        </span>
-                                    </Link>
-                                    {link.href === "/tentang-kami" && (
-                                        <ul aria-label="Pelayan Jemaat" className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
-                                            {[{ label: "Pelayan Jemaat", href: SERVANTS_BASE }, ...SERVANT_PAGES].map((entry) => (
+                                    {link.href === ABOUT_HREF ? (
+                                        <button
+                                            type="button"
+                                            data-testid="mobile-about-toggle"
+                                            aria-expanded={aboutOpen}
+                                            aria-controls="mobile-about-list"
+                                            onClick={() => setAboutOpen((v) => !v)}
+                                            className={cn(
+                                                "group flex w-full items-center justify-between gap-4 border-b border-white/10 py-4 text-left",
+                                                pathname.startsWith(ABOUT_HREF) ? "text-sabbath-400" : "text-white"
+                                            )}
+                                        >
+                                            <span className="text-3xl font-bold tracking-tight">{link.label}</span>
+                                            <ChevronDown className={cn("h-6 w-6 shrink-0 transition-transform duration-300", aboutOpen && "rotate-180")} aria-hidden="true" />
+                                        </button>
+                                    ) : (
+                                        <Link
+                                            href={link.href}
+                                            onClick={closeMenu}
+                                            aria-current={pathname === link.href ? "page" : undefined}
+                                            data-testid={`mobile-${link.testId}`}
+                                            className={cn(
+                                                "group flex items-baseline gap-4 border-b border-white/10 py-4",
+                                                pathname === link.href ? "text-sabbath-400" : "text-white"
+                                            )}
+                                        >
+                                            <span className="text-3xl font-bold tracking-tight transition-transform duration-300 group-hover:translate-x-2">
+                                                {link.label}
+                                            </span>
+                                        </Link>
+                                    )}
+                                    {link.href === ABOUT_HREF && aboutOpen && (
+                                        <ul id="mobile-about-list" aria-label="Tentang Kami" className="flex flex-wrap gap-2 border-b border-white/10 pb-5 pt-4">
+                                            {[{ label: "Tentang Kami", href: ABOUT_HREF }, { label: "Pelayan Jemaat", href: SERVANTS_BASE }, ...SERVANT_PAGES].map((entry) => (
                                                 <li key={entry.href}>
                                                     <Link
                                                         href={entry.href}
@@ -318,6 +344,14 @@ export const GlobalNav = () => {
                                 className="inline-flex w-full items-center justify-center rounded-full border border-white/25 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto"
                             >
                                 Saya Ingin Berkunjung
+                            </Link>
+                            <Link
+                                href="/notifikasi"
+                                onClick={closeMenu}
+                                data-testid="mobile-cta-notifikasi"
+                                className="inline-flex w-full items-center justify-center rounded-full border border-white/25 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto"
+                            >
+                                Notifikasi
                             </Link>
                         </motion.div>
                     </motion.div>

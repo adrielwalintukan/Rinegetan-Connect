@@ -5,6 +5,7 @@ import { Edit, Trash2, CheckCircle2, Archive, RefreshCw, Send } from "lucide-rea
 import { GroupPostDialog, type GroupPostSource } from "./GroupPostDialog";
 import { ContentStatusBadge } from "./ContentStatusBadge";
 import type { ContentStatus } from "@/types/content";
+import { can, ENTITY_MODULE } from "@/lib/staff/permissions";
 
 export interface ContentItem {
   id: string;
@@ -26,8 +27,8 @@ export interface ContentItem {
 
 interface ContentTableProps {
   items: ContentItem[];
-  role: "admin" | "editor";
-  entityType: "announcements" | "events" | "schedules" | "departments";
+  permissions: string[];
+  entityType: "announcements" | "events" | "schedules";
   onStatusChange: (id: string, newStatus: ContentStatus) => void;
   onEdit: (item: ContentItem) => void;
   onDeletePrompt: (item: ContentItem) => void;
@@ -37,7 +38,7 @@ interface ContentTableProps {
 
 export const ContentTable: React.FC<ContentTableProps> = ({
   items,
-  role,
+  permissions,
   entityType,
   onStatusChange,
   onEdit,
@@ -46,6 +47,8 @@ export const ContentTable: React.FC<ContentTableProps> = ({
   onNotification,
 }) => {
   const [posting, setPosting] = useState<GroupPostSource | null>(null);
+  const canEdit = can(permissions, `${ENTITY_MODULE[entityType]}.kelola`);
+  const canDelete = can(permissions, `${ENTITY_MODULE[entityType]}.hapus`);
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center">
@@ -100,7 +103,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                 <td className="block pt-1 md:table-cell md:px-6 md:py-4 md:text-right">
                   <div className="flex flex-wrap items-center gap-1.5 md:justify-end">
                     {/* Status lifecycle actions */}
-                    {item.status === "draft" && (
+                    {canEdit && item.status === "draft" && (
                       <button
                         type="button"
                         onClick={() => onStatusChange(item.id, "published")}
@@ -113,7 +116,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                       </button>
                     )}
 
-                    {entityType === "announcements" && item.status === "published" && onNotification && (
+                    {entityType === "announcements" && canEdit && item.status === "published" && onNotification && (
                       <button
                         type="button"
                         onClick={() => setPosting({ table: "announcements", id: item.id, title: getDisplayName(item) })}
@@ -126,7 +129,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                       </button>
                     )}
 
-                    {item.status === "published" && (
+                    {canEdit && item.status === "published" && (
                       <button
                         type="button"
                         onClick={() => onStatusChange(item.id, "archived")}
@@ -139,7 +142,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                       </button>
                     )}
 
-                    {item.status === "archived" && (
+                    {canEdit && item.status === "archived" && (
                       <button
                         type="button"
                         onClick={() => onStatusChange(item.id, "draft")}
@@ -153,7 +156,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                     )}
 
                     {/* Edit button */}
-                    <button
+                    {canEdit && <button
                       type="button"
                       onClick={() => onEdit(item)}
                       disabled={isLoading}
@@ -162,15 +165,15 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                       className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy md:min-h-0 md:min-w-0 md:p-1.5"
                     >
                       <Edit className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    </button>}
 
-                    {/* Admin only permanent delete button */}
-                    {role === "admin" && (
+                    {/* Permanent delete needs the module's hapus right */}
+                    {canDelete && (
                       <button
                         type="button"
                         onClick={() => onDeletePrompt(item)}
                         disabled={isLoading}
-                        title="Hapus Permanen (Khusus Admin)"
+                        title="Hapus Permanen"
                         aria-label={`Hapus permanen ${getDisplayName(item)}`}
                         className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 md:min-h-0 md:min-w-0 md:p-1.5"
                       >

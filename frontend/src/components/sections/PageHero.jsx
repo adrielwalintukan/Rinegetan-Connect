@@ -4,8 +4,8 @@ import { WaveEdge } from "@/components/sections/WaveEdge";
 // Navy title band under the solid header, shared by the inner public pages; it carries the page's only h1.
 /** @param {{ eyebrow: string, title: import("react").ReactNode, description?: string, titleId?: string, children?: import("react").ReactNode }} props */
 export const PageHero = ({ eyebrow, title, description, titleId, children }) => (
-    <header className="relative isolate overflow-hidden bg-gradient-to-b from-navy to-navy-900 pb-24 pt-14 text-white sm:pb-32 sm:pt-20 lg:pb-40 lg:pt-24">
-        <div aria-hidden="true" className="absolute inset-0 -z-10">
+    <header className="relative isolate overflow-x-clip bg-gradient-to-b from-navy to-navy-900 pb-24 pt-14 text-white sm:pb-32 sm:pt-20 lg:pb-40 lg:pt-24">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
             <div className="absolute -right-1/4 -top-1/3 h-[30rem] w-[60rem] rotate-6 rounded-[50%] bg-navy-500/40 blur-3xl" />
             <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-white/[0.06]">
                 <path d="M0 260C240 160 520 340 760 230S1200 60 1440 140" fill="none" stroke="currentColor" strokeWidth="2" />

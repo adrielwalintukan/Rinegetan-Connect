@@ -1,6 +1,7 @@
 // frontend/tests/p6-005-portal-header.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import { buildSearchIndex, buildStaffNotifications, initialsFromEmail, relativeTime, searchIndex, unreadCount } from "../src/lib/staff/portal-header.mjs";
 
 const tabs = [{ id: "dashboard", label: "Dashboard" }, { id: "announcements", label: "Pengumuman" }, { id: "worship", label: "Jadwal Pelayanan" }, { id: "courses", label: "Pelajari Alkitab" }];
@@ -36,11 +37,11 @@ test("notifications are real pending items; pastoral ones only for admin and wit
       { id: "w3", status: "published", service_type: "sabat", service_date: "2026-12-05", updated_at: "2026-12-01T03:00:00Z" },
     ],
   };
-  const admin = buildStaffNotifications({ role: "admin", ...input });
+  const admin = buildStaffNotifications({ permissions: ADMIN, ...input });
   assert.deepEqual(admin.map((item) => item.key), ["worship:w1", "prayer:p1", "visit:v1", "import:i1"]);
   assert.doesNotMatch(JSON.stringify(admin), /PRIVATE_/);
   assert.match(admin[0].detail, /Ibadah Sabat, Sabat, 5 Desember 2026/);
-  assert.deepEqual(buildStaffNotifications({ role: "editor", ...input }).map((item) => item.key), ["worship:w1"]);
+  assert.deepEqual(buildStaffNotifications({ permissions: EDITOR, ...input }).map((item) => item.key), ["worship:w1"]);
   assert.equal(unreadCount(admin, null), 4);
   assert.equal(unreadCount(admin, "2026-12-01T00:30:00Z"), 2);
   assert.equal(unreadCount(admin, "not-a-date"), 4);

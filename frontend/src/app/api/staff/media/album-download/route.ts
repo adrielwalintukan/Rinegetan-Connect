@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireActiveStaff, StaffAccessError } from "@/lib/staff/server";
+import { requirePermission, StaffAccessError } from "@/lib/staff/server";
 import { parseAlbumDownloadPayload, setAlbumDownloadEnabled } from "@/lib/media/album-download";
 import { UserFacingError, publicErrorMessage } from "@/lib/api/errors";
 import { triggerPublicRevalidation } from "@/lib/public/queries";
@@ -7,7 +7,7 @@ import { triggerPublicRevalidation } from "@/lib/public/queries";
 export async function POST(request: Request) {
   try {
     const client = await createServerSupabaseClient();
-    const staff = await requireActiveStaff(client);
+    const staff = await requirePermission(client, "media.kelola");
     const payload = parseAlbumDownloadPayload(await request.json());
     const { data, error } = await setAlbumDownloadEnabled(client, payload, staff.user.id);
     if (error || !data) {

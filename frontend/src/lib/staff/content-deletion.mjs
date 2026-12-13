@@ -7,14 +7,14 @@ const CLEANUP_WARNING = "Data foto sudah dihapus, tetapi file di penyimpanan bel
  * Delete the row first so a failed FK/RLS check cannot destroy a file still in use.
  * Storage is a separate service: a cleanup failure must remain visible to the operator.
  * @param {import("@supabase/supabase-js").SupabaseClient} client
- * @param {{role: string, entityType: string, id: string, reason: string}} params
+ * @param {{permissions: string[], entityType: string, id: string, reason: string}} params
  * @returns {Promise<{success: boolean, deletedId: string, warning?: string}>}
  */
 export async function executePermanentDelete(client, params) {
-  assertCanDeletePermanently(params.role);
   if (!SUPPORTED_ENTITIES.includes(params.entityType)) {
     throw new UserFacingError(`Entitas tidak valid: ${params.entityType}`);
   }
+  assertCanDeletePermanently(params.permissions, params.entityType);
   const validation = validateDeletePayload(params.reason);
   if (!validation.valid) throw new UserFacingError(validation.message || "Alasan penghapusan tidak valid");
 

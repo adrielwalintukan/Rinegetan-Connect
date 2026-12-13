@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import { PASTORAL_TABLES, loadPastoralRows, parsePastoralStatus, updatePastoralStatus } from "../src/lib/forms/pastoral-admin.mjs";
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -33,13 +34,13 @@ test("loadPastoralRows returns the 50 newest with only listed columns", async ()
   assert.deepEqual(await loadPastoralRows(clientFor({ data: null, error: { code: "42501" } }), "prayer_requests"), { data: null, error: true });
 });
 test("updatePastoralStatus is Admin-only and validates input", async () => {
-  await assert.rejects(updatePastoralStatus(clientFor(), "prayer_requests", id, "closed", "editor"), { status: 403 });
-  await assert.rejects(updatePastoralStatus(clientFor(), "prayer_requests", "nope", "closed", "admin"), { status: 400 });
-  await assert.rejects(updatePastoralStatus(clientFor({ data: null }), "prayer_requests", id, "closed", "admin"), { status: 404 });
-  await assert.rejects(updatePastoralStatus(clientFor({ error: { code: "XX000", message: "raw db" } }), "visitor_submissions", id, "closed", "admin"),
+  await assert.rejects(updatePastoralStatus(clientFor(), "prayer_requests", id, "closed", EDITOR), { status: 403 });
+  await assert.rejects(updatePastoralStatus(clientFor(), "prayer_requests", "nope", "closed", ADMIN), { status: 400 });
+  await assert.rejects(updatePastoralStatus(clientFor({ data: null }), "prayer_requests", id, "closed", ADMIN), { status: 404 });
+  await assert.rejects(updatePastoralStatus(clientFor({ error: { code: "XX000", message: "raw db" } }), "visitor_submissions", id, "closed", ADMIN),
     (error) => error.status === 500 && !error.message.includes("raw db"));
   const client = clientFor({ data: { id, status: "closed" } });
-  assert.deepEqual(await updatePastoralStatus(client, "visitor_submissions", id, "closed", "admin"), { id, status: "closed" });
+  assert.deepEqual(await updatePastoralStatus(client, "visitor_submissions", id, "closed", ADMIN), { id, status: "closed" });
   assert.deepEqual(client.calls.slice(0, 3), [["from", "visitor_submissions"], ["update", { status: "closed" }], ["eq", "id", id]]);
 });
 test("status routes require JSON and authenticate before reading the body", () => {

@@ -4,10 +4,10 @@ import React, { useCallback, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
+  BellRing,
   BookOpen,
   Calendar,
   Clock,
-  Building,
   History,
   HeartHandshake,
   HandHeart,
@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   ClipboardList,
   UsersRound,
+  ShieldCheck,
 } from "lucide-react";
 import { CourseManager } from "./CourseManager";
 import type { Course, CourseImport, CourseLesson } from "@/types/courses";
@@ -30,7 +31,8 @@ import { DeleteConfirmationDialog } from "./DeleteConfirmationDialog";
 import { AuditLogViewer, type AuditEntry } from "./AuditLogViewer";
 import { MediaManager } from "./MediaManager";
 import { SectionMediaManager } from "./SectionMediaManager";
-import { StaffManager, type StaffMember } from "./StaffManager";
+import { StaffManager, type StaffMember, type StaffRoleOption } from "./StaffManager";
+import { AccessMatrix, type AccessData } from "./AccessMatrix";
 import { StudyInterestManager } from "./StudyInterestManager";
 import { PastoralRetentionPanel, PrayerRequestManager, VisitManager } from "./PastoralManagers";
 import type { PastoralCounts, PrayerRequest, StudyInterestLead, VisitSubmission } from "@/types/forms";
@@ -39,6 +41,7 @@ import { StaffTopbar } from "./StaffTopbar";
 import { buildSearchIndex, buildStaffNotifications } from "@/lib/staff/portal-header";
 import { DashboardOverview } from "./DashboardOverview";
 import { WorshipServiceManager } from "./WorshipServiceManager";
+import { PushDeliveryPanel } from "./PushDeliveryPanel";
 import { WhatsAppManager, type WhatsAppFailure, type WhatsAppRecipient, type WhatsAppSettings } from "./WhatsAppManager";
 import { ServantManager } from "./ServantManager";
 import type { ChurchAssignment, ChurchPerson } from "@/types/church";
@@ -49,14 +52,16 @@ import type { ContentStatus } from "@/types/content";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
 import type { SiteSectionMediaMap } from "@/lib/public/queries";
 import { clientErrorMessage } from "@/lib/api/errors";
+import { can, ENTITY_MODULE, TAB_PERMISSION } from "@/lib/staff/permissions";
 
 interface StaffDashboardProps {
   userEmail: string;
-  role: "admin" | "editor";
+  /** Rights from my_permissions(); they decide which menus and buttons show. */
+  permissions: string[];
+  roleName: string;
   initialAnnouncements: ContentItem[];
   initialEvents: ContentItem[];
   initialSchedules: ContentItem[];
-  initialDepartments: ContentItem[];
   initialAuditLogs: AuditEntry[];
   auditLogsError?: string | null;
   initialMediaAssets?: MediaAsset[];
@@ -64,6 +69,12 @@ interface StaffDashboardProps {
   initialSectionMedia?: SiteSectionMediaMap;
   currentUserId: string;
   initialStaff?: StaffMember[];
+  /** Roles for the Kelola Staf dropdowns. */
+  staffRoles?: StaffRoleOption[];
+  /** The signed-in account is a Superadmin. */
+  isSuperadmin?: boolean;
+  /** Hak Akses tab data; null when it could not be read. */
+  initialAccess?: AccessData | null;
   initialTab?: TabType;
   initialCourses?: Course[];
   initialCourseLessons?: CourseLesson[];
@@ -98,7 +109,6 @@ export type TabType =
   | "events"
   | "schedules"
   | "worship"
-  | "departments"
   | "servants"
   | "media"
   | "banners"
@@ -106,16 +116,38 @@ export type TabType =
   | "interest"
   | "prayer"
   | "visit"
+  | "push"
   | "staff"
+  | "akses"
   | "whatsapp";
+
+const ALL_TABS: { id: TabType; label: string; icon: typeof Bell }[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "courses", label: "Pelajari Alkitab", icon: BookOpen },
+  { id: "announcements", label: "Pengumuman", icon: Bell },
+  { id: "events", label: "Kegiatan", icon: Calendar },
+  { id: "schedules", label: "Jadwal Rutin", icon: Clock },
+  { id: "worship", label: "Jadwal Pelayanan", icon: ClipboardList },
+  { id: "servants", label: "Pelayan Jemaat", icon: UsersRound },
+  { id: "media", label: "Media & Galeri", icon: ImageIcon },
+  { id: "banners", label: "Banner Halaman", icon: LayoutTemplate },
+  { id: "push", label: "Notifikasi Jemaat", icon: BellRing },
+  { id: "interest", label: "Minat belajar", icon: HeartHandshake },
+  { id: "prayer", label: "Doa", icon: HandHeart },
+  { id: "visit", label: "Kunjungan", icon: DoorOpen },
+  { id: "audit", label: "Log Audit", icon: History },
+  { id: "staff", label: "Kelola Staff", icon: Users },
+  { id: "akses", label: "Hak Akses", icon: ShieldCheck },
+  { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
+];
 
 export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   userEmail,
-  role,
+  permissions,
+  roleName,
   initialAnnouncements,
   initialEvents,
   initialSchedules,
-  initialDepartments,
   initialAuditLogs,
   auditLogsError,
   initialMediaAssets = [],
@@ -123,6 +155,9 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   initialSectionMedia = {},
   currentUserId,
   initialStaff = [],
+  staffRoles = [],
+  isSuperadmin = false,
+  initialAccess = null,
   initialTab,
   initialCourses = [],
   initialCourseLessons = [],
@@ -150,20 +185,11 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   whatsAppError,
 }) => {
   const router = useRouter();
+  const may = (code: string) => can(permissions, code);
+  const tabs = ALL_TABS.filter((tab) => may(TAB_PERMISSION[tab.id]));
   const [activeTab, setActiveTab] = useState<TabType>(() => {
-    const validTabs: TabType[] = [
-      "dashboard",
-      "courses",
-      "announcements",
-      "events",
-      "schedules",
-      "worship",
-      "departments",
-      "servants",
-      "media",
-      "banners",
-      ...(role === "admin" ? (["interest", "prayer", "visit", "audit", "staff", "whatsapp"] as const) : []),
-    ];
+    // Every account has the dashboard, so a tab it may not open falls back there.
+    const validTabs = tabs.map((tab) => tab.id);
     if (initialTab && validTabs.includes(initialTab)) return initialTab;
     if (typeof window !== "undefined") {
       const urlTab = new URLSearchParams(window.location.search).get("tab") as TabType;
@@ -177,7 +203,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   });
 
   const handleTabChange = (tabId: TabType) => {
-    if ((tabId === "staff" || tabId === "audit" || tabId === "interest" || tabId === "prayer" || tabId === "visit" || tabId === "whatsapp") && role !== "admin") return;
+    if (!tabs.some((tab) => tab.id === tabId)) return;
     if (tabId === "audit") router.refresh();
     setActiveTab(tabId);
     setCurrentFilter("all");
@@ -220,7 +246,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   const [announcements, setAnnouncements] = useState<ContentItem[]>(initialAnnouncements);
   const [events, setEvents] = useState<ContentItem[]>(initialEvents);
   const [schedules, setSchedules] = useState<ContentItem[]>(initialSchedules);
-  const [departments, setDepartments] = useState<ContentItem[]>(initialDepartments);
   const [sectionMedia, setSectionMedia] = useState<SiteSectionMediaMap>(initialSectionMedia);
 
   // Dialog states
@@ -250,8 +275,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         return events;
       case "schedules":
         return schedules;
-      case "departments":
-        return departments;
       default:
         return [];
     }
@@ -267,9 +290,6 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         break;
       case "schedules":
         setSchedules(updater);
-        break;
-      case "departments":
-        setDepartments(updater);
         break;
     }
   };
@@ -406,32 +426,12 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
     }
   };
 
-  const badges: Partial<Record<TabType, number>> = role === "admin" ? {
+  // Pastoral rows are only loaded for their right, so the counts are zero without it.
+  const badges: Partial<Record<TabType, number>> = {
     interest: initialStudyInterest.filter((row) => row.status === "new").length,
     prayer: initialPrayerRequests.filter((row) => row.status === "new").length,
     visit: initialVisits.filter((row) => row.status === "new").length,
-  } : {};
-
-  const tabs = [
-    { id: "dashboard" as TabType, label: "Dashboard", icon: LayoutDashboard },
-    { id: "courses" as TabType, label: "Pelajari Alkitab", icon: BookOpen },
-    { id: "announcements" as TabType, label: "Pengumuman", icon: Bell },
-    { id: "events" as TabType, label: "Kegiatan", icon: Calendar },
-    { id: "schedules" as TabType, label: "Jadwal Rutin", icon: Clock },
-    { id: "worship" as TabType, label: "Jadwal Pelayanan", icon: ClipboardList },
-    { id: "departments" as TabType, label: "Departemen", icon: Building },
-    { id: "servants" as TabType, label: "Pelayan Jemaat", icon: UsersRound },
-    { id: "media" as TabType, label: "Media & Galeri", icon: ImageIcon },
-    { id: "banners" as TabType, label: "Banner Halaman", icon: LayoutTemplate },
-    ...(role === "admin" ? [
-      { id: "interest" as TabType, label: "Minat belajar", icon: HeartHandshake },
-      { id: "prayer" as TabType, label: "Doa", icon: HandHeart },
-      { id: "visit" as TabType, label: "Kunjungan", icon: DoorOpen },
-      { id: "audit" as TabType, label: "Log Audit", icon: History },
-      { id: "staff" as TabType, label: "Kelola Staff", icon: Users },
-      { id: "whatsapp" as TabType, label: "WhatsApp", icon: MessageCircle },
-    ] : []),
-  ];
+  };
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -439,10 +439,10 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   // Both are cheap (a few hundred rows at most), so they are rebuilt on render.
   const searchEntries = buildSearchIndex({
     tabs: tabs.map(({ id, label }) => ({ id, label })),
-    sources: { announcements, events, schedules, departments, courses: initialCourses, lessons: initialCourseLessons, worship: initialWorshipServices },
+    sources: { announcements, events, schedules, courses: initialCourses, lessons: initialCourseLessons, worship: initialWorshipServices },
   });
   const notifications = buildStaffNotifications({
-    role, prayer: initialPrayerRequests, visits: initialVisits, interest: initialStudyInterest, imports: initialCourseImports, worship: initialWorshipServices, today: witaToday(),
+    permissions, prayer: initialPrayerRequests, visits: initialVisits, interest: initialStudyInterest, imports: initialCourseImports, worship: initialWorshipServices, today: witaToday(),
   });
   const activeLabel = tabs.find((t) => t.id === activeTab)?.label ?? "Portal Staff";
 
@@ -451,7 +451,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       <StaffSidebar tabs={tabs} activeTab={activeTab} onSelect={handleTabChange} badges={badges} open={menuOpen} onClose={closeMenu} menuButton={menuButton} />
       <StaffTopbar
         title={activeLabel}
-        role={role}
+        roleName={roleName}
         userEmail={userEmail}
         index={searchEntries}
         notifications={notifications}
@@ -487,7 +487,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           <h1 className="text-xl font-bold text-navy sm:text-2xl">{activeLabel}</h1>
 
           {/* Create Button (only for content tabs) */}
-          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && activeTab !== "whatsapp" && (
+          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "whatsapp" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && may(`${ENTITY_MODULE[activeTab]}.kelola`) && (
             <button
               type="button"
               onClick={() => {
@@ -506,11 +506,10 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         <div className="mt-6">
           {activeTab === "dashboard" ? (
             <DashboardOverview
-              role={role}
+              permissions={permissions}
               announcements={announcements}
               events={events}
               schedules={schedules}
-              departments={departments}
               courses={initialCourses}
               prayer={initialPrayerRequests}
               visits={initialVisits}
@@ -520,37 +519,51 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
               onOpenTab={handleTabChange}
             />
           ) : activeTab === "worship" ? (
-            <WorshipServiceManager initialServices={initialWorshipServices} role={role} error={worshipServicesError} onNotification={showNotification} />
+            <WorshipServiceManager initialServices={initialWorshipServices} permissions={permissions} error={worshipServicesError} onNotification={showNotification} mediaAssets={initialMediaAssets} />
+          ) : activeTab === "push" ? (
+            <PushDeliveryPanel />
           ) : activeTab === "servants" ? (
-            <ServantManager people={initialChurchPeople} assignments={initialChurchAssignments} photos={initialMediaAssets} role={role} error={churchError} onNotification={showNotification} />
+            <ServantManager people={initialChurchPeople} assignments={initialChurchAssignments} photos={initialMediaAssets} permissions={permissions} error={churchError} onNotification={showNotification} />
           ) : activeTab === "courses" ? (
-            <CourseManager courses={initialCourses} lessons={initialCourseLessons} role={role} onNotification={showNotification} error={coursesError} imports={initialCourseImports} importsError={courseImportsError} />
+            <CourseManager courses={initialCourses} lessons={initialCourseLessons} permissions={permissions} onNotification={showNotification} error={coursesError} imports={initialCourseImports} importsError={courseImportsError} />
           ) : activeTab === "interest" ? (
-            role === "admin" ? <StudyInterestManager leads={initialStudyInterest} error={studyInterestError} /> : null
+            may("pastoral.minat") ? <StudyInterestManager leads={initialStudyInterest} error={studyInterestError} /> : null
           ) : activeTab === "prayer" ? (
-            role === "admin" ? <PrayerRequestManager rows={initialPrayerRequests} error={prayerRequestsError} /> : null
+            may("pastoral.doa") ? <PrayerRequestManager rows={initialPrayerRequests} error={prayerRequestsError} /> : null
           ) : activeTab === "visit" ? (
-            role === "admin" ? <VisitManager rows={initialVisits} error={visitsError} /> : null
+            may("pastoral.kunjungan") ? <VisitManager rows={initialVisits} error={visitsError} /> : null
           ) : activeTab === "whatsapp" ? (
-            role === "admin" ? <WhatsAppManager initialSettings={initialWhatsAppSettings} initialRecipients={initialWhatsAppRecipients} initialFailures={initialWhatsAppFailures} error={whatsAppError} onNotification={showNotification} /> : null
+            may("hak_akses.kelola") ? <WhatsAppManager initialSettings={initialWhatsAppSettings} initialRecipients={initialWhatsAppRecipients} initialFailures={initialWhatsAppFailures} error={whatsAppError} onNotification={showNotification} /> : null
           ) : activeTab === "audit" ? (
-            role === "admin" ? <>
-              <PastoralRetentionPanel counts={expiredPastoralCounts} error={expiredPastoralError} accessLogs={initialPastoralAccessLogs} />
+            may("audit.lihat") ? <>
+              {may("pastoral.bersihkan") && <PastoralRetentionPanel counts={expiredPastoralCounts} error={expiredPastoralError} accessLogs={initialPastoralAccessLogs} />}
               <AuditLogViewer logs={initialAuditLogs} error={auditLogsError} />
             </> : null
           ) : activeTab === "staff" ? (
-            role === "admin" ? (
+            may("staf.kelola") ? (
               <StaffManager
                 initialStaff={initialStaff}
                 currentUserId={currentUserId}
+                roles={staffRoles}
+                isSuperadmin={isSuperadmin}
                 onNotification={showNotification}
               />
+            ) : null
+          ) : activeTab === "akses" ? (
+            may("hak_akses.kelola") ? (
+              initialAccess ? (
+                <AccessMatrix roles={initialAccess.roles} permissions={initialAccess.permissions} matrix={initialAccess.matrix} />
+              ) : (
+                <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  Data hak akses belum dapat dimuat. Muat ulang halaman.
+                </p>
+              )
             ) : null
           ) : activeTab === "media" ? (
             <MediaManager
               initialAssets={initialMediaAssets}
               initialAlbums={initialMediaAlbums}
-              role={role}
+              permissions={permissions}
               userEmail={userEmail}
               onNotification={showNotification}
             />
@@ -561,6 +574,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
               onSectionMediaChange={setSectionMedia}
               mediaAssets={initialMediaAssets}
               mediaAlbums={initialMediaAlbums}
+              canEdit={may("media.kelola")}
             />
           ) : (
             <div className="space-y-4">
@@ -574,8 +588,8 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
 
               <ContentTable
                 items={filteredItems}
+                permissions={permissions}
                 onNotification={showNotification}
-                role={role}
                 entityType={activeTab}
                 onStatusChange={handleStatusChange}
                 onEdit={(item) => {
@@ -594,7 +608,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       </main>
 
       {/* Dialogs */}
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && activeTab !== "whatsapp" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "whatsapp" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <ContentMutationDialog
           key={`${activeTab}_${editingItem?.id || "new"}`}
           isOpen={isMutationOpen}
@@ -610,7 +624,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         />
       )}
 
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "staff" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && activeTab !== "whatsapp" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "whatsapp" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <DeleteConfirmationDialog
           isOpen={isDeleteOpen}
           onClose={() => {

@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 
 test("import panel exposes upload, preview and Admin-only decisions", () => {
   const panel = read("components/staff/CourseImportPanel.tsx");
   for (const text of ["Impor JSON", "Lihat preview", "Setujui", "Tolak", "Diunggah dan disetujui oleh orang yang sama", "/api/staff/course-imports"]) assert.ok(panel.includes(text), text);
-  assert.match(panel, /role === "admin" && item\.status === "pending"/);
+  assert.match(panel, /can\(permissions, "pelajaran\.setujui_impor"\) && item\.status === "pending"/);
   assert.ok(!panel.includes("dangerouslySetInnerHTML"));
 });
 test("dialogs reuse the shared modal and keep 44px targets", () => {

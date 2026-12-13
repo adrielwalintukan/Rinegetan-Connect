@@ -7,7 +7,7 @@ const G = Symbol.for("p7-004");
 const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const modules = {
   "@/lib/supabase/server": dataUrl(`export const createServerSupabaseClient = async () => globalThis[Symbol.for("p7-004")].client;`),
-  "@/lib/staff/server": dataUrl(`export const requireActiveAdmin = async () => { const s = globalThis[Symbol.for("p7-004")]; if (s.deny) { const e = new Error(s.deny); e.name = "StaffAccessError"; e.code = s.deny; throw e; } return { id: "admin-1" }; };`),
+  "@/lib/staff/server": dataUrl(`export const requirePermission = async (_client, code) => { globalThis[Symbol.for("p7-004")].asked = code; const s = globalThis[Symbol.for("p7-004")]; if (s.deny) { const e = new Error(s.deny); e.name = "StaffAccessError"; e.code = s.deny; throw e; } return { user: { id: "admin-1" } }; };`),
   "@/lib/whatsapp/client": dataUrl(`export const wahaFromEnv = () => globalThis[Symbol.for("p7-004")].waha;`),
   "@/lib/whatsapp/admin": new URL("../src/lib/whatsapp/admin.mjs", import.meta.url).href,
 };

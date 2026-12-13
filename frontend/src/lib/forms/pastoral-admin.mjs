@@ -1,6 +1,7 @@
 // frontend/src/lib/forms/pastoral-admin.mjs
 import { publicErrorMessage } from "../api/errors.mjs";
 import { PublicFormError } from "./public-form.mjs";
+import { can } from "../staff/permissions.mjs";
 
 export const PASTORAL_TABLES = {
   prayer_requests: { columns: "id, name, contact, request, wants_contact, status, created_at, handled_at", statuses: ["new", "prayed", "closed"] },
@@ -27,9 +28,9 @@ export function parsePastoralStatus(input, table) {
 }
 
 /** @param {import('@supabase/supabase-js').SupabaseClient} client @param {keyof typeof PASTORAL_TABLES} table
- * @param {string} id @param {string} status @param {'admin' | 'editor'} role */
-export async function updatePastoralStatus(client, table, id, status, role) {
-  if (role !== "admin") throw new PublicFormError("Hanya Admin yang dapat mengelola data pastoral.", 403);
+ * @param {string} id @param {string} status @param {string[]} permissions */
+export async function updatePastoralStatus(client, table, id, status, permissions) {
+  if (!can(permissions, table === "prayer_requests" ? "pastoral.doa" : "pastoral.kunjungan")) throw new PublicFormError("Peran Anda tidak memiliki hak mengelola data ini.", 403);
   if (typeof id !== "string" || !uuid.test(id)) throw new PublicFormError("Data tidak valid.", 400);
   const { data, error } = await client.from(table).update({ status }).eq("id", id).select("id, status").maybeSingle();
   if (error) throw new PublicFormError(publicErrorMessage(error), error.code === "42501" ? 403 : 500);
@@ -58,9 +59,9 @@ export async function loadExpiredPastoralCounts(client) {
 }
 
 /** Deletes every row past the cut-off in all three tables; the database writes the audit.
- * @param {import('@supabase/supabase-js').SupabaseClient} client @param {'admin' | 'editor'} role */
-export async function purgeExpiredPastoralData(client, role) {
-  if (role !== "admin") throw new PublicFormError("Hanya Admin yang dapat mengelola data pastoral.", 403);
+ * @param {import('@supabase/supabase-js').SupabaseClient} client @param {string[]} permissions */
+export async function purgeExpiredPastoralData(client, permissions) {
+  if (!can(permissions, "pastoral.bersihkan")) throw new PublicFormError("Peran Anda tidak memiliki hak membersihkan data pastoral.", 403);
   const { data, error } = await client.rpc("purge_expired_pastoral_data");
   if (error) throw new PublicFormError(publicErrorMessage(error), error.code === "42501" ? 403 : 500);
   return Array.isArray(data) ? data[0] : data;

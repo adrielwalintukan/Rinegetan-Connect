@@ -9,6 +9,7 @@ import { ServantDialog, type ServantSave } from "./ServantDialog";
 import { ServantImportDialog } from "./ServantImportDialog";
 import { clientErrorMessage } from "@/lib/api/errors";
 import type { ImportResult } from "@/lib/church/servant-import-action";
+import { can } from "@/lib/staff/permissions";
 import type { ContentStatus } from "@/types/content";
 import type { MediaAsset } from "@/types/media";
 import { SERVANT_CATEGORIES, type ChurchAssignment, type ChurchPerson } from "@/types/church";
@@ -17,7 +18,7 @@ interface Props {
   people: ChurchPerson[];
   assignments: ChurchAssignment[];
   photos: MediaAsset[];
-  role: "admin" | "editor";
+  permissions: string[];
   error?: string | null;
   onNotification: (type: "success" | "error", message: string) => void;
 }
@@ -34,7 +35,8 @@ async function post(path: string, body: object) {
 }
 const content = (path: string, entityType: string, body: object) => post(`/api/staff/content/${path}`, { entityType, ...body });
 
-export function ServantManager({ people, assignments, photos, role, error, onNotification }: Props) {
+export function ServantManager({ people, assignments, photos, permissions, error, onNotification }: Props) {
+  const canEdit = can(permissions, "jemaat.kelola");
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   const years = useMemo(() => [...new Set(assignments.map((entry) => entry.term_year))].sort((a, b) => b - a), [assignments]);
@@ -122,12 +124,14 @@ export function ServantManager({ people, assignments, photos, role, error, onNot
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-slate-600">Susunan majelis, pimpinan, departemen, diakon, dan diakones per periode.</p>
         <div className="flex shrink-0 flex-wrap gap-2">
+          {canEdit && <>
           <button type="button" onClick={() => setImportOpen(true)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-navy/20 bg-white px-4 text-sm font-bold text-navy hover:bg-navy-50">
             <FileText className="h-4 w-4" aria-hidden="true" /> Impor dari teks
           </button>
           <button type="button" onClick={() => { setEditing(null); setFormOpen(true); }} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-sm hover:bg-navy/90">
             <Plus className="h-4 w-4" aria-hidden="true" /> Tambah
           </button>
+          </>}
         </div>
       </div>
 
@@ -160,7 +164,7 @@ export function ServantManager({ people, assignments, photos, role, error, onNot
         </div>
       </div>
 
-      {drafts > 0 && (
+      {canEdit && drafts > 0 && (
         <div className="flex flex-col gap-2 rounded-2xl bg-sabbath-50 p-3 text-sm text-sabbath-700 sm:flex-row sm:items-center sm:justify-between">
           <p><strong>{drafts}</strong> penugasan periode {year} masih Draft dan belum tampil di situs.</p>
           {confirmPublish ? (
@@ -205,11 +209,11 @@ export function ServantManager({ people, assignments, photos, role, error, onNot
                         <span className="ml-auto lg:ml-2"><ContentStatusBadge status={entry.status} /></span>
                       </div>
                       <div className="flex flex-wrap gap-1 lg:justify-end">
-                        {entry.status !== "published" && <button type="button" disabled={saving} onClick={() => changeStatus(entry, "published")} className={`${action} text-emerald-700 hover:bg-emerald-50`}><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Terbitkan</button>}
-                        {entry.status === "published" && <button type="button" disabled={saving} onClick={() => changeStatus(entry, "draft")} className={`${action} text-slate-600 hover:bg-slate-50`}><RotateCcw className="h-4 w-4" aria-hidden="true" />Draft</button>}
-                        {entry.status !== "archived" && <button type="button" disabled={saving} onClick={() => changeStatus(entry, "archived")} className={`${action} text-slate-600 hover:bg-slate-50`}><Archive className="h-4 w-4" aria-hidden="true" />Arsipkan</button>}
-                        <button type="button" disabled={saving} onClick={() => { setEditing(entry); setFormOpen(true); }} className={`${action} text-navy hover:bg-navy-50`}><Edit3 className="h-4 w-4" aria-hidden="true" />Edit</button>
-                        {role === "admin" && <button type="button" disabled={saving} onClick={() => setDeleting(entry)} aria-label={`Hapus ${name(entry)}`} className={`${action} text-red-600 hover:bg-red-50`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>}
+                        {canEdit && entry.status !== "published" && <button type="button" disabled={saving} onClick={() => changeStatus(entry, "published")} className={`${action} text-emerald-700 hover:bg-emerald-50`}><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Terbitkan</button>}
+                        {canEdit && entry.status === "published" && <button type="button" disabled={saving} onClick={() => changeStatus(entry, "draft")} className={`${action} text-slate-600 hover:bg-slate-50`}><RotateCcw className="h-4 w-4" aria-hidden="true" />Draft</button>}
+                        {canEdit && entry.status !== "archived" && <button type="button" disabled={saving} onClick={() => changeStatus(entry, "archived")} className={`${action} text-slate-600 hover:bg-slate-50`}><Archive className="h-4 w-4" aria-hidden="true" />Arsipkan</button>}
+                        {canEdit && <button type="button" disabled={saving} onClick={() => { setEditing(entry); setFormOpen(true); }} className={`${action} text-navy hover:bg-navy-50`}><Edit3 className="h-4 w-4" aria-hidden="true" />Edit</button>}
+                        {can(permissions, "jemaat.hapus") && <button type="button" disabled={saving} onClick={() => setDeleting(entry)} aria-label={`Hapus ${name(entry)}`} className={`${action} text-red-600 hover:bg-red-50`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>}
                       </div>
                     </li>
                   );

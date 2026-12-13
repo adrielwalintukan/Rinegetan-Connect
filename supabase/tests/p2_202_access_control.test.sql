@@ -179,9 +179,9 @@ select ok(
     select not has_function_privilege('public', procedure.oid, 'execute')
     from pg_proc as procedure
     join pg_namespace as namespace on namespace.oid = procedure.pronamespace
-    where namespace.nspname = 'private' and procedure.proname = 'is_editor_or_admin'
+    where namespace.nspname = 'private' and procedure.proname = 'has_permission'
   ), false),
-  'PUBLIC cannot execute is_editor_or_admin'
+  'PUBLIC cannot execute has_permission (P7-001 replaced is_editor_or_admin)'
 );
 select ok(
   coalesce((
@@ -197,9 +197,9 @@ select ok(
     select has_function_privilege('authenticated', procedure.oid, 'execute')
     from pg_proc as procedure
     join pg_namespace as namespace on namespace.oid = procedure.pronamespace
-    where namespace.nspname = 'private' and procedure.proname = 'is_editor_or_admin'
+    where namespace.nspname = 'private' and procedure.proname = 'has_permission'
   ), false),
-  'authenticated may evaluate is_editor_or_admin'
+  'authenticated may evaluate has_permission'
 );
 select ok(
   coalesce((
@@ -282,7 +282,7 @@ select results_eq(
 );
 select results_eq(
   $$
-    select pg_temp.evaluate_staff_helper(subject, 'is_editor_or_admin')
+    select (select private.has_permission('dasbor.lihat') from set_config('request.jwt.claim.sub', subject::text, true))
     from (
       values
         ('admin'::text, '11111111-1111-1111-1111-111111111111'::uuid),
@@ -293,7 +293,7 @@ select results_eq(
     order by label
   $$,
   array[true, true, false, false]::boolean[],
-  'is_editor_or_admin permits active admin and editor only'
+  'dasbor.lihat (formerly is_editor_or_admin) permits active admin and editor only'
 );
 
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);

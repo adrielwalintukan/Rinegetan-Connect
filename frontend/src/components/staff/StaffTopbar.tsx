@@ -15,7 +15,8 @@ const subscribeSeen = (notify: () => void) => {
   return () => { window.removeEventListener("storage", notify); window.removeEventListener(SEEN_EVENT, notify); };
 };
 const iconButton = "relative flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy motion-reduce:transition-none";
-const popover = "absolute right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-navy-900/10";
+const popover = "z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-navy-900/10";
+const popoverBelow = "absolute right-0 top-full mt-2";
 
 /** Closes a popover on outside pointer-down or Escape, returning focus to its trigger. */
 function useDismiss(open: boolean, close: () => void, root: React.RefObject<HTMLElement | null>, trigger: React.RefObject<HTMLElement | null>) {
@@ -96,7 +97,7 @@ function SearchBox({ index, onSelect, autoFocus, inputRef }: SearchBoxProps) {
 
 interface StaffTopbarProps {
   title: string;
-  role: "admin" | "editor";
+  roleName: string;
   userEmail: string;
   index: SearchEntry[];
   notifications: StaffNotification[];
@@ -106,7 +107,7 @@ interface StaffTopbarProps {
   menuButtonRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-export function StaffTopbar({ title, role, userEmail, index, notifications, onSelectTab, onOpenMenu, menuOpen, menuButtonRef }: StaffTopbarProps) {
+export function StaffTopbar({ title, roleName, userEmail, index, notifications, onSelectTab, onOpenMenu, menuOpen, menuButtonRef }: StaffTopbarProps) {
   const [mobileSearch, setMobileSearch] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -198,7 +199,7 @@ export function StaffTopbar({ title, role, userEmail, index, notifications, onSe
               )}
             </button>
             {bellOpen && (
-              <div className={`${popover} fixed inset-x-2 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:w-96`}>
+              <div className={`${popover} fixed inset-x-2 top-[4.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96`}>
                 <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                   <p className="text-sm font-bold text-navy">Notifikasi</p>
                   <span className="text-xs text-slate-500">{notifications.length} perlu ditindaklanjuti</span>
@@ -238,17 +239,17 @@ export function StaffTopbar({ title, role, userEmail, index, notifications, onSe
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white" aria-hidden="true">{initials}</span>
               <span className="hidden min-w-0 text-left lg:block">
                 <span className="block max-w-[11rem] truncate text-sm font-semibold text-navy">{userEmail}</span>
-                <span className="block text-[0.6875rem] capitalize text-slate-500">{role}</span>
+                <span className="block text-[0.6875rem] text-slate-500">{roleName}</span>
               </span>
               <ChevronDown className="hidden h-4 w-4 text-slate-400 lg:block" aria-hidden="true" />
             </button>
             {profileOpen && (
-              <div className={`${popover} w-72`}>
+              <div className={`${popover} ${popoverBelow} w-72`}>
                 <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-4">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-white" aria-hidden="true">{initials}</span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-navy" title={userEmail}>{userEmail}</p>
-                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[0.6875rem] font-bold uppercase ${role === "admin" ? "bg-sabbath-100 text-sabbath-700" : "bg-emerald-100 text-emerald-800"}`}>{role}</span>
+                    <span className="mt-1 inline-block rounded-full bg-sabbath-100 px-2 py-0.5 text-[0.6875rem] font-bold uppercase text-sabbath-700">{roleName}</span>
                   </div>
                 </div>
                 <div className="p-1.5">

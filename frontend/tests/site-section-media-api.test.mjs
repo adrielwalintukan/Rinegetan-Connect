@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-const VALID_SECTIONS = ["home_hero", "home_welcome", "sekolah_sabat", "tentang_kami"];
 const VALID_POSITIONS = ["top", "center", "bottom", "contain"];
 
-test("api validation: accepts valid section keys and rejects invalid", () => {
-  assert.equal(VALID_SECTIONS.includes("home_hero"), true);
-  assert.equal(VALID_SECTIONS.includes("home_welcome"), true);
-  assert.equal(VALID_SECTIONS.includes("sekolah_sabat"), true);
-  assert.equal(VALID_SECTIONS.includes("tentang_kami"), true);
-  assert.equal(VALID_SECTIONS.includes("invalid_section"), false);
+test("api validation: the route accepts every Banner & Halaman slot and no retired ones", () => {
+  const route = fs.readFileSync(path.resolve(process.cwd(), "src/app/api/staff/settings/section-media/route.ts"), "utf8");
+  const list = route.slice(route.indexOf("VALID_SECTIONS = ["), route.indexOf("];", route.indexOf("VALID_SECTIONS = [")));
+  for (const key of ["home_hero", "home_visit", "home_card_visit", "home_card_prayer", "home_card_study", "sekolah_sabat", "tentang_kami"]) {
+    assert.match(list, new RegExp(`"${key}"`), key);
+  }
+  assert.doesNotMatch(list, /home_welcome/);
 });
 
 test("api validation: accepts valid object_position and rejects invalid", () => {

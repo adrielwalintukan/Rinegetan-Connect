@@ -14,7 +14,7 @@ test("P2-304 public queries module exists and exports required functions", async
   assert.equal(typeof queriesModule.getPublishedAnnouncements, "function");
   assert.equal(typeof queriesModule.getPublishedEvents, "function");
   assert.equal(typeof queriesModule.getPublishedSchedules, "function");
-  assert.equal(typeof queriesModule.getPublishedDepartments, "function");
+  assert.equal(queriesModule.getPublishedDepartments, undefined, "Departemen was retired in P6-014");
   assert.equal(typeof queriesModule.triggerPublicRevalidation, "function");
 });
 

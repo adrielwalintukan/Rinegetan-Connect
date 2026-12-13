@@ -58,3 +58,25 @@ Pemeriksaan pasca-push (query baca saja):
 Catatan:
 - Kode baru baru dideploy ke production setelah PR rilis `development` ke `main` di-merge. Sampai saat itu situs production belum memiliki halaman Pelayan Jemaat atau menu impor.
 - Daftar pelayan jemaat 2027 belum diimpor; Admin menempelkannya lewat Portal Staff setelah rilis, memeriksa pratinjau (termasuk peringatan ejaan mirip), lalu menerbitkan.
+
+## Tambahan 1 Desember 2026 (sore): foto potret Pelayan Jemaat (migration p6_012)
+
+Dikerjakan oleh sesi agent atas persetujuan eksplisit pemilik ("merge dan terapkan").
+
+| Langkah | Hasil |
+| --- | --- |
+| Kode | PR #171 (unggah foto di form Pelayan Jemaat) di `development` (commit `9d9f749`); CI hijau sebelum merge |
+| `supabase migration list --linked` sebelum push | hanya `20261206000000` tertunda |
+| Backup terenkripsi pra-migration | `rinegetan-20261201T065229Z.tar.age`, 266.504 B, SHA-256 `aefa34a504e10485ae853e6f50c96c17ba8bfdfc344ff326e8b6fba960ad369f`; roles + schema + data (`--use-copy`) + manifest; dienkripsi ke public key pemilik backup (kunci privat tidak dibaca); plaintext dihapus; uji dekripsi oleh pemilik belum dilakukan |
+| Isi data saat backup | `auth.users` 3, `media_assets` 4, `audit_logs` 170, `church_people` 35, `church_assignments` 35, `course_lessons` 1 |
+| `supabase db push --linked --dry-run` | tepat `p6_012_media_category_pelayan` |
+| `supabase db push --linked` | berhasil; `migration list` sinkron |
+
+Pemeriksaan pasca-push (query baca saja):
+- Enum `media_category` memuat `pelayan` setelah `umum`.
+- Aset media yang ada tidak berubah (`pemuda` 2, `umum` 2).
+- Data Pelayan Jemaat utuh (35 orang, 35 penugasan, semuanya Draft saat diperiksa).
+
+Catatan:
+- Kode unggah foto baru dideploy ke production setelah PR rilis `development` ke `main` di-merge. Sampai saat itu, foto tetap bisa diatur lewat Media & Galeri.
+- Foto potret berkategori `pelayan` dikecualikan dari galeri publik dan beranda oleh `getPublicMediaAssets`.

@@ -223,3 +223,37 @@ self.addEventListener("fetch", (event) => {
     }
   })());
 });
+
+// P5-004: a pushed message is only a title and a same-site path. Anything else in the payload is ignored,
+// and the path must start with a single "/" so a message can never open another site.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const title = typeof data.title === "string" && data.title ? data.title.slice(0, 200) : "GMAHK Rinegetan";
+  const url = typeof data.url === "string" && /^\/(?!\/)/.test(data.url) ? data.url : "/";
+  event.waitUntil(self.registration.showNotification(title, {
+    icon: "/icon-192.png",
+    badge: "/icon-48.png",
+    tag: url,
+    data: { url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data && event.notification.data.url || "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const open = windows.find((client) => "focus" in client);
+    if (open) {
+      await open.focus();
+      if ("navigate" in open) await open.navigate(url);
+      return;
+    }
+    await self.clients.openWindow(url);
+  })());
+});

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { tsxLoader } from "./helpers/load-tsx.mjs";
@@ -11,8 +12,8 @@ const load = tsxLoader({ "next/navigation": { useRouter: () => ({ refresh() {} }
 const render = (role, extra = {}) => {
   const { StaffDashboard } = load("src/components/staff/StaffDashboard.tsx");
   return renderToStaticMarkup(React.createElement(StaffDashboard, {
-    userEmail: "staff@example.test", currentUserId: "staff-test", role, initialTab: "announcements",
-    initialAnnouncements: [], initialEvents: [], initialSchedules: [], initialDepartments: [], initialAuditLogs: [], ...extra,
+    userEmail: "staff@example.test", currentUserId: "staff-test", permissions: role === "admin" ? ADMIN : EDITOR, roleName: role, initialTab: "announcements",
+    initialAnnouncements: [], initialEvents: [], initialSchedules: [], initialAuditLogs: [], ...extra,
   }));
 };
 
