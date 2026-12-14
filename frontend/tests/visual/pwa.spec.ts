@@ -247,6 +247,12 @@ test("a replaced worker shows the banner and the button applies it with one relo
 
   // Applying the update is the visitor's decision, so nothing reloads before the click.
   const loadsBeforeClick = loads;
+  // The test server still serves the old bundle. After hydration it silently re-registers
+  // its own build. Capture the actual controller of the reload before that can happen.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "controllerAtLoad", { value: navigator.serviceWorker.controller?.scriptURL });
+  });
+  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).not.toContain("nextbuild0001");
 
   await banner.getByRole("button", { name: "Muat ulang" }).click();
 
@@ -257,6 +263,6 @@ test("a replaced worker shows the banner and the button applies it with one relo
   expect(loads).toBe(loadsBeforeClick + 1);
 
   // The new worker is the one serving the page after the reload.
-  const controller = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null);
+  const controller = await page.evaluate(() => (window as Window & { controllerAtLoad?: string }).controllerAtLoad);
   expect(controller).toContain("nextbuild0001");
 });
