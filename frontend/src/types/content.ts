@@ -1,6 +1,7 @@
 export type ContentStatus = "draft" | "published" | "archived";
 
 export interface Announcement {
+  visible_until?: string | null;
   id: string;
   title: string;
   slug: string;
@@ -20,6 +21,7 @@ export interface Announcement {
 }
 
 export interface EventItem {
+  announce?: boolean;
   id: string;
   title: string;
   slug: string;

@@ -95,11 +95,12 @@ test("P2-304 EmptyState component exists and declares visual properties", () => 
   assert.ok(emptyStateSource.includes("testId"), "Must support testId");
 });
 
-test("P2-304 all 7 public routes declare SEO metadata", () => {
+test("P2-304 public landing pages declare SEO metadata", () => {
   const publicRoutes = [
     "src/app/(public)/page.tsx",
     "src/app/(public)/tentang-kami/page.tsx",
     "src/app/(public)/kegiatan/page.tsx",
+    "src/app/(public)/pengumuman/page.tsx",
     "src/app/(public)/media/page.tsx",
     "src/app/(public)/pelayanan/page.tsx",
     "src/app/(public)/sekolah-sabat/page.tsx",
@@ -127,10 +128,12 @@ test("P2-304 every public page declares its own canonical and og:url", () => {
     "src/app/(public)/page.tsx",
     "src/app/(public)/tentang-kami/page.tsx",
     "src/app/(public)/kegiatan/page.tsx",
+    "src/app/(public)/pengumuman/page.tsx",
     "src/app/(public)/media/page.tsx",
     "src/app/(public)/pelayanan/page.tsx",
     "src/app/(public)/sekolah-sabat/page.tsx",
     "src/app/(public)/kontak/page.tsx",
+    "src/app/(public)/pengumuman/[slug]/page.tsx",
     "src/app/(public)/pelajari-alkitab/page.tsx",
     "src/app/(public)/pelajari-alkitab/[courseSlug]/page.tsx",
     "src/app/(public)/pelajari-alkitab/[courseSlug]/[lessonSlug]/page.tsx",

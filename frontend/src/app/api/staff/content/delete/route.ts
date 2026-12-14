@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       reason,
     });
 
-    triggerPublicRevalidation(entityType);
+    await triggerPublicRevalidation(entityType);
 
     return Response.json({ success: true, data: result }, { status: 200 });
   } catch (error) {

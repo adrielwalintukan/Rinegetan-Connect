@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       newStatus: status,
     });
 
-    triggerPublicRevalidation(entityType);
+    await triggerPublicRevalidation(entityType);
     // Publishing puts a row in the notification outbox; send it now instead of waiting for the daily cron.
     after(sendPendingNotifications);
 

@@ -12,6 +12,7 @@ export type FeedItem = {
   summary: string;
   href: string;
   date_label: string;
+  sort_at: string;
   image_url: string | null;
   image_alt: string;
 };

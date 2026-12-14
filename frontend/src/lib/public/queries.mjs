@@ -440,8 +440,9 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
       hooks.revalidateTag(`public-${entityType}`);
       hooks.revalidatePath("/");
       if (["announcements", "events", "worship_services", "media", "media_assets"].includes(entityType)) {
-        hooks.revalidatePath("/pengumuman", "layout");
+        hooks.revalidatePath("/pengumuman");
       }
+      if (entityType === "announcements") hooks.revalidatePath("/sitemap.xml");
       if (entityType === "events" || entityType === "worship_services") hooks.revalidatePath("/kegiatan");
       if (entityType === "schedules") hooks.revalidatePath("/sekolah-sabat");
       if (entityType === "church_people" || entityType === "church_assignments") hooks.revalidatePath("/tentang-kami/pelayan-jemaat", "layout");
@@ -473,8 +474,9 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
         revalidateTag(`public-${entityType}`);
         revalidatePath("/");
         if (["announcements", "events", "worship_services", "media", "media_assets"].includes(entityType)) {
-          revalidatePath("/pengumuman", "layout");
+          revalidatePath("/pengumuman");
         }
+        if (entityType === "announcements") revalidatePath("/sitemap.xml");
         if (entityType === "events" || entityType === "worship_services") revalidatePath("/kegiatan");
         if (entityType === "schedules") revalidatePath("/sekolah-sabat");
         if (entityType === "church_people" || entityType === "church_assignments") revalidatePath("/tentang-kami/pelayan-jemaat", "layout");

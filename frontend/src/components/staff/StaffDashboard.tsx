@@ -639,7 +639,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       </main>
 
       {picker && activeTab === "announcements" && (
-        <Modal isOpen onClose={() => setPicker(null)} className={MODAL_BACKDROP}>
+        <Modal isOpen label="Tambah pengumuman" onClose={() => setPicker(null)} className={MODAL_BACKDROP}>
           <div className="max-h-[85vh] w-full max-w-lg space-y-3 overflow-auto rounded-2xl bg-white p-6 text-navy">
             <h2 className="text-xl font-bold">Tambah pengumuman</h2>
             {picker === "choose" ? (
