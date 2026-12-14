@@ -41,3 +41,15 @@ test("detail excludes expired and unpublished notes, retains full body", async (
   const result = await getActiveAnnouncementBySlug("a", client({...notes[0],body:"A\n\nB"}), now);
   assert.equal(result.body,"A\n\nB");
 });
+
+test("staff picker only offers eligible sources with the correct permission", async () => {
+  const { announcementSources } = await import("../src/lib/staff/announcement-sources.mjs");
+  const worship = [{id:"s",service_date:"2026-12-15",start_time:"10:00",service_type:"rabu_malam",status:"published"}];
+  const agenda = [events[0], {...events[1],announce:false}, {...events[2],announce:false,status:"draft"},
+    {...events[3],announce:false,ends_at:"2020-01-01"}];
+  const sources = rights => announcementSources(agenda,worship,rights,now);
+  assert.deepEqual(ids(sources(["konten.kelola"]).available),["e1"]);
+  assert.deepEqual(ids(sources(["ibadah.kelola"]).available),["s"]);
+  assert.deepEqual(ids(sources([]).linked),["e0"]);
+  assert.deepEqual(sources([]).available,[]);
+});
