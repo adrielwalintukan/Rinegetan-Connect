@@ -46,7 +46,7 @@ Tidak ada fase Community/Member. Pengalaman publik tetap tanpa akun; progres pem
 
 - PWA memenuhi checklist offline/update/installability.
 - Web Push memakai consent eksplisit, category preference, unsubscribe, dan frequency cap.
-- WhatsApp hanya dapat ditambahkan sesudah persetujuan anggaran/legal/operasional yang baru.
+- WhatsApp hanya dapat ditambahkan sesudah persetujuan anggaran/legal/operasional yang baru. Digantikan keputusan pemilik 11-12-2026: WhatsApp memakai WAHA (jalur tidak resmi, di-host di laptop pemilik dengan Podman) tanpa anggaran berbayar. Pemilik menerima risiko WhatsApp ikut mati saat laptop mati; risiko nomor bot diblokir karena jalur tidak resmi tercatat di spec ([spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md)).
 
 ## Risiko urutan
 

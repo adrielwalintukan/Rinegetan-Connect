@@ -96,7 +96,7 @@ Fitur:
 - Web Push sebagai kanal utama setelah persetujuan pengguna.
 - Preferensi: Pengumuman Gereja, Ibadah & Kegiatan, Pelajari Alkitab, Sekolah Sabat; pilihan berhenti berlangganan semua.
 - Notifikasi mendesak segera, notifikasi rutin terjadwal/digest dengan frequency cap.
-- WhatsApp hanya adapter opsional masa depan: memerlukan persetujuan eksplisit, bisnis terverifikasi, template, dan anggaran. Tidak diimplementasikan pada pilot gratis.
+- WhatsApp hanya adapter opsional masa depan: memerlukan persetujuan eksplisit, bisnis terverifikasi, template, dan anggaran. Tidak diimplementasikan pada pilot gratis. Digantikan keputusan pemilik 11-12-2026: WhatsApp memakai WAHA, perangkat lunak open source dan jalur tidak resmi (bukan Cloud API resmi), yang di-host sendiri di laptop pemilik dengan Podman. Penerimanya staf tertentu dan grup jemaat yang sudah ada; kiriman ke grup hanya lewat tombol staf ([spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md)).
 
 ## 6. Kebutuhan nonfungsional
 
@@ -113,7 +113,7 @@ Fitur:
 ## 7. Keputusan yang sengaja ditunda
 
 - Domain produksi dan alamat email pengirim resmi.
-- Anggaran/persetujuan layanan berbayar, termasuk WhatsApp.
+- Anggaran/persetujuan layanan berbayar, termasuk WhatsApp. Digantikan keputusan pemilik 11-12-2026: WhatsApp lewat WAHA gratis dan berjalan di laptop pemilik, sehingga tidak memerlukan layanan berbayar; pindah ke Oracle Cloud ditunda ([spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md)). Anggaran layanan berbayar lainnya tetap ditunda.
 - Lisensi Advent Sans resmi dan foto jemaat produksi.
 - Bukti izin tertulis untuk paket offline Sekolah Sabat.
 - Kebutuhan skala yang melampaui kuota pilot gratis.

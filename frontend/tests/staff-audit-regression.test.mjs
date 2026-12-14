@@ -113,6 +113,7 @@ function dashboard(role, initialTab) {
     "./StaffSidebar": loadTsx("src/components/staff/StaffSidebar.tsx", { "@/components/identity/AdventistSymbol": { AdventistSymbol: nullComponent } }),
     "./DashboardOverview": { DashboardOverview: () => React.createElement("p", null, "Ringkasan dashboard") },
     "./WorshipServiceManager": { WorshipServiceManager: nullComponent },
+    "./WhatsAppManager": { WhatsAppManager: nullComponent },
     "./ServantManager": { ServantManager: nullComponent },
     "./PushDeliveryPanel": { PushDeliveryPanel: nullComponent },
     "./StaffTopbar": { StaffTopbar: nullComponent },

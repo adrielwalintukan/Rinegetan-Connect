@@ -283,6 +283,24 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
             </>
           )}
 
+          {/* Announcement flyer (events use FlyerField above) */}
+          {entityType === "announcements" && mediaAssets && mediaAssets.length > 0 && (
+            <SelectDropdown
+              label="Flyer (opsional)"
+              name="cover_asset_id"
+              value={String(formData.cover_asset_id || "")}
+              onChange={(val) => setFormData((prev) => ({ ...prev, cover_asset_id: val ? String(val) : "" }))}
+              options={[
+                { value: "", label: "Tanpa Flyer", description: "Pengumuman tampil sebagai teks saja" },
+                ...mediaAssets.map((asset) => ({
+                  value: asset.id,
+                  label: asset.alt_text || asset.caption || asset.storage_path.split("/").pop() || "Foto",
+                  description: asset.caption || `Kategori: ${asset.category}`,
+                })),
+              ]}
+            />
+          )}
+
           {/* Summary / Description (schedules have no such column, so the field is not shown) */}
           {entityType !== "schedules" && (
           <div>

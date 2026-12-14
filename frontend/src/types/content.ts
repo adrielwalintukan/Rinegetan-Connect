@@ -6,6 +6,11 @@ export interface Announcement {
   slug: string;
   summary: string;
   body: string;
+  cover_asset_id?: string | null;
+  image_url?: string | null;
+  image_alt?: string;
+  image_width?: number | null;
+  image_height?: number | null;
   status: ContentStatus;
   published_at: string | null;
   created_at: string;

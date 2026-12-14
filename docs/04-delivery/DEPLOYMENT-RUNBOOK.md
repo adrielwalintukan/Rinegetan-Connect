@@ -121,6 +121,23 @@ Pengiriman sitemap ke Google Search Console (dilakukan pemilik, sekali per prope
 
 Cache pratinjau tautan pada WhatsApp/Facebook dapat bertahan setelah `og:image` berubah. Untuk memaksa ambil ulang, gunakan Sharing Debugger Facebook atau kirim ulang tautan dengan parameter kueri baru.
 
+## WhatsApp lewat WAHA
+
+- Env server-only, diisi di Vercel (Production dan Preview) serta `frontend/.env.local`: `WAHA_URL` (alamat Tailscale Funnel, atau `http://127.0.0.1:3100` secara lokal), `WAHA_API_KEY`, dan `WAHA_SESSION` (`default`). Ketiganya tidak boleh memakai prefiks `NEXT_PUBLIC_`, tidak pernah di-commit, dan tidak pernah dikirim ke browser.
+- Tanpa `WAHA_URL` atau `WAHA_API_KEY`, fitur WhatsApp tampil sebagai "belum dikonfigurasi" dan formulir tetap berjalan normal.
+- WAHA berjalan sebagai container Podman di laptop pemilik dengan port host `3100` (container 3000), hanya mendengarkan `127.0.0.1`. Tailscale Funnel membuka port `3100`. Langkah pasang, scan QR, dan pemulihan ada di [ops/whatsapp/README.md](../../ops/whatsapp/README.md).
+- Bila laptop mati, tidak ada pesan WhatsApp yang terkirim. Formulir tetap tersimpan, kegagalan dicatat, dan admin dapat menekan "Kirim ulang" setelah WAHA hidup kembali.
+- Pesan ke grup hanya dikirim lewat tombol staf dengan konfirmasi dan pratinjau. Tidak ada pengiriman otomatis ke grup.
+
+## Supabase lokal di Windows dengan Podman
+
+Container runtime di laptop pemilik adalah Podman, bukan Docker. Dengan Podman di Windows, Supabase CLI membutuhkan `DOCKER_HOST` yang menunjuk ke pipe API Podman. Fakta yang tercatat di laptop pemilik:
+
+- Pada 11-12-2026, `supabase start`, `supabase db reset`, dan `supabase test db` berhasil dengan `DOCKER_HOST=npipe:////./pipe/docker_engine`, setelah `podman machine stop` lalu `podman machine start`. Output start mengumumkan "API forwarding listening on: npipe:////./pipe/docker_engine".
+- Sebelum restart itu, tidak ada pipe podman maupun docker yang tersedia.
+- Pada 2026-11-17, pipe `npipe:////./pipe/podman-machine-default` dipakai untuk dump ([catatan P5-003](records/P5-003-NOTIFICATION-PREFERENCES-2026-11-17.md)).
+- Saran: bila CLI tidak dapat tersambung, restart podman machine (`podman machine stop`, lalu `podman machine start`), kemudian pakai pipe yang diumumkan oleh `podman machine start`.
+
 ## Rollback
 
 1. Jika masalah ada pada kode tanpa perubahan schema yang tidak kompatibel, rollback deployment Vercel ke commit sebelumnya (±2 detik pada drill P2-502; operator memilih deployment terverifikasi melalui alur rollback Vercel). Setelah rollback, Vercel berhenti auto-promote: deployment berikutnya wajib di-promote manual (`vercel promote`).
@@ -132,5 +149,5 @@ Cache pratinjau tautan pada WhatsApp/Facebook dapat bertahan setelah `og:image` 
 ## Larangan
 
 - Jangan deploy dari mesin yang berisi .env yang belum ditinjau.
-- Jangan mengaktifkan fitur WhatsApp, push, form pastoral, atau offline Sekolah Sabat melalui flag tersembunyi.
+- Jangan mengaktifkan fitur WhatsApp, push, form pastoral, atau offline Sekolah Sabat melalui flag tersembunyi. Digantikan keputusan pemilik 11-12-2026 untuk WhatsApp: WhatsApp aktif hanya lewat env `WAHA_URL` dan `WAHA_API_KEY`, bukan flag tersembunyi ([spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md)).
 - Jangan mencetak, mengirim chat, atau menaruh service-role key dalam tiket/commit.

@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
   LayoutTemplate,
   Users,
+  MessageCircle,
   LayoutDashboard,
   ClipboardList,
   UsersRound,
@@ -41,6 +42,7 @@ import { buildSearchIndex, buildStaffNotifications } from "@/lib/staff/portal-he
 import { DashboardOverview } from "./DashboardOverview";
 import { WorshipServiceManager } from "./WorshipServiceManager";
 import { PushDeliveryPanel } from "./PushDeliveryPanel";
+import { WhatsAppManager, type WhatsAppFailure, type WhatsAppRecipient, type WhatsAppSettings } from "./WhatsAppManager";
 import { ServantManager } from "./ServantManager";
 import type { ChurchAssignment, ChurchPerson } from "@/types/church";
 import type { WorshipService } from "@/lib/worship/services";
@@ -94,6 +96,10 @@ interface StaffDashboardProps {
   initialChurchPeople?: ChurchPerson[];
   initialChurchAssignments?: ChurchAssignment[];
   churchError?: string | null;
+  initialWhatsAppSettings?: WhatsAppSettings | null;
+  initialWhatsAppRecipients?: WhatsAppRecipient[];
+  initialWhatsAppFailures?: WhatsAppFailure[];
+  whatsAppError?: string | null;
 }
 
 export type TabType =
@@ -112,7 +118,8 @@ export type TabType =
   | "visit"
   | "push"
   | "staff"
-  | "akses";
+  | "akses"
+  | "whatsapp";
 
 const ALL_TABS: { id: TabType; label: string; icon: typeof Bell }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -131,6 +138,7 @@ const ALL_TABS: { id: TabType; label: string; icon: typeof Bell }[] = [
   { id: "audit", label: "Log Audit", icon: History },
   { id: "staff", label: "Kelola Staff", icon: Users },
   { id: "akses", label: "Hak Akses", icon: ShieldCheck },
+  { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
 ];
 
 export const StaffDashboard: React.FC<StaffDashboardProps> = ({
@@ -171,6 +179,10 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   initialChurchPeople = [],
   initialChurchAssignments = [],
   churchError,
+  initialWhatsAppSettings = null,
+  initialWhatsAppRecipients = [],
+  initialWhatsAppFailures = [],
+  whatsAppError,
 }) => {
   const router = useRouter();
   const may = (code: string) => can(permissions, code);
@@ -475,7 +487,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           <h1 className="text-xl font-bold text-navy sm:text-2xl">{activeLabel}</h1>
 
           {/* Create Button (only for content tabs) */}
-          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && may(`${ENTITY_MODULE[activeTab]}.kelola`) && (
+          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "whatsapp" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && may(`${ENTITY_MODULE[activeTab]}.kelola`) && (
             <button
               type="button"
               onClick={() => {
@@ -520,6 +532,8 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
             may("pastoral.doa") ? <PrayerRequestManager rows={initialPrayerRequests} error={prayerRequestsError} /> : null
           ) : activeTab === "visit" ? (
             may("pastoral.kunjungan") ? <VisitManager rows={initialVisits} error={visitsError} /> : null
+          ) : activeTab === "whatsapp" ? (
+            may("hak_akses.kelola") ? <WhatsAppManager initialSettings={initialWhatsAppSettings} initialRecipients={initialWhatsAppRecipients} initialFailures={initialWhatsAppFailures} error={whatsAppError} onNotification={showNotification} /> : null
           ) : activeTab === "audit" ? (
             may("audit.lihat") ? <>
               {may("pastoral.bersihkan") && <PastoralRetentionPanel counts={expiredPastoralCounts} error={expiredPastoralError} accessLogs={initialPastoralAccessLogs} />}
@@ -575,6 +589,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
               <ContentTable
                 items={filteredItems}
                 permissions={permissions}
+                onNotification={showNotification}
                 entityType={activeTab}
                 onStatusChange={handleStatusChange}
                 onEdit={(item) => {
@@ -593,7 +608,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       </main>
 
       {/* Dialogs */}
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "whatsapp" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <ContentMutationDialog
           key={`${activeTab}_${editingItem?.id || "new"}`}
           isOpen={isMutationOpen}
@@ -609,7 +624,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         />
       )}
 
-      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
+      {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "whatsapp" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (
         <DeleteConfirmationDialog
           isOpen={isDeleteOpen}
           onClose={() => {

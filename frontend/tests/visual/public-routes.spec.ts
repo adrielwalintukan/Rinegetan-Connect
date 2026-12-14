@@ -96,7 +96,8 @@ test("smooth scrolling reaches the bottom of a longer page after client navigati
     await expect(page.getByTestId("about-values")).toBeAttached();
     expect(await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument)).toBe(true);
     const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-    expect(max).toBeGreaterThan(shortMax + 200);
+    // Any clear margin works: with the bug scrollY stops at shortMax, below max - 4. Kept modest so form copy length does not matter.
+    expect(max).toBeGreaterThan(shortMax + 100);
 
     await page.mouse.move(720, 450);
     await expect(async () => {

@@ -17,6 +17,10 @@ import type { ChurchAssignment, ChurchPerson } from "@/types/church";
 import type { MediaAsset, MediaAlbum } from "@/types/media";
 import type { StaffMember, StaffRoleOption } from "@/components/staff/StaffManager";
 import { loadAccessData } from "@/lib/staff/access";
+import type { WhatsAppFailure, WhatsAppRecipient, WhatsAppSettings } from "@/components/staff/WhatsAppManager";
+
+// Outside the component: the render lint rejects Date.now() inside it.
+const daysAgoIso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +57,7 @@ export default async function StaffHomePage({
     dashboardStats,
     worshipRes,
     churchRes,
+    whatsappRes,
   ] = await Promise.all([
     client
       .from("announcements")
@@ -106,6 +111,27 @@ export default async function StaffHomePage({
         return { people: people.data, assignments: assignments.data, error: Boolean(people.error || assignments.error) };
       } catch {
         return { people: null, assignments: null, error: true };
+      }
+    })(),
+    // Admin only, and fails on its own like the rosters above. Failures: the last 7 days of staff notifications.
+    (async () => {
+      if (!may("hak_akses.kelola")) return { settings: null, recipients: [], failures: [], error: false };
+      try {
+        const since = daysAgoIso(7);
+        const [settings, recipients, failures] = await Promise.all([
+          client.from("whatsapp_settings").select("group_chat_id,group_name").eq("id", 1).maybeSingle(),
+          client.from("whatsapp_recipients").select("id,name,phone,active,notify_prayer,notify_visit,notify_study_interest").order("name"),
+          client.from("whatsapp_messages").select("id,source_table,source_id,recipient_id,error,created_at").eq("kind", "staff_notification").eq("status", "failed").gte("created_at", since).order("created_at", { ascending: false }).limit(100),
+        ]);
+        // A failure that "Kirim ulang" already delivered keeps its failed row; hide it once a sent row exists for the pair.
+        const failed = failures.data ?? [];
+        const resent = failed.length ? await client.from("whatsapp_messages").select("source_id,recipient_id").eq("kind", "staff_notification").eq("status", "sent")
+          .in("source_id", [...new Set(failed.map((f) => f.source_id))]) : { data: [], error: null };
+        const done = new Set((resent.data ?? []).map((r) => `${r.source_id}:${r.recipient_id}`));
+        return { settings: settings.data, recipients: recipients.data ?? [], failures: failed.filter((f) => !done.has(`${f.source_id}:${f.recipient_id}`)),
+          error: Boolean(settings.error || recipients.error || failures.error || resent.error) };
+      } catch {
+        return { settings: null, recipients: [], failures: [], error: true };
       }
     })(),
   ]);
@@ -186,6 +212,10 @@ export default async function StaffHomePage({
       initialChurchPeople={(churchRes.people as ChurchPerson[]) || []}
       initialChurchAssignments={(churchRes.assignments as ChurchAssignment[]) || []}
       churchError={churchRes.error ? "Daftar pelayan jemaat gagal dimuat. Silakan coba muat ulang." : null}
+      initialWhatsAppSettings={whatsappRes.settings as WhatsAppSettings | null}
+      initialWhatsAppRecipients={whatsappRes.recipients as WhatsAppRecipient[]}
+      initialWhatsAppFailures={whatsappRes.failures as WhatsAppFailure[]}
+      whatsAppError={whatsappRes.error ? "Data WhatsApp gagal dimuat. Silakan coba muat ulang." : null}
       coursesError={coursesRes.error || lessonsRes.error ? "Materi gagal dimuat. Silakan coba muat ulang." : null}
     />
   );

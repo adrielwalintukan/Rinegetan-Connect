@@ -2,7 +2,7 @@
 import { PublicFormError, formFields, formText, isContact, submitPublicForm, turnstileToken } from "./public-form.mjs";
 
 export { PublicFormError as StudyInterestError, MAX_FORM_BYTES as MAX_STUDY_INTEREST_BYTES, hashFormIp, clientIp, readFormBody, verifyTurnstile } from "./public-form.mjs";
-export const STUDY_INTEREST_CONSENT_VERSION = "2026-10-29";
+export const STUDY_INTEREST_CONSENT_VERSION = "2026-12-11-wa";
 const KEYS = ["name", "contact", "message", "consent", "website", "turnstileToken"];
 const SUCCESS = "Terima kasih. Tim kami akan menghubungi Anda.";
 

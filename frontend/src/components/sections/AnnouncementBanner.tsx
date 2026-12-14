@@ -8,6 +8,10 @@ export interface BannerItem {
   created_at?: string;
   /** Already formatted date (a worship service); otherwise created_at is shown. */
   date_label?: string;
+  image_url?: string | null;
+  image_alt?: string;
+  image_width?: number | null;
+  image_height?: number | null;
 }
 
 export interface AnnouncementBannerProps {
@@ -25,8 +29,8 @@ export const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({ announce
   return (
     <aside data-testid="announcement-banner" aria-label="Pengumuman jemaat terbaru" className="bg-navy text-white">
       {announcements.map((item, index) => (
+        <React.Fragment key={item.id}>
         <div
-          key={item.id}
           className={`container-site flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8 ${index > 0 ? "border-t border-white/10" : ""}`}
         >
           <div className="flex min-w-0 items-start gap-3 sm:items-center">
@@ -56,6 +60,22 @@ export const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({ announce
             ))}
           </p>
         </div>
+        {item.image_url && (
+          <div className="container-site pb-4">
+            {/* Fixed aspect box when dimensions are unknown, so the flyer never shifts layout. */}
+            <img
+              src={item.image_url}
+              alt={item.image_alt || `Flyer ${item.title}`}
+              width={item.image_width ?? undefined}
+              height={item.image_height ?? undefined}
+              loading="lazy"
+              className={`mx-auto max-h-[28rem] w-full max-w-md rounded-lg border border-white/10 object-contain ${
+                item.image_width && item.image_height ? "h-auto" : "aspect-[4/5]"
+              }`}
+            />
+          </div>
+        )}
+        </React.Fragment>
       ))}
     </aside>
   );

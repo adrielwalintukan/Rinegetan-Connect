@@ -200,3 +200,48 @@ test("P2-304 site ships a favicon and Church structured data built from verified
     "CHURCH.socials must include verified official Facebook page"
   );
 });
+
+function coverClient({ rows, assets, fail = false }) {
+  return {
+    from(table) {
+      const q = {
+        select: () => q,
+        eq: () => q,
+        order: () => q,
+        in: () => (fail ? Promise.reject(new Error("boom")) : Promise.resolve({ data: assets })),
+        then: (res) => res({ data: rows, error: null }),
+      };
+      return table === "media_assets" ? { select: () => q } : q;
+    },
+  };
+}
+
+test("announcements get image_url, alt and size from the cover asset; no cover gives null", async () => {
+  const { getPublishedAnnouncements } = await import("../src/lib/public/queries.mjs");
+  const rows = [
+    { id: "a1", title: "Dengan flyer", cover_asset_id: "m1" },
+    { id: "a2", title: "Tanpa flyer", cover_asset_id: null },
+    { id: "a3", title: "Aset tersembunyi", cover_asset_id: "m-hidden" },
+  ];
+  const assets = [{ id: "m1", storage_path: "flyer/a.jpg", alt_text: "Flyer ibadah", width: 800, height: 1000 }];
+  const out = await getPublishedAnnouncements(coverClient({ rows, assets }));
+  assert.match(out[0].image_url, /flyer\/a\.jpg$/);
+  assert.equal(out[0].image_alt, "Flyer ibadah");
+  assert.equal(out[0].image_width, 800);
+  assert.equal(out[1].image_url, null);
+  assert.equal(out[2].image_url, null, "asset hidden by RLS must not produce a URL");
+});
+
+test("attachCoverUrls returns rows untouched when the lookup fails; events keep their shape", async () => {
+  const { attachCoverUrls } = await import("../src/lib/public/queries.mjs");
+  const rows = [{ id: "e1", cover_asset_id: "m1" }];
+  const origWarn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.deepEqual(await attachCoverUrls(coverClient({ assets: [], fail: true }), rows), rows);
+  } finally {
+    console.warn = origWarn;
+  }
+  const [ev] = await attachCoverUrls(coverClient({ assets: [{ id: "m1", storage_path: "x/y.jpg", alt_text: "a", width: 1, height: 2 }] }), rows);
+  assert.deepEqual(Object.keys(ev).sort(), ["cover_asset_id", "id", "image_url"]);
+});
