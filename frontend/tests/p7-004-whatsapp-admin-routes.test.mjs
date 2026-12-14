@@ -113,7 +113,7 @@ test("retry: deleted source is 410; failed row re-sends through sendStaffNotific
   const client = setup({ waha: { sendText: async (...a) => sent.push(a) }, client: clientFor({
     whatsapp_messages: (q) => q.ops.some((o) => o[0] === "insert") ? { data: null, error: null } : { data: q.ops.some((o) => o[1] === "status") ? [] : log, error: null },
     prayer_requests: ok({ id: "s-1", name: "A", request: "doa", created_at: "2026-01-01T00:00:00Z" }),
-    whatsapp_recipients: ok({ id: "r-1", phone: "6281@c.us", active: true }) }) });
+    whatsapp_recipients: ok({ id: "r-1", phone: "6281@c.us", active: true, notify_prayer: true }) }) });
   assert.equal((await call("retry")).status, 200);
   assert.equal(sent.length, 1);
   assert.ok(client.calls.some((q) => q.table === "whatsapp_messages"));
@@ -130,7 +130,7 @@ test("recipient PATCH/DELETE succeed and missing rows are 404", async () => {
 
 const failedLog = { id: "m-1", kind: "staff_notification", status: "failed", source_table: "prayer_requests", source_id: "s-1", recipient_id: "r-1" };
 const sentCheck = (q) => q.ops.some((o) => o[0] === "eq" && o[1] === "status" && o[2] === "sent");
-function retrySetup({ log = failedLog, recipient = { id: "r-1", phone: "6281@c.us", active: true }, already = [] } = {}) {
+function retrySetup({ log = failedLog, recipient = { id: "r-1", phone: "6281@c.us", active: true, notify_prayer: true }, already = [] } = {}) {
   const sent = [];
   setup({ waha: { sendText: async (...a) => sent.push(a) }, client: clientFor({
     whatsapp_messages: (q) => ({ data: sentCheck(q) ? already : log, error: null }),
@@ -146,6 +146,9 @@ test("retry refuses duplicates, inactive or missing recipients and rows that did
   sent = retrySetup({ recipient: { id: "r-1", phone: "6281@c.us", active: false } });
   res = await call("retry");
   assert.equal(res.status, 409); assert.equal((await res.json()).error, "Penerima sudah dinonaktifkan."); assert.equal(sent.length, 0);
+  sent = retrySetup({ recipient: { id: "r-1", phone: "6281@c.us", active: true, notify_prayer: false, notify_visit: true } });
+  res = await call("retry");
+  assert.equal(res.status, 409); assert.equal((await res.json()).error, "Penerima tidak lagi menerima notifikasi jenis ini."); assert.equal(sent.length, 0);
   retrySetup({ log: { ...failedLog, status: "sent" } });
   assert.equal((await call("retry")).status, 400);
   retrySetup({ recipient: null });

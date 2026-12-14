@@ -121,9 +121,15 @@ export default async function StaffHomePage({
         const [settings, recipients, failures] = await Promise.all([
           client.from("whatsapp_settings").select("group_chat_id,group_name").eq("id", 1).maybeSingle(),
           client.from("whatsapp_recipients").select("id,name,phone,active,notify_prayer,notify_visit,notify_study_interest").order("name"),
-          client.from("whatsapp_messages").select("id,source_table,recipient_id,error,created_at").eq("kind", "staff_notification").eq("status", "failed").gte("created_at", since).order("created_at", { ascending: false }).limit(100),
+          client.from("whatsapp_messages").select("id,source_table,source_id,recipient_id,error,created_at").eq("kind", "staff_notification").eq("status", "failed").gte("created_at", since).order("created_at", { ascending: false }).limit(100),
         ]);
-        return { settings: settings.data, recipients: recipients.data ?? [], failures: failures.data ?? [], error: Boolean(settings.error || recipients.error || failures.error) };
+        // A failure that "Kirim ulang" already delivered keeps its failed row; hide it once a sent row exists for the pair.
+        const failed = failures.data ?? [];
+        const resent = failed.length ? await client.from("whatsapp_messages").select("source_id,recipient_id").eq("kind", "staff_notification").eq("status", "sent")
+          .in("source_id", [...new Set(failed.map((f) => f.source_id))]) : { data: [], error: null };
+        const done = new Set((resent.data ?? []).map((r) => `${r.source_id}:${r.recipient_id}`));
+        return { settings: settings.data, recipients: recipients.data ?? [], failures: failed.filter((f) => !done.has(`${f.source_id}:${f.recipient_id}`)),
+          error: Boolean(settings.error || recipients.error || failures.error || resent.error) };
       } catch {
         return { settings: null, recipients: [], failures: [], error: true };
       }

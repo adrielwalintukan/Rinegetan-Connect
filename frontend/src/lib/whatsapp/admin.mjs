@@ -122,9 +122,12 @@ export async function retryMessage(client, waha, messageId, userId) {
   const source = unwrap(await client.from(log.source_table).select("*").eq("id", log.source_id).maybeSingle());
   if (!source) throw new AdminError("Data asli sudah dihapus.", 410);
   const recipient = log.recipient_id
-    ? unwrap(await client.from("whatsapp_recipients").select("id, phone, active").eq("id", log.recipient_id).maybeSingle()) : null;
+    ? unwrap(await client.from("whatsapp_recipients").select("id, phone, active, notify_prayer, notify_visit, notify_study_interest").eq("id", log.recipient_id).maybeSingle()) : null;
   if (!recipient) throw new AdminError("Penerima sudah dihapus.", 410);
   if (!recipient.active) throw new AdminError("Penerima sudah dinonaktifkan.", 409);
+  if (!recipient[RECIPIENT_FLAG[/** @type {keyof typeof RECIPIENT_FLAG} */ (log.source_table)]]) {
+    throw new AdminError("Penerima tidak lagi menerima notifikasi jenis ini.", 409);
+  }
   const already = unwrap(await client.from("whatsapp_messages").select("id").eq("kind", "staff_notification")
     .eq("source_table", log.source_table).eq("source_id", log.source_id).eq("recipient_id", recipient.id).eq("status", "sent").limit(1));
   if (already.length) throw new AdminError("Pesan ini sudah terkirim.", 409);
