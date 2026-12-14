@@ -218,3 +218,18 @@ test("announcements keep cover_asset_id (flyer) and blank becomes null", () => {
   assert.equal(sanitizeSavePayload("announcements", { ...base, cover_asset_id: id }).cover_asset_id, id);
   assert.equal(sanitizeSavePayload("announcements", { ...base, cover_asset_id: "" }).cover_asset_id, null);
 });
+
+test("announcement fields are strict and one-click changes preserve source fields", async () => {
+  const { prepareSavePayload } = await import("../src/lib/staff/content-mutations.mjs");
+  for (const type of ["events", "worship_services"]) {
+    for (const announce of [true, false]) assert.deepEqual(prepareSavePayload(type, { announce }, true), { announce });
+    assert.throws(() => prepareSavePayload(type, { announce: "true" }, true));
+    assert.throws(() => assertCanMutateStatus([type === "events" ? "ibadah.kelola" : "konten.kelola"], type));
+  }
+  for (const date of ["2026-02-29", "2026-13-01", "2026-1-5", true]) {
+    assert.throws(() => sanitizeSavePayload("announcements", { visible_until: date }));
+  }
+  for (const date of ["2028-02-29", null, ""]) {
+    assert.equal(sanitizeSavePayload("announcements", { visible_until: date }).visible_until, date || null);
+  }
+});

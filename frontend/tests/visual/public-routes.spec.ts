@@ -11,6 +11,7 @@ const publicRoutes = [
     "/tentang-kami/pelayan-jemaat",
     "/tentang-kami/pelayan-jemaat/departemen",
     "/kegiatan",
+    "/pengumuman",
     "/pelayanan",
     "/media",
     "/sekolah-sabat",

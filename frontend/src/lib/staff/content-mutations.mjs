@@ -68,6 +68,7 @@ export function assertCanDeletePermanently(permissions, entityType) {
  */
 export const ALLOWED_FIELDS = {
   announcements: [
+    "visible_until",
     "title",
     "slug",
     "summary",
@@ -77,6 +78,7 @@ export const ALLOWED_FIELDS = {
     "published_at",
   ],
   events: [
+    "announce",
     "title",
     "slug",
     "summary",
@@ -177,6 +179,18 @@ export function sanitizeSavePayload(entityType, rawData) {
     }
   }
 
+  if ("announce" in result && typeof result.announce !== "boolean") {
+    throw new UserFacingError("Pilihan pengumuman tidak valid.");
+  }
+  if ("visible_until" in result) {
+    if (result.visible_until === "") result.visible_until = null;
+    const date = result.visible_until;
+    if (date !== null && (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) {
+      throw new UserFacingError("Tanggal tampil sampai tidak valid.");
+    }
+  }
+
   // Format events starts_at and ends_at for WITA (UTC+8) and handle summary fallback
   if (entityType === "events") {
     if (!result.summary && rawData.description) {
@@ -225,6 +239,11 @@ const MAX_SLUG_ATTEMPTS = 20;
  * @param {boolean} isUpdate
  */
 export function prepareSavePayload(entityType, rawData, isUpdate) {
+  // A linked announcement toggles one column. Full form defaults would overwrite the venue or roster.
+  if (isUpdate && (entityType === "events" || entityType === "worship_services")
+    && Object.keys(rawData).length === 1 && typeof rawData.announce === "boolean") {
+    return { announce: rawData.announce };
+  }
   const payload = sanitizeSavePayload(entityType, rawData);
   if (!(entityType in SLUG_MAX)) return payload;
   if (isUpdate) {

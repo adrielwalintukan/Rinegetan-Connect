@@ -11,6 +11,7 @@ test("P2-304 public queries module exists and exports required functions", async
   assert.ok(existsSync(queriesPath), "queries.mjs should exist");
 
   const queriesModule = await import(`file://${queriesPath}`);
+  assert.equal(typeof queriesModule.getAnnouncementFeed, "function");
   assert.equal(typeof queriesModule.getPublishedAnnouncements, "function");
   assert.equal(typeof queriesModule.getPublishedEvents, "function");
   assert.equal(typeof queriesModule.getPublishedSchedules, "function");
@@ -57,6 +58,7 @@ test("P2-304 triggerPublicRevalidation invokes correct cache tags and route path
   assert.ok(revalidatedTags.includes("public-content"), "Must invalidate public-content tag");
   assert.ok(revalidatedTags.includes("public-events"), "Must invalidate public-events tag");
   assert.ok(revalidatedPaths.includes("/"), "Must revalidate homepage");
+  assert.ok(revalidatedPaths.includes("/pengumuman"));
   assert.ok(revalidatedPaths.includes("/kegiatan"), "Must revalidate /kegiatan");
 });
 
@@ -93,11 +95,12 @@ test("P2-304 EmptyState component exists and declares visual properties", () => 
   assert.ok(emptyStateSource.includes("testId"), "Must support testId");
 });
 
-test("P2-304 all 7 public routes declare SEO metadata", () => {
+test("P2-304 public landing pages declare SEO metadata", () => {
   const publicRoutes = [
     "src/app/(public)/page.tsx",
     "src/app/(public)/tentang-kami/page.tsx",
     "src/app/(public)/kegiatan/page.tsx",
+    "src/app/(public)/pengumuman/page.tsx",
     "src/app/(public)/media/page.tsx",
     "src/app/(public)/pelayanan/page.tsx",
     "src/app/(public)/sekolah-sabat/page.tsx",
@@ -125,10 +128,12 @@ test("P2-304 every public page declares its own canonical and og:url", () => {
     "src/app/(public)/page.tsx",
     "src/app/(public)/tentang-kami/page.tsx",
     "src/app/(public)/kegiatan/page.tsx",
+    "src/app/(public)/pengumuman/page.tsx",
     "src/app/(public)/media/page.tsx",
     "src/app/(public)/pelayanan/page.tsx",
     "src/app/(public)/sekolah-sabat/page.tsx",
     "src/app/(public)/kontak/page.tsx",
+    "src/app/(public)/pengumuman/[slug]/page.tsx",
     "src/app/(public)/pelajari-alkitab/page.tsx",
     "src/app/(public)/pelajari-alkitab/[courseSlug]/page.tsx",
     "src/app/(public)/pelajari-alkitab/[courseSlug]/[lessonSlug]/page.tsx",

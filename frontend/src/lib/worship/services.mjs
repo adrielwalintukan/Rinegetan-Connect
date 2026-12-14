@@ -187,7 +187,7 @@ export function upcomingServices(services, today, days = 14) {
 }
 
 /** "Pembawa Acara: A · Khotbah: B, C" for the given roles. @param {{ role: string, names: string[] }[]} roles */
-const rosterText = (roles) => roles.map((role) => `${role.role}: ${role.names.join(", ")}`).join(" · ");
+export const rosterText = (roles) => roles.map((role) => `${role.role}: ${role.names.join(", ")}`).join(" · ");
 
 /** WITA "YYYY-MM-DD HH:MM" of a timestamp, comparable with a service's date and time. @param {string} iso */
 const witaKey = (iso) => new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
@@ -216,23 +216,6 @@ export function homeAgenda(events, services, now = new Date(), limit = 6) {
     },
   }));
   return [...upcoming, ...worship].sort((a, b) => a.key.localeCompare(b.key)).slice(0, limit).map((entry) => entry.card);
-}
-
-/**
- * Pengumuman Jemaat strip: the soonest service ticked "announce" (with its whole roster), then the newest announcement.
- * @param {any[]} announcements newest first @param {any[]} services upcoming, soonest first
- */
-export function homeAnnouncements(announcements, services) {
-  const service = services.find((entry) => entry.announce);
-  return [
-    ...(service ? [{
-      id: `ibadah-${service.id}`,
-      title: serviceTitle(service),
-      body: rosterText(filledRoles(service)),
-      date_label: `${formatServiceDate(service.service_date)}, ${formatTimeRange(service)}`,
-    }] : []),
-    ...announcements.slice(0, 1),
-  ];
 }
 
 /** Entries that share type, date and time with another entry (possible duplicates). */

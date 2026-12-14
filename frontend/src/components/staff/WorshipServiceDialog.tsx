@@ -189,7 +189,7 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
 
           <label className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700">
             <input type="checkbox" name="announce" checked={form.announce} onChange={(e) => setForm((prev) => ({ ...prev, announce: e.target.checked }))} className="mt-0.5 h-4 w-4 shrink-0 accent-navy" />
-            <span><span className="font-semibold text-navy">Tampilkan juga di Pengumuman Jemaat</span><span className="block text-xs text-slate-500">Muncul di beranda beserta semua petugasnya, selama ibadah ini terbit dan belum lewat.</span></span>
+            <span><span className="font-semibold text-navy">Jadikan pengumuman (tampil di sorotan beranda)</span><span className="block text-xs text-slate-500">Jadwal Terbit tampil hingga hari ibadah berakhir.</span></span>
           </label>
 
           <div className="sticky bottom-0 -mx-5 -mb-8 flex items-center justify-end gap-2 border-t border-slate-100 bg-white px-5 py-3 sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:px-0">

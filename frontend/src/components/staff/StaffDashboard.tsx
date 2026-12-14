@@ -22,6 +22,8 @@ import {
   UsersRound,
   ShieldCheck,
 } from "lucide-react";
+import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
+import { announcementSources } from "@/lib/staff/announcement-sources.mjs";
 import { CourseManager } from "./CourseManager";
 import type { Course, CourseImport, CourseLesson } from "@/types/courses";
 import { ContentFilterBar } from "./ContentFilterBar";
@@ -245,6 +247,9 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   // Data states
   const [announcements, setAnnouncements] = useState<ContentItem[]>(initialAnnouncements);
   const [events, setEvents] = useState<ContentItem[]>(initialEvents);
+  const [services, setServices] = useState(initialWorshipServices);
+  const [picker, setPicker] = useState<"choose" | "source" | null>(null);
+  const { linked, available } = announcementSources(events, services, permissions);
   const [schedules, setSchedules] = useState<ContentItem[]>(initialSchedules);
   const [sectionMedia, setSectionMedia] = useState<SiteSectionMediaMap>(initialSectionMedia);
 
@@ -270,7 +275,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   const getCurrentItems = (): ContentItem[] => {
     switch (activeTab) {
       case "announcements":
-        return announcements;
+        return [...announcements, ...linked];
       case "events":
         return events;
       case "schedules":
@@ -318,6 +323,30 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
     archived: currentItems.filter((i) => i.status === "archived").length,
   };
 
+  const toggleAnnouncement = async (item: ContentItem, announce: boolean) => {
+    const entityType = item.source;
+    if (!entityType || !may(`${ENTITY_MODULE[entityType]}.kelola`)) return;
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/staff/content/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entityType, id: item.id, data: { announce } }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      if (entityType === "events") setEvents(rows => rows.map(row => row.id === item.id ? json.data : row));
+      else setServices(rows => rows.map(row => row.id === item.id ? json.data : row));
+      setPicker(null);
+      showNotification("success", announce ? "Ditambahkan ke pengumuman" : "Dicabut dari pengumuman");
+      router.refresh();
+    } catch (err) {
+      showNotification("error", clientErrorMessage(err, "Gagal mengubah pengumuman"));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Handle status update
   const handleStatusChange = async (id: string, newStatus: ContentStatus) => {
     setIsLoading(true);
@@ -338,7 +367,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
       }
 
       updateCurrentItems((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item))
+        prev.map((item) => (item.id === id ? { ...item, ...json.data, status: newStatus } : item))
       );
 
       router.refresh();
@@ -439,10 +468,10 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   // Both are cheap (a few hundred rows at most), so they are rebuilt on render.
   const searchEntries = buildSearchIndex({
     tabs: tabs.map(({ id, label }) => ({ id, label })),
-    sources: { announcements, events, schedules, courses: initialCourses, lessons: initialCourseLessons, worship: initialWorshipServices },
+    sources: { announcements, events, schedules, courses: initialCourses, lessons: initialCourseLessons, worship: services },
   });
   const notifications = buildStaffNotifications({
-    permissions, prayer: initialPrayerRequests, visits: initialVisits, interest: initialStudyInterest, imports: initialCourseImports, worship: initialWorshipServices, today: witaToday(),
+    permissions, prayer: initialPrayerRequests, visits: initialVisits, interest: initialStudyInterest, imports: initialCourseImports, worship: services, today: witaToday(),
   });
   const activeLabel = tabs.find((t) => t.id === activeTab)?.label ?? "Portal Staff";
 
@@ -487,12 +516,13 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           <h1 className="text-xl font-bold text-navy sm:text-2xl">{activeLabel}</h1>
 
           {/* Create Button (only for content tabs) */}
-          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "whatsapp" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && may(`${ENTITY_MODULE[activeTab]}.kelola`) && (
+          {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "whatsapp" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (may(`${ENTITY_MODULE[activeTab]}.kelola`) || (activeTab === "announcements" && may("ibadah.kelola"))) && (
             <button
               type="button"
               onClick={() => {
                 setEditingItem(null);
-                setIsMutationOpen(true);
+                if (activeTab === "announcements") setPicker("choose");
+                else setIsMutationOpen(true);
               }}
               className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-sm transition hover:bg-navy/90"
             >
@@ -515,11 +545,11 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
               visits={initialVisits}
               interest={initialStudyInterest}
               stats={dashboardStats}
-              worship={initialWorshipServices}
+              worship={services}
               onOpenTab={handleTabChange}
             />
           ) : activeTab === "worship" ? (
-            <WorshipServiceManager initialServices={initialWorshipServices} permissions={permissions} error={worshipServicesError} onNotification={showNotification} mediaAssets={initialMediaAssets} />
+            <WorshipServiceManager initialServices={services} setServices={setServices} permissions={permissions} error={worshipServicesError} onNotification={showNotification} mediaAssets={initialMediaAssets} />
           ) : activeTab === "push" ? (
             <PushDeliveryPanel />
           ) : activeTab === "servants" ? (
@@ -588,6 +618,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
 
               <ContentTable
                 items={filteredItems}
+                onRevoke={item => toggleAnnouncement(item, false)}
                 permissions={permissions}
                 onNotification={showNotification}
                 entityType={activeTab}
@@ -606,6 +637,38 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           )}
         </div>
       </main>
+
+      {picker && activeTab === "announcements" && (
+        <Modal isOpen label="Tambah pengumuman" onClose={() => setPicker(null)} className={MODAL_BACKDROP}>
+          <div className="max-h-[85vh] w-full max-w-lg space-y-3 overflow-auto rounded-2xl bg-white p-6 text-navy">
+            <h2 className="text-xl font-bold">Tambah pengumuman</h2>
+            {picker === "choose" ? (
+              <>
+                {may("konten.kelola") && (
+                  <button className="w-full rounded-xl bg-navy p-4 font-semibold text-white"
+                    onClick={() => { setPicker(null); setIsMutationOpen(true); }}>Tulis pengumuman baru</button>
+                )}
+                <button className="w-full rounded-xl border p-4 font-semibold" onClick={() => setPicker("source")}>
+                  Ambil dari Kegiatan / Jadwal Ibadah
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-sm">Pilih satu jadwal Terbit untuk langsung mengumumkannya.</p>
+                {!available.length && <p>Belum ada jadwal yang bisa diumumkan.</p>}
+                {available.map((item: ContentItem) => (
+                  <button key={`${item.source}-${item.id}`} disabled={isLoading} onClick={() => toggleAnnouncement(item, true)}
+                    className="block w-full rounded-xl border p-3 text-left hover:bg-slate-50">
+                    <span className="block text-xs text-slate-600">{item.kind} · {item.when}</span>
+                    <strong>{item.title}</strong>
+                  </button>
+                ))}
+              </>
+            )}
+            <button className="min-h-11 font-semibold" onClick={() => setPicker(null)}>Batal</button>
+          </div>
+        </Modal>
+      )}
 
       {/* Dialogs */}
       {activeTab !== "dashboard" && activeTab !== "worship" && activeTab !== "servants" && activeTab !== "courses" && activeTab !== "audit" && activeTab !== "media" && activeTab !== "banners" && activeTab !== "push" && activeTab !== "staff" && activeTab !== "akses" && activeTab !== "whatsapp" && activeTab !== "interest" && activeTab !== "prayer" && activeTab !== "visit" && (

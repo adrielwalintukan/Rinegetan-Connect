@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { announcementFeed } from "../src/lib/public/announcements.mjs";
 import test from "node:test";
-import { homeAgenda, homeAnnouncements, normalizeWorshipForm } from "../src/lib/worship/services.mjs";
+import { homeAgenda, normalizeWorshipForm } from "../src/lib/worship/services.mjs";
 import { ALLOWED_FIELDS, SUPPORTED_ENTITIES } from "../src/lib/staff/content-mutations.mjs";
 
 const root = resolve(import.meta.dirname, "..");
@@ -32,11 +33,12 @@ test("home agenda mixes upcoming events and services by WITA date and time", () 
 });
 
 test("only a service ticked 'announce' reaches the Pengumuman Jemaat strip, with its whole roster", () => {
-  const latest = { id: "a1", title: "Rapat jemaat", body: "isi", created_at: "2026-12-01T00:00:00Z" };
+  const homeAnnouncements = (notes, worship) => announcementFeed(notes, [], worship, now);
+  const latest = { status: "published", published_at: now.toISOString(), id: "a1", title: "Rapat jemaat", body: "isi", created_at: "2026-12-01T00:00:00Z" };
   assert.deepEqual(homeAnnouncements([latest], [service("s1", "2026-12-02", "19:00")]).map((item) => item.id), ["a1"]);
   const items = homeAnnouncements([latest], [service("s1", "2026-12-02", "19:00"), service("s2", "2026-12-09", "19:00", { announce: true })]);
-  assert.deepEqual(items.map((item) => item.id), ["ibadah-s2", "a1"]);
-  assert.equal(items[0].body, "Pembawa Acara: Sdr. Contoh A · Pembawa Renungan: Sdr. Contoh B", "empty roles are left out");
+  assert.deepEqual(items.map((item) => item.id), ["s2", "a1"]);
+  assert.equal(items[0].summary, "Pembawa Acara: Sdr. Contoh A · Pembawa Renungan: Sdr. Contoh B", "empty roles are left out");
   assert.equal(items[0].date_label, "Rabu, 9 Desember 2026, 19.00 WITA");
   assert.deepEqual(homeAnnouncements([], []), []);
 });
@@ -46,7 +48,7 @@ test("the announce choice is saved and defaults to off", () => {
   assert.equal(normalizeWorshipForm({ announce: "true" }).announce, false, "only a real boolean counts");
   assert.equal(normalizeWorshipForm({}).announce, false);
   assert.ok(ALLOWED_FIELDS.worship_services.includes("announce"));
-  assert.match(read("src/components/staff/WorshipServiceDialog.tsx"), /Tampilkan juga di Pengumuman Jemaat/);
+  assert.match(read("src/components/staff/WorshipServiceDialog.tsx"), /Jadikan pengumuman/);
 });
 
 test("Departemen is gone from the Portal Staff, the public site and the database", () => {

@@ -19,6 +19,7 @@ import type { MediaAsset } from "@/types/media";
 
 interface Props {
   initialServices: WorshipService[];
+  setServices: React.Dispatch<React.SetStateAction<WorshipService[]>>;
   permissions: string[];
   error?: string | null;
   onNotification: (type: "success" | "error", message: string) => void;
@@ -34,10 +35,9 @@ async function post(path: string, body: object) {
   return json;
 }
 
-export function WorshipServiceManager({ initialServices, permissions, error, onNotification, mediaAssets = [] }: Props) {
+export function WorshipServiceManager({ initialServices: services, setServices, permissions, error, onNotification, mediaAssets = [] }: Props) {
   const canEdit = can(permissions, "ibadah.kelola");
   const router = useRouter();
-  const [services, setServices] = useState<WorshipService[]>(initialServices);
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
   const [type, setType] = useState("all");
   const [editing, setEditing] = useState<WorshipDraft | null>(null);

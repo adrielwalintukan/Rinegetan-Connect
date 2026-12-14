@@ -3,6 +3,8 @@ import type { Schedule, ResolvedOccurrence } from "@/types/schedule";
 import type { MediaAlbum, MediaAsset } from "@/types/media";
 
 export {
+  getActiveAnnouncementBySlug,
+  getAnnouncementFeed,
   getPublishedAnnouncements,
   getPublishedEvents,
   getPublishedEventBySlug,
