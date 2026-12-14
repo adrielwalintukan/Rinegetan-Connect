@@ -1,7 +1,7 @@
 // frontend/src/lib/worship/services.ts
 export {
   SERVICE_TYPES, serviceType, templateRoles, formatServiceDate, formatTime, formatTimeRange,
-  normalizeWorshipForm, lastStartTime, SMALL_GROUPS, possibleDuplicates, whatsappText, weekdayWarning, homeAgenda, homeAnnouncements,
+  normalizeWorshipForm, lastStartTime, SMALL_GROUPS, possibleDuplicates, whatsappText, weekdayWarning, homeAgenda,
 } from "./services.mjs";
 import * as impl from "./services.mjs";
 
