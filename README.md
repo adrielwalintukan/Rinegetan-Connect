@@ -6,8 +6,9 @@ Platform digital GMAHK Rinegetan. Pengembangan mengikuti roadmap dan keputusan p
 
 - `frontend/` — aplikasi publik Next.js yang menjadi target build dan deployment setelah promosi struktur selesai.
 - `supabase/` — source control untuk konfigurasi CLI, migrasi, database test, dan Edge Functions. Konfigurasi cloud tetap tidak diubah tanpa migrasi yang ditinjau.
-- `archive/phase-1-web/` — referensi rollback aplikasi React/CRACO Phase 1 setelah promosi struktur selesai.
-- `backend/` — template FastAPI/MongoDB lama yang tetap tersedia sementara, tetapi bukan runtime produk target.
+- `docs/` — produk, desain, sprint, issue, dan runbook.
+
+Aplikasi React/CRACO Phase 1 (`archive/phase-1-web/`) dan template FastAPI/MongoDB (`backend/`) sudah dihapus karena tidak lagi dipakai produk. Keduanya tetap bisa dipulihkan dari git history (commit sebelum penghapusan).
 
 ## Menjalankan frontend
 
