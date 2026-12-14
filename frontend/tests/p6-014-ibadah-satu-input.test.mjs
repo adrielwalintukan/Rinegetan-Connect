@@ -48,7 +48,7 @@ test("the announce choice is saved and defaults to off", () => {
   assert.equal(normalizeWorshipForm({ announce: "true" }).announce, false, "only a real boolean counts");
   assert.equal(normalizeWorshipForm({}).announce, false);
   assert.ok(ALLOWED_FIELDS.worship_services.includes("announce"));
-  assert.match(read("src/components/staff/WorshipServiceDialog.tsx"), /Tampilkan juga di Pengumuman Jemaat/);
+  assert.match(read("src/components/staff/WorshipServiceDialog.tsx"), /Jadikan pengumuman/);
 });
 
 test("Departemen is gone from the Portal Staff, the public site and the database", () => {
