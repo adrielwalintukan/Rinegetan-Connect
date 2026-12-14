@@ -9,7 +9,7 @@ export function WorshipScheduleSection({ services }: { services: WorshipService[
   return (
     <section aria-labelledby="jadwal-pelayanan" data-testid="worship-schedule" className="border-b border-navy/10 pb-10">
       <h2 id="jadwal-pelayanan" className="text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Jadwal Pelayanan Ibadah</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">Petugas ibadah untuk dua minggu ke depan.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">Petugas ibadah dua minggu ke depan dan jadwal lain yang diumumkan.</p>
       <ul className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {services.map((service) => {
           const lead = leadRoles(service);

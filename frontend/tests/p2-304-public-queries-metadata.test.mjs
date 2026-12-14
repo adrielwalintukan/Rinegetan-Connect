@@ -11,6 +11,7 @@ test("P2-304 public queries module exists and exports required functions", async
   assert.ok(existsSync(queriesPath), "queries.mjs should exist");
 
   const queriesModule = await import(`file://${queriesPath}`);
+  assert.equal(typeof queriesModule.getAnnouncementFeed, "function");
   assert.equal(typeof queriesModule.getPublishedAnnouncements, "function");
   assert.equal(typeof queriesModule.getPublishedEvents, "function");
   assert.equal(typeof queriesModule.getPublishedSchedules, "function");
@@ -57,6 +58,7 @@ test("P2-304 triggerPublicRevalidation invokes correct cache tags and route path
   assert.ok(revalidatedTags.includes("public-content"), "Must invalidate public-content tag");
   assert.ok(revalidatedTags.includes("public-events"), "Must invalidate public-events tag");
   assert.ok(revalidatedPaths.includes("/"), "Must revalidate homepage");
+  assert.ok(revalidatedPaths.includes("/pengumuman"));
   assert.ok(revalidatedPaths.includes("/kegiatan"), "Must revalidate /kegiatan");
 });
 

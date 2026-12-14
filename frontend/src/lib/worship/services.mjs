@@ -187,7 +187,7 @@ export function upcomingServices(services, today, days = 14) {
 }
 
 /** "Pembawa Acara: A · Khotbah: B, C" for the given roles. @param {{ role: string, names: string[] }[]} roles */
-const rosterText = (roles) => roles.map((role) => `${role.role}: ${role.names.join(", ")}`).join(" · ");
+export const rosterText = (roles) => roles.map((role) => `${role.role}: ${role.names.join(", ")}`).join(" · ");
 
 /** WITA "YYYY-MM-DD HH:MM" of a timestamp, comparable with a service's date and time. @param {string} iso */
 const witaKey = (iso) => new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
