@@ -31,3 +31,13 @@ test("all dates ordered, home shares six places and fills unused quota", () => {
   assert.deepEqual(ids(homeHighlights(feed(notes.slice(0,1),events))), ["e0","e1","e2","e3","e4","a0"]);
   assert.deepEqual(ids(homeHighlights(feed(notes,events.slice(0,1)))), ["e0","a6","a5","a4","a3","a2"]);
 });
+
+test("detail excludes expired and unpublished notes, retains full body", async () => {
+  const { getActiveAnnouncementBySlug } = await import("../src/lib/public/queries.mjs");
+  const client = row => ({from() { return this; }, select() { return this; }, eq() { return this; }, maybeSingle: async () => ({data:row})});
+  for (const row of [null, note("a","2020-01-01"), {...notes[0], status:"draft"}]) {
+    assert.equal(await getActiveAnnouncementBySlug("a", client(row), now), null);
+  }
+  const result = await getActiveAnnouncementBySlug("a", client({...notes[0],body:"A\n\nB"}), now);
+  assert.equal(result.body,"A\n\nB");
+});

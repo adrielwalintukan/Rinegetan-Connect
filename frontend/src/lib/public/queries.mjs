@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { resolveWeeklyOccurrences } from "../schedule-wita.mjs";
 import { getMediaPublicUrl } from "../media/url.mjs";
 import { latestTerm } from "../church/servants-public.mjs";
-import { announcementFeed } from "./announcements.mjs";
+import { announcementFeed, isActive } from "./announcements.mjs";
 import { witaToday } from "../staff/dashboard-stats.mjs";
 
 function getPublicClient() {
@@ -65,6 +65,15 @@ export async function getPublishedAnnouncements(client = getPublicClient()) {
     console.error("Failed to query announcements:", err);
     return [];
   }
+}
+
+export async function getActiveAnnouncementBySlug(slug, client = getPublicClient(), now = new Date()) {
+  if (!client || !slug) return null;
+  const { data, error } = await client.from("announcements").select("*")
+    .eq("slug", slug).eq("status", "published").maybeSingle();
+  if (error || !data || !isActive(data, now)) return null;
+  const [note] = await attachCoverUrls(client, [data], { withMeta: true });
+  return note;
 }
 
 export async function getAnnouncementFeed(events = getPublishedEvents(), worship = getUpcomingWorshipServices()) {
