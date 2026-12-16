@@ -8,8 +8,10 @@ const SOURCES = {
   events: { permission: "konten.kelola", column: "event_id" },
 } as const;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function parseSource(table: unknown, id: unknown) {
-  if (typeof table !== "string" || !Object.hasOwn(SOURCES, table) || typeof id !== "string" || !id) throw new AdminError("Format permintaan tidak valid.", 400);
+  if (typeof table !== "string" || !Object.hasOwn(SOURCES, table) || typeof id !== "string" || !UUID.test(id)) throw new AdminError("Format permintaan tidak valid.", 400);
   return table as keyof typeof SOURCES;
 }
 

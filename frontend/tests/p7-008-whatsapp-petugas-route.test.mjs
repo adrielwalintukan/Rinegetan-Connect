@@ -36,6 +36,13 @@ test("no permission is 403; another source table is 400", async () => {
   assert.equal((await get(`source_table=prayer_requests&source_id=${ID}`)).status, 400);
 });
 
+test("source_id must be a UUID: 400 for GET and PUT", async () => {
+  const s = setup();
+  assert.equal((await get("source_table=events&source_id=abc")).status, 400);
+  assert.equal((await put({ ...body([]), source_id: "abc" })).status, 400);
+  assert.equal(s.rpcCalls.length, 0);
+});
+
 test("permission follows the table", async () => {
   const s = setup();
   await put(body([], "events")); assert.equal(s.asked, "konten.kelola");

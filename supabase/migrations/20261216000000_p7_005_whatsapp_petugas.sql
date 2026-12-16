@@ -107,7 +107,8 @@ begin
   execute pg_catalog.format($q$
     update public.kontak_petugas k set phone = i.phone, position = coalesce(i.position, 0)
       from pg_catalog.jsonb_to_recordset($2) as i(role text, name text, phone text, position integer)
-      where k.%1$I = $1 and i.role = k.role and i.name = k.name$q$, v_col)
+      where k.%1$I = $1 and i.role = k.role and i.name = k.name
+        and (k.phone, k.position) is distinct from (i.phone, coalesce(i.position, 0))$q$, v_col)
     using p_source_id, p_contacts;
   execute pg_catalog.format($q$
     insert into public.kontak_petugas (%1$I, role, name, phone, position)
@@ -139,8 +140,9 @@ begin
   update public.whatsapp_messages m
   set chat_id = '***' || pg_catalog.right(pg_catalog.regexp_replace(m.chat_id, '@c\.us$', ''), 4)
   where m.kind = 'petugas' and m.chat_id like '%@c.us'
-    and (exists (select 1 from public.worship_services s where m.source_table = 'worship_services' and s.id = m.source_id and s.service_date + 7 < v_today)
-      or exists (select 1 from public.events e where m.source_table = 'events' and e.id = m.source_id and (e.ends_at at time zone 'Asia/Makassar')::date + 7 < v_today));
+    -- expired source, or the source row is gone (source_id has no FK)
+    and (coalesce((select s.service_date + 7 < v_today from public.worship_services s where m.source_table = 'worship_services' and s.id = m.source_id), m.source_table = 'worship_services')
+      or coalesce((select (e.ends_at at time zone 'Asia/Makassar')::date + 7 < v_today from public.events e where m.source_table = 'events' and e.id = m.source_id), m.source_table = 'events'));
   with gone as (
     delete from public.kontak_petugas k
     where exists (select 1 from public.worship_services s where s.id = k.worship_service_id and s.service_date + 7 < v_today)

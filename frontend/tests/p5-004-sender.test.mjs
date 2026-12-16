@@ -84,7 +84,7 @@ test("secrets and endpoints stay on the server and out of logs", () => {
 test("the cron, the service worker and the Portal Staff tab are wired to the sender", () => {
   const read = (file) => readFileSync(resolve(root, file), "utf8");
   const vercel = JSON.parse(read("vercel.json"));
-  assert.deepEqual(vercel.crons.map((c) => c.path), ["/api/internal/notifikasi/kirim"]);
+  assert.deepEqual(vercel.crons.map((c) => c.path), ["/api/internal/notifikasi/kirim", "/api/internal/whatsapp/bersihkan"]);
   const sw = read("public/sw.js");
   assert.match(sw, /addEventListener\("push"/);
   assert.ok(sw.includes(".test(data.url)") && sw.includes("(?!"), "a pushed url must start with a single slash");

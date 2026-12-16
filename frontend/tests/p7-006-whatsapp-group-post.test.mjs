@@ -135,7 +135,7 @@ test("dialog shows the preview and the last-sent line", async () => {
     "@/components/ui/modal": { Modal: ({ children }) => children, MODAL_BACKDROP: "" },
   })("src/components/staff/GroupPostDialog.tsx");
   const markup = renderToStaticMarkup(React.createElement(GroupPostDialog, { source: { table: "announcements", id: "a-1", title: "Pengumuman Uji" }, onClose() {}, onNotification() {}, initialData: seed }));
-  for (const text of ["*Pengumuman Uji*", "Terakhir dikirim 10 Des 2026", "oleh Nama Uji", "Flyer pengumuman ikut terkirim", "Kirim juga ke petugas", "Budi Uji · Pemusik · ***7890", "checked", 'aria-label="Pratinjau pesan"', "Kirim ke grup"]) assert.ok(markup.includes(text), text);
+  for (const text of ["*Pengumuman Uji*", "Terakhir dikirim 10 Des 2026", "oleh Nama Uji", "Flyer ikut terkirim", "Kirim juga ke petugas", "Budi Uji · Pemusik · ***7890", "checked", 'aria-label="Pratinjau pesan"', "Kirim ke grup"]) assert.ok(markup.includes(text), text);
 });
 
 const EVT = { id: "e-1", title: "Kegiatan Uji", slug: "kegiatan-uji", summary: null, starts_at: "2026-12-20T02:00:00Z", ends_at: null, all_day: false, venue: null, status: "published", cover_asset_id: null };
@@ -208,6 +208,7 @@ test("petugas: after a network failure the rest are logged failed without callin
   const json = await (await post(evtBody({ contact_ids: ALL }))).json();
   assert.deepEqual(json.petugas, { sent: 0, failed: 2 });
   const logged = admin.inserts.filter((i) => i.kind === "petugas");
+  assert.equal(logged[0].error, "Pengiriman gagal");
   assert.equal(logged[1].error, "WAHA tidak terjangkau");
   assert.ok(logged.every((l) => l.status === "failed" && !String(l.error).includes("62812345")));
 });

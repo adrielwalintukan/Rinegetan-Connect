@@ -103,7 +103,7 @@ async function sendPetugas(/** @type {any} */ admin, /** @type {any} */ waha, /*
       try { await waha.sendText(g.phone, petugasText({ name: g.name, roles: g.roles, kind: /** @type {"ibadah" | "kegiatan"} */ (kind), groupText })); }
       catch (e) {
         if (e instanceof WahaError && e.status === null) unreachable = true;
-        err = String((e instanceof Error && e.message) || "Pengiriman gagal").replaceAll(g.phone.split("@")[0], maskPhone(g.phone)).slice(0, 200);
+        err = "Pengiriman gagal"; // fixed text: a WAHA message could carry the number in any format
       }
     }
     if (err === null) result.sent++; else result.failed++;
@@ -128,6 +128,7 @@ export async function retryPetugas(admin, waha, log, userId) {
   if (!contact) throw gone;
   const row = unwrap(await admin.from(table).select(TABLES[table].columns).eq("id", log.source_id).maybeSingle());
   if (!row) throw new AdminError("Data asli sudah dihapus.", 410);
+  if (row.status !== "published") throw new AdminError("Data asli tidak lagi diterbitkan.", 409);
   const group = (await loadPetugas(admin, table, log.source_id)).find((g) => g.phone === contact.phone);
   if (!group) throw gone;
   const already = unwrap(await admin.from("whatsapp_messages").select("id").eq("kind", "petugas").eq("source_table", table)

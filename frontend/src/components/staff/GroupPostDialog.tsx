@@ -66,7 +66,7 @@ function GroupPostBody({ source, onClose, onNotification, initialData = null }: 
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error);
       const { sent = 0, failed = 0 } = json.petugas ?? {};
-      onNotification("success", `Terkirim ke grup${sent + failed > 0 ? ` · ${sent} petugas terkirim · ${failed} gagal` : ""}`);
+      onNotification(failed > 0 ? "error" : "success", `Terkirim ke grup${sent + failed > 0 ? ` · ${sent} petugas terkirim · ${failed} gagal` : ""}`);
       onClose();
     } catch (err) {
       setError(clientErrorMessage(err, "Gagal mengirim ke WhatsApp. Coba lagi nanti."));
@@ -88,7 +88,7 @@ function GroupPostBody({ source, onClose, onNotification, initialData = null }: 
         {data && (
           <div className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto">
             <pre aria-label="Pratinjau pesan" className="whitespace-pre-wrap break-words rounded-xl bg-emerald-50 p-3 font-sans text-sm text-slate-800">{data.preview}</pre>
-            {data.hasImage && <p className="text-xs text-slate-600">Flyer pengumuman ikut terkirim sebagai gambar.</p>}
+            {data.hasImage && <p className="text-xs text-slate-600">Flyer ikut terkirim sebagai gambar.</p>}
             {!!data.petugas?.length && (
               <fieldset className="space-y-1 pt-2">
                 <legend className="text-xs font-semibold text-slate-700">Kirim juga ke petugas</legend>

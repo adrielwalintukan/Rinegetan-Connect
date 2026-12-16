@@ -12,7 +12,7 @@ export function parseContacts(input) {
     if (!raw) return;
     const role = String(item?.role ?? "").trim();
     const name = String(item?.name ?? "").trim();
-    if (role.length < 1 || role.length > 80 || name.length < 1 || name.length > 120) throw new PublicInputError("Peran dan nama petugas wajib diisi.");
+    if (role.length < 1 || role.length > 80 || name.length < 1 || name.length > 100) throw new PublicInputError("Peran dan nama petugas wajib diisi.");
     rows.push({ role, name, phone: normalizePhone(raw), position });
   });
   return rows;

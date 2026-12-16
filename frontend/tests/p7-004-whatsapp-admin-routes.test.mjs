@@ -189,6 +189,9 @@ test("retry petugas: deleted contact, masked chat_id or deleted source are 410",
   petugasSetup({ source: null });
   res = await call("retry");
   assert.equal(res.status, 410); assert.equal((await res.json()).error, "Data asli sudah dihapus.");
+  const draft = petugasSetup({ source: { id: "w-1", title: "Ibadah", status: "draft" } });
+  res = await call("retry");
+  assert.equal(res.status, 409); assert.equal((await res.json()).error, "Data asli tidak lagi diterbitkan."); assert.equal(draft.sent.length, 0);
 });
 
 test("retry petugas: already sent is 409; success sends merged roles and logs sent_by", async () => {
@@ -209,5 +212,5 @@ test("retry petugas: WAHA failure is 502 and never leaks the full number", async
   const res = await call("retry");
   assert.equal(res.status, 502);
   const row = s.client.calls.find((q) => q.table === "whatsapp_messages").ops.find((o) => o[0] === "insert")[1];
-  assert.equal(row.status, "failed"); assert.ok(!row.error.includes("6281234567890")); assert.equal(row.error, "Pengiriman gagal");
+  assert.equal(row.status, "failed"); assert.equal(row.error, "Pengiriman gagal");
 });

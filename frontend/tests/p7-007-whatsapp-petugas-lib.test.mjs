@@ -36,6 +36,8 @@ test("parseContacts normalises, skips empty phones, rejects bad input", () => {
   assert.throws(() => parseContacts("x"));
   assert.deepEqual(parseContacts([{ role: "Doa", name: "", phone: "" }, { role: "", name: "", phone: "  " }]), []);
   assert.throws(() => parseContacts([{ role: "", name: "N", phone: "0812-3456-7890" }]));
+  assert.equal(parseContacts([{ role: "R", name: "n".repeat(100), phone: "0812-3456-7890" }]).length, 1);
+  assert.throws(() => parseContacts([{ role: "R", name: "n".repeat(101), phone: "0812-3456-7890" }])); // DB check is 1..100
 });
 
 test("groupByPhone merges roles per number, splits same names", () => {

@@ -368,7 +368,7 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
                 {contacts.map((c, index) => (
                   <div key={index} className="flex items-start gap-2">
                     <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
-                      <input aria-label="Nama petugas" value={c.name} onChange={(e) => setContact(index, { name: e.target.value })} maxLength={120} placeholder="Nama" disabled={!contactsReady} className={`${FIELD} !mt-0`} />
+                      <input aria-label="Nama petugas" value={c.name} onChange={(e) => setContact(index, { name: e.target.value })} maxLength={100} placeholder="Nama" disabled={!contactsReady} className={`${FIELD} !mt-0`} />
                       <input aria-label="Peran petugas" value={c.role} onChange={(e) => setContact(index, { role: e.target.value })} maxLength={80} placeholder="Peran, mis. Ketua panitia" disabled={!contactsReady} className={`${FIELD} !mt-0`} />
                       <input aria-label="No. WhatsApp (opsional)" type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={c.phone} onChange={(e) => setContact(index, { phone: e.target.value })} placeholder="No. WhatsApp (opsional)" disabled={!contactsReady} className={`${FIELD} !mt-0`} />
                     </div>
