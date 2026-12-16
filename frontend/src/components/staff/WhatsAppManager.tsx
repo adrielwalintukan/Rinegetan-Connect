@@ -10,7 +10,7 @@ export interface WhatsAppRecipient {
   notify_prayer: boolean; notify_visit: boolean; notify_study_interest: boolean;
 }
 export interface WhatsAppFailure { id: string; kind?: string; label?: string | null; source_table: string | null; recipient_id: string | null; error: string | null; created_at: string }
-export interface WhatsAppStatus { configured: boolean; status: string; me: string | null }
+export interface WhatsAppStatus { configured: boolean; status: string; me: string | null; group_needs_reselect?: boolean }
 
 interface Props {
   initialSettings: WhatsAppSettings | null;
@@ -28,6 +28,10 @@ const STATUS_LABEL: Record<string, string> = {
   WORKING: "Terhubung", SCAN_QR_CODE: "Perlu pindai kode QR", STARTING: "Sedang memulai", STOPPED: "Berhenti", FAILED: "Gagal",
   UNREACHABLE: "Tidak dapat dihubungi", NOT_CONFIGURED: "WhatsApp belum dikonfigurasi",
 };
+const POLL_MS = 3000;
+const QR_REFRESH_MS = 15000;
+const GANTI_LIMIT_MS = 180000;
+const last4 = (me: string) => `…${me.replace(/@.*/, "").slice(-4)}`;
 const btn = "flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition disabled:opacity-50";
 const input = "min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-navy";
 
@@ -54,6 +58,10 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
 
+  // Ganti nomor bot: confirm -> scan QR (polled) -> connected, or timeout after 3 minutes.
+  const [ganti, setGanti] = useState<"idle" | "confirm" | "scan" | "done" | "timeout">("idle");
+  const [qrStamp, setQrStamp] = useState(0);
+
   // Loaded here, not in page.tsx, so the portal stays fast when the WAHA laptop is off.
   useEffect(() => {
     if (initialStatus) return;
@@ -67,6 +75,29 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
     if (working) api("/api/staff/whatsapp/groups", "GET").then((json) => setGroups(json.groups)).catch(() => notify.current("error", "Daftar grup gagal dimuat."));
   }, [working]);
 
+  useEffect(() => {
+    if (ganti !== "scan") return;
+    const started = Date.now();
+    const poll = setInterval(async () => {
+      if (Date.now() - started > GANTI_LIMIT_MS) { setGanti("timeout"); return; }
+      try {
+        const next: WhatsAppStatus = await api("/api/staff/whatsapp/status", "GET");
+        if (next.status === "WORKING") { setStatus(next); setGanti("done"); }
+      } catch { /* keep polling until the limit */ }
+    }, POLL_MS);
+    const refresh = setInterval(() => setQrStamp(Date.now()), QR_REFRESH_MS);
+    return () => { clearInterval(poll); clearInterval(refresh); };
+  }, [ganti]);
+
+  const startGanti = async () => {
+    setBusy(true);
+    try {
+      await api("/api/staff/whatsapp/session", "POST", { action: "ganti" });
+      setQrStamp(Date.now()); setGanti("scan");
+    } catch (err) { setGanti("idle"); onNotification("error", clientErrorMessage(err, "Gagal mengganti nomor bot")); }
+    finally { setBusy(false); }
+  };
+
   const run = async (work: () => Promise<void>, failure: string) => {
     setBusy(true);
     try { await work(); } catch (err) { onNotification("error", clientErrorMessage(err, failure)); } finally { setBusy(false); }
@@ -77,6 +108,7 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
     if (group) run(async () => {
       await api("/api/staff/whatsapp/settings", "POST", { group_chat_id: group.id, group_name: group.name });
       setSettings({ group_chat_id: group.id, group_name: group.name });
+      setStatus((prev) => (prev ? { ...prev, group_needs_reselect: false } : prev));
       onNotification("success", "Grup WhatsApp disimpan");
     }, "Gagal menyimpan grup");
   };
@@ -131,10 +163,43 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
           </p>
         ) : status ? (
           <p role="status" className="text-sm text-slate-700">
-            {STATUS_LABEL[status.status] ?? status.status}{status.me ? ` · ${status.me}` : ""}
+            {STATUS_LABEL[status.status] ?? status.status}{status.me ? ` · ${last4(status.me)}` : ""}
           </p>
         ) : (
           <p role="status" className="text-sm text-slate-600">{statusFailed ? "Status gagal dimuat." : "Memuat status..."}</p>
+        )}
+        {ganti === "idle" ? (
+          <button type="button" disabled={busy || !status?.configured || status.status === "NOT_CONFIGURED"} onClick={() => setGanti("confirm")} className={`${btn} border border-slate-200 text-navy hover:bg-slate-100`}>
+            Ganti nomor bot
+          </button>
+        ) : ganti === "confirm" ? (
+          <div role="alertdialog" aria-label="Konfirmasi ganti nomor bot" className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+            <p>Nomor bot sekarang akan diputus. Siapkan HP nomor baru untuk scan QR.</p>
+            <div className="flex gap-2">
+              <button type="button" disabled={busy} onClick={startGanti} className={`${btn} bg-navy text-white hover:bg-navy/90`}>Lanjutkan</button>
+              <button type="button" disabled={busy} onClick={() => setGanti("idle")} className={`${btn} text-navy hover:bg-white`}>Batal</button>
+            </div>
+          </div>
+        ) : ganti === "scan" ? (
+          <div className="space-y-2">
+            <p className="text-sm text-slate-700">Pindai kode QR dengan WhatsApp di HP nomor baru.</p>
+            {/* Same-origin route: the WAHA URL and key never reach the browser. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/staff/whatsapp/qr?t=${qrStamp}`} alt="Kode QR WhatsApp" className="h-56 w-56 rounded-xl border border-slate-200" />
+          </div>
+        ) : ganti === "done" ? (
+          <p role="status" className="text-sm font-semibold text-emerald-800">
+            Tersambung: …{status?.me ? status.me.replace(/@.*/, "").slice(-4) : ""}
+            <button type="button" onClick={() => setGanti("idle")} className="ml-3 text-xs font-semibold text-navy underline">Tutup</button>
+          </p>
+        ) : (
+          <div className="space-y-2 text-sm text-red-700">
+            <p role="alert">Nomor baru belum tersambung dalam 3 menit.</p>
+            <button type="button" disabled={busy} onClick={startGanti} className={`${btn} bg-navy text-white hover:bg-navy/90`}>Coba lagi</button>
+          </div>
+        )}
+        {status?.group_needs_reselect && (
+          <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Nomor bot berganti. Pilih ulang grup jemaat.</p>
         )}
         <label htmlFor="wa-group" className="block text-sm font-semibold text-navy">Grup WhatsApp jemaat</label>
         <select id="wa-group" value={settings?.group_chat_id ?? ""} disabled={busy || !working} onChange={(e) => pickGroup(e.target.value)} className={input}>

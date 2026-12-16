@@ -108,7 +108,9 @@ export function createWahaClient({ url, apiKey, session = "default", fetchImpl =
     },
     /** @returns {Promise<{ mimetype: string, data: Buffer }>} */
     async qrImage() {
-      return /** @type {any} */ (await call(PATHS.qr(session), undefined, true, true));
+      const qr = /** @type {any} */ (await call(PATHS.qr(session), undefined, true, true));
+      if (!qr.mimetype.startsWith("image/")) throw new WahaError("Respons WAHA tidak valid");
+      return qr;
     },
     /** @returns {Promise<{ status: string, me: string | null }>} */
     async sessionStatus() {

@@ -73,9 +73,9 @@ test("recipients POST stores a normalized phone; a bad number gets 400", async (
 test("status: WAHA error is UNREACHABLE (200), no env is NOT_CONFIGURED", async () => {
   setup({ waha: { sessionStatus: async () => { throw new Error("http://secret-host down"); } } });
   const res = await routes.status.GET();
-  assert.equal(res.status, 200); assert.deepEqual(await res.json(), { configured: true, status: "UNREACHABLE", me: null });
+  assert.equal(res.status, 200); assert.deepEqual(await res.json(), { configured: true, status: "UNREACHABLE", me: null, group_needs_reselect: false });
   setup();
-  assert.deepEqual(await (await routes.status.GET()).json(), { configured: false, status: "NOT_CONFIGURED", me: null });
+  assert.deepEqual(await (await routes.status.GET()).json(), { configured: false, status: "NOT_CONFIGURED", me: null, group_needs_reselect: false });
   setup({ waha: { sessionStatus: async () => ({ status: "WORKING", me: "6281@c.us" }) } });
   assert.equal((await (await routes.status.GET()).json()).status, "WORKING");
 });
