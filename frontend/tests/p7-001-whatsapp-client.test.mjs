@@ -95,3 +95,12 @@ test("listGroups drops items without an id", async () => {
   const { client } = setup(() => json([{ subject: "Tanpa id" }, { id: "1@g.us", subject: "Ada" }]));
   assert.deepEqual(await client.listGroups(), [{ id: "1@g.us", name: "Ada" }]);
 });
+
+test("qrImage returns bytes and mimetype, and rejects a non-image response", async () => {
+  const png = new Response(Buffer.from([1, 2, 3]), { status: 200, headers: { "content-type": "image/png" } });
+  const { client } = setup(() => png);
+  const qr = await client.qrImage();
+  assert.equal(qr.mimetype, "image/png"); assert.deepEqual([...qr.data], [1, 2, 3]);
+  const bad = setup(() => json({ message: "x" }));
+  await assert.rejects(bad.client.qrImage(), (e) => e instanceof WahaError && e.message === "Respons WAHA tidak valid");
+});

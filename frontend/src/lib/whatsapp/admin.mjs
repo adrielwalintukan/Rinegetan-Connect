@@ -1,6 +1,7 @@
 // Server-only: logic behind the admin WhatsApp API routes (status, group, recipients, test, retry).
 import { PublicInputError, UserFacingError, GENERIC_ERROR_MESSAGE } from "../api/errors.mjs";
 import { staffAccessResponse } from "../courses/import-actions.mjs";
+import { WahaError } from "./client.mjs";
 import { normalizePhone } from "./messages.mjs";
 import { RECIPIENT_FLAG, sendStaffNotification } from "./notify.mjs";
 
@@ -76,11 +77,52 @@ export function parseGroup(input) {
   return { group_chat_id: id, group_name: text(input.group_name, "Nama grup wajib diisi (maksimal 100 karakter).", 100) };
 }
 
-/** @param {{ sessionStatus: () => Promise<{ status: string, me: string | null }> } | null} waha */
-export async function whatsappStatus(waha) {
-  if (!waha) return { configured: false, status: "NOT_CONFIGURED", me: null };
-  try { const { status, me } = await waha.sessionStatus(); return { configured: true, status, me: me ?? null }; }
-  catch { return { configured: true, status: "UNREACHABLE", me: null }; }
+/** @param {{ sessionStatus: () => Promise<{ status: string, me: string | null }> } | null} waha
+ * @param {{ group_chat_id?: string | null, group_bot_id?: string | null } | null} [settings] */
+export async function whatsappStatus(waha, settings = null) {
+  if (!waha) return { configured: false, status: "NOT_CONFIGURED", me: null, group_needs_reselect: false };
+  try {
+    const { status, me } = await waha.sessionStatus();
+    const bot = settings?.group_bot_id;
+    return { configured: true, status, me: me ?? null, group_needs_reselect: Boolean(settings?.group_chat_id && bot && me && me !== bot) };
+  } catch { return { configured: true, status: "UNREACHABLE", me: null, group_needs_reselect: false }; }
+}
+
+/** The bot number WAHA is logged in as, or null when unknown/unreachable. @param {any} waha */
+export async function currentBotId(waha) {
+  try { return (await waha?.sessionStatus())?.me ?? null; } catch { return null; }
+}
+
+/** @param {unknown} error */
+function wahaDown(error) {
+  return error instanceof WahaError && error.status === null
+    ? new AdminError("WhatsApp tidak dapat dihubungi. Pengaturan grup tidak berubah.", 503)
+    : new AdminError("Tidak dapat menghubungi WhatsApp.", 502);
+}
+
+/** Logs the bot out and restarts the session so a new QR appears. Returns the old bot number, or null when unknown. @param {any} waha */
+export async function gantiBot(waha) {
+  requireWaha(waha);
+  const before = await currentBotId(waha);
+  // An HTTP refusal on logout (e.g. session already stopped) is fine: start decides.
+  try { await waha.logout(); } catch (error) { if (!(error instanceof WahaError) || error.status === null) throw wahaDown(error); }
+  try { await waha.start(); } catch (error) { throw wahaDown(error); }
+  // A refused logout can leave the old number connected; never report that as a successful switch.
+  let after;
+  try { after = await waha.sessionStatus(); } catch (error) { throw wahaDown(error); }
+  if (after.status === "WORKING") throw new AdminError("Nomor lama belum terputus. Coba lagi.", 409);
+  return before;
+}
+
+/** @param {any} waha */
+export async function fetchQr(waha) {
+  requireWaha(waha);
+  const notReady = new AdminError("QR belum tersedia.", 409);
+  let me;
+  try { me = await waha.sessionStatus(); } catch (error) { throw wahaDown(error); }
+  if (me.status !== "SCAN_QR_CODE") throw notReady;
+  try { return await waha.qrImage(); }
+  catch (error) { throw error instanceof WahaError && error.status === null && error.message !== "Respons WAHA tidak valid" ? wahaDown(error) : notReady; }
 }
 
 /** @template T @param {{ data: T | null, error: unknown }} result @returns {T} */
@@ -115,7 +157,11 @@ export async function sendTestMessage(client, waha, recipientId, userId) {
 export async function retryMessage(client, waha, messageId, userId) {
   requireWaha(waha);
   const log = unwrap(await client.from("whatsapp_messages")
-    .select("id, kind, status, source_table, source_id, recipient_id").eq("id", messageId).single());
+    .select("id, kind, status, source_table, source_id, recipient_id, contact_id, chat_id, created_at").eq("id", messageId).single());
+  if (log.kind === "petugas" && log.status === "failed") {
+    // Dynamic: group-post imports this module, and pulls in sharp.
+    return (await import("./group-post.mjs")).retryPetugas(client, waha, log, userId);
+  }
   if (log.kind !== "staff_notification" || log.status !== "failed" || !Object.hasOwn(RECIPIENT_FLAG, log.source_table)) {
     throw new AdminError("Pesan ini tidak dapat dikirim ulang.", 400);
   }

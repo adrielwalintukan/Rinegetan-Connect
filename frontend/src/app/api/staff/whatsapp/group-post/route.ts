@@ -3,10 +3,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requirePermission } from "@/lib/staff/server";
 import { wahaFromEnv } from "@/lib/whatsapp/client";
 import { adminFailure, readJsonObject, requireJson } from "@/lib/whatsapp/admin";
-import { groupPostPreview, parseSource, sendGroupPost } from "@/lib/whatsapp/group-post";
+import { groupPostPreview, parseContactIds, parseSource, sendGroupPost } from "@/lib/whatsapp/group-post";
 
 // The right to manage the content is the right to post it to the group.
-const GROUP_POST_PERMISSION = { announcements: "konten.kelola", worship_services: "ibadah.kelola" } as const;
+const GROUP_POST_PERMISSION = { announcements: "konten.kelola", worship_services: "ibadah.kelola", events: "konten.kelola" } as const;
 
 // Editors cannot read whatsapp_settings or write whatsapp_messages, so the service client is used after staff auth passes.
 export async function GET(request: Request): Promise<Response> {
@@ -29,8 +29,9 @@ export async function POST(request: Request): Promise<Response> {
     const input = await readJsonObject(request);
     const table = parseSource(input.source_table, input.source_id);
     const { user } = await requirePermission(client, GROUP_POST_PERMISSION[table]);
-    await sendGroupPost(createSupabaseAdminClient(), wahaFromEnv(), table, input.source_id as string, user.id);
-    return Response.json({ success: true });
+    const contactIds = parseContactIds(input.contact_ids);
+    const { petugas } = await sendGroupPost(createSupabaseAdminClient(), wahaFromEnv(), table, input.source_id as string, user.id, contactIds);
+    return Response.json({ success: true, petugas });
   } catch (error) {
     return adminFailure(error);
   }

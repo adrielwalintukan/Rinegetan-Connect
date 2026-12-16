@@ -53,9 +53,9 @@ export function WorshipServiceManager({ initialServices: services, setServices, 
     .filter((service) => (type === "all" || service.service_type === type) && (when === "upcoming" ? service.service_date >= today : service.service_date < today))
     .sort((a, b) => (when === "upcoming" ? 1 : -1) * `${a.service_date} ${a.start_time}`.localeCompare(`${b.service_date} ${b.start_time}`));
 
-  const run = async (work: () => Promise<void>, failure: string) => {
+  const run = async <T,>(work: () => Promise<T>, failure: string): Promise<T> => {
     setBusy(true);
-    try { await work(); router.refresh(); }
+    try { const result = await work(); router.refresh(); return result; }
     catch (err) { onNotification("error", clientErrorMessage(err, failure)); throw err; }
     finally { setBusy(false); }
   };
@@ -64,6 +64,7 @@ export function WorshipServiceManager({ initialServices: services, setServices, 
     const { data: saved } = await post("/api/staff/content/save", { id: id ?? null, data });
     setServices((prev) => (id ? prev.map((item) => (item.id === id ? saved : item)) : [saved, ...prev]));
     onNotification("success", id ? "Jadwal pelayanan diperbarui" : "Jadwal pelayanan ditambahkan");
+    return saved.id as string;
   }, "Gagal menyimpan jadwal pelayanan");
 
   const setStatus = (service: WorshipService, status: ContentStatus) => run(async () => {
@@ -163,7 +164,7 @@ export function WorshipServiceManager({ initialServices: services, setServices, 
 
       {formOpen && (
         <WorshipServiceDialog key={editing?.id ?? `new-${editing?.service_date ?? ""}`} isOpen initialData={editing} defaultTimes={defaultTimes} isSaving={busy}
-          mediaAssets={mediaAssets} groupSuggestions={smallGroupSuggestions(services)}
+          canManageContacts={canEdit} mediaAssets={mediaAssets} groupSuggestions={smallGroupSuggestions(services)}
           onClose={() => { setFormOpen(false); setEditing(null); }} onSave={save} />
       )}
       <GroupPostDialog source={posting} onClose={() => setPosting(null)} onNotification={onNotification} />

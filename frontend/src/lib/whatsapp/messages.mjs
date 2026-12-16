@@ -73,3 +73,22 @@ export function announcementGroupText(announcement) {
   text = escapeWa(text, Infinity);
   return [`*${escapeWa(announcement.title, 200)}*`, ...(text ? ["", text] : []), "", SITE].join("\n");
 }
+
+const EVENT_SUMMARY_MAX = 1000;
+
+/** @param {{ title: string, slug: string, starts_at: string, ends_at?: string | null, all_day?: boolean, venue?: string | null, summary?: string | null }} event */
+export function eventGroupText(event) {
+  const when = new Date(event.starts_at);
+  const opts = { timeZone: "Asia/Makassar" };
+  const date = when.toLocaleDateString("id-ID", { ...opts, weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const time = event.all_day ? "" : `, ${when.toLocaleTimeString("id-ID", { ...opts, hour: "2-digit", minute: "2-digit", hour12: false })} WITA`;
+  let summary = String(event.summary ?? "").trim();
+  if (summary.length > EVENT_SUMMARY_MAX) summary = `${summary.slice(0, EVENT_SUMMARY_MAX - 1)}…`;
+  return [`*${escapeWa(event.title, 200)}*`, date + time, ...(event.venue ? [`Tempat: ${escapeWa(event.venue, 200)}`] : []),
+    ...(summary ? ["", escapeWa(summary, Infinity)] : []), "", `${SITE}/kegiatan/${event.slug}`].join("\n");
+}
+
+/** @param {{ name: string, roles: string[], kind: "ibadah" | "kegiatan", groupText: string }} input */
+export function petugasText({ name, roles, kind, groupText }) {
+  return `Shalom, ${escapeWa(name, 120)}. Anda bertugas sebagai *${roles.map((r) => escapeWa(r, 80)).join(", ")}* pada ${kind} ini.\n\n${groupText}`;
+}
