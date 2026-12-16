@@ -9,7 +9,7 @@ export interface WhatsAppRecipient {
   id: string; name: string; phone: string; active: boolean;
   notify_prayer: boolean; notify_visit: boolean; notify_study_interest: boolean;
 }
-export interface WhatsAppFailure { id: string; source_table: string | null; recipient_id: string | null; error: string | null; created_at: string }
+export interface WhatsAppFailure { id: string; kind?: string; label?: string | null; source_table: string | null; recipient_id: string | null; error: string | null; created_at: string }
 export interface WhatsAppStatus { configured: boolean; status: string; me: string | null }
 
 interface Props {
@@ -209,7 +209,7 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
             {failures.map((failure) => (
               <li key={failure.id} className="flex flex-col gap-2 rounded-xl bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 text-sm">
-                  <p className="font-semibold text-navy">{SOURCES[failure.source_table ?? ""] ?? "Lainnya"} · {nameOf(failure.recipient_id)}</p>
+                  <p className="font-semibold text-navy">{failure.kind === "petugas" ? `Petugas · ${failure.label ?? "Kontak dihapus"}` : `${SOURCES[failure.source_table ?? ""] ?? "Lainnya"} · ${nameOf(failure.recipient_id)}`}</p>
                   <p className="text-xs text-slate-600">
                     {new Date(failure.created_at).toLocaleString("id-ID", { timeZone: "Asia/Makassar", dateStyle: "medium", timeStyle: "short" })} WITA
                   </p>

@@ -121,15 +121,27 @@ export default async function StaffHomePage({
         const [settings, recipients, failures] = await Promise.all([
           client.from("whatsapp_settings").select("group_chat_id,group_name").eq("id", 1).maybeSingle(),
           client.from("whatsapp_recipients").select("id,name,phone,active,notify_prayer,notify_visit,notify_study_interest").order("name"),
-          client.from("whatsapp_messages").select("id,source_table,source_id,recipient_id,error,created_at").eq("kind", "staff_notification").eq("status", "failed").gte("created_at", since).order("created_at", { ascending: false }).limit(100),
+          client.from("whatsapp_messages").select("id,kind,source_table,source_id,recipient_id,contact_id,chat_id,error,created_at").in("kind", ["staff_notification", "petugas"]).eq("status", "failed").gte("created_at", since).order("created_at", { ascending: false }).limit(100),
         ]);
         // A failure that "Kirim ulang" already delivered keeps its failed row; hide it once a sent row exists for the pair.
         const failed = failures.data ?? [];
-        const resent = failed.length ? await client.from("whatsapp_messages").select("source_id,recipient_id").eq("kind", "staff_notification").eq("status", "sent")
+        const key = (r: { kind: string; source_id: string | null; recipient_id?: string | null; chat_id?: string | null }) =>
+          r.kind === "petugas" ? `p:${r.source_id}:${r.chat_id}` : `${r.source_id}:${r.recipient_id}`;
+        const resent = failed.length ? await client.from("whatsapp_messages").select("kind,source_id,recipient_id,chat_id").in("kind", ["staff_notification", "petugas"]).eq("status", "sent")
           .in("source_id", [...new Set(failed.map((f) => f.source_id))]) : { data: [], error: null };
-        const done = new Set((resent.data ?? []).map((r) => `${r.source_id}:${r.recipient_id}`));
-        return { settings: settings.data, recipients: recipients.data ?? [], failures: failed.filter((f) => !done.has(`${f.source_id}:${f.recipient_id}`)),
-          error: Boolean(settings.error || recipients.error || failures.error || resent.error) };
+        const done = new Set((resent.data ?? []).map(key));
+        const open = failed.filter((f) => !done.has(key(f)));
+        // Petugas rows are labelled "<nama> (<peran>)" from the current contacts of the same source and phone.
+        const petugasIds = [...new Set(open.filter((f) => f.kind === "petugas").map((f) => f.source_id))];
+        const contacts = petugasIds.length ? await client.from("kontak_petugas").select("id,name,role,phone,worship_service_id,event_id").or(`worship_service_id.in.(${petugasIds.join(",")}),event_id.in.(${petugasIds.join(",")})`) : { data: [], error: null };
+        const rows = contacts.data ?? [];
+        const labelled = open.map((f) => {
+          const own = f.kind === "petugas" ? rows.find((c) => c.id === f.contact_id) : null;
+          const same = own ? rows.filter((c) => c.phone === own.phone && (c.worship_service_id ?? c.event_id) === f.source_id) : [];
+          return { ...f, chat_id: null, label: own ? `${own.name} (${same.map((c) => c.role).join(", ")})` : null };
+        });
+        return { settings: settings.data, recipients: recipients.data ?? [], failures: labelled,
+          error: Boolean(settings.error || recipients.error || failures.error || resent.error || contacts.error) };
       } catch {
         return { settings: null, recipients: [], failures: [], error: true };
       }

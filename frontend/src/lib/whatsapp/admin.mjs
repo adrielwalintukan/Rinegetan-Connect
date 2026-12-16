@@ -115,7 +115,11 @@ export async function sendTestMessage(client, waha, recipientId, userId) {
 export async function retryMessage(client, waha, messageId, userId) {
   requireWaha(waha);
   const log = unwrap(await client.from("whatsapp_messages")
-    .select("id, kind, status, source_table, source_id, recipient_id").eq("id", messageId).single());
+    .select("id, kind, status, source_table, source_id, recipient_id, contact_id, chat_id").eq("id", messageId).single());
+  if (log.kind === "petugas" && log.status === "failed") {
+    // Dynamic: group-post imports this module, and pulls in sharp.
+    return (await import("./group-post.mjs")).retryPetugas(client, waha, log, userId);
+  }
   if (log.kind !== "staff_notification" || log.status !== "failed" || !Object.hasOwn(RECIPIENT_FLAG, log.source_table)) {
     throw new AdminError("Pesan ini tidak dapat dikirim ulang.", 400);
   }

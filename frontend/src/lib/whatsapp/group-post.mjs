@@ -117,6 +117,32 @@ async function sendPetugas(/** @type {any} */ admin, /** @type {any} */ waha, /*
   return result;
 }
 
+/** Re-sends one failed petugas message from current data (contact, all roles of that phone, source text). @param {any} admin @param {any} waha @param {any} log @param {string | undefined} userId */
+export async function retryPetugas(admin, waha, log, userId) {
+  if (!Object.hasOwn(PETUGAS, log.source_table)) throw new AdminError("Pesan ini tidak dapat dikirim ulang.", 400);
+  const table = /** @type {"worship_services" | "events"} */ (log.source_table);
+  const gone = new AdminError("Kontak petugas sudah dihapus.", 410);
+  // A masked chat_id (purged after the event) is never sent to; same as a deleted contact.
+  if (!log.contact_id || !/^62\d+@c\.us$/.test(log.chat_id ?? "")) throw gone;
+  const contact = unwrap(await admin.from("kontak_petugas").select("id, phone").eq("id", log.contact_id).maybeSingle());
+  if (!contact) throw gone;
+  const row = unwrap(await admin.from(table).select(TABLES[table].columns).eq("id", log.source_id).maybeSingle());
+  if (!row) throw new AdminError("Data asli sudah dihapus.", 410);
+  const group = (await loadPetugas(admin, table, log.source_id)).find((g) => g.phone === contact.phone);
+  if (!group) throw gone;
+  const already = unwrap(await admin.from("whatsapp_messages").select("id").eq("kind", "petugas").eq("source_table", table)
+    .eq("source_id", log.source_id).eq("chat_id", group.phone).eq("status", "sent").limit(1));
+  if (already.length) throw new AdminError("Pesan ini sudah terkirim.", 409);
+  let err = null;
+  try { await waha.sendText(group.phone, petugasText({ name: group.name, roles: group.roles, kind: PETUGAS[table].kind, groupText: TABLES[table].text(row) })); }
+  catch { err = "Pengiriman gagal"; }
+  unwrap(await admin.from("whatsapp_messages").insert({
+    kind: "petugas", source_table: table, source_id: log.source_id, contact_id: group.contactIds[0], chat_id: group.phone,
+    status: err === null ? "sent" : "failed", error: err, sent_by: userId,
+  }).select("id"));
+  if (err !== null) throw new AdminError("Pengiriman ulang gagal.", 502);
+}
+
 /** @param {unknown} value @returns {string[]} */
 export function parseContactIds(value) {
   if (value === undefined) return [];
