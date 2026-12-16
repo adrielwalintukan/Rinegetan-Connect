@@ -39,3 +39,12 @@ export const rescale = (view, scale, width, height) => {
   if (next === MIN_ZOOM) return { scale: MIN_ZOOM, x: 0, y: 0 };
   return { scale: next, x: clampPan(view.x, next, width), y: clampPan(view.y, next, height) };
 };
+
+/**
+ * One finger left a pinch: the remaining finger pans from its own position and the zoom the pinch reached.
+ * `pinch` stays set so the last lift is never read as a swipe or tap.
+ * @template {{ startX: number, startY: number, view: { scale: number, x: number, y: number } }} G
+ * @param {G} gesture @param {{ x: number, y: number }} point @param {{ scale: number, x: number, y: number }} view
+ * @returns {G}
+ */
+export const afterLift = (gesture, point, view) => ({ ...gesture, startX: point.x, startY: point.y, view });

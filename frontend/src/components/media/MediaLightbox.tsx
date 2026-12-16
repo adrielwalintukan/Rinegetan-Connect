@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { X, ChevronLeft, ChevronRight, Download, ZoomIn, ZoomOut } from "lucide-react";
 import { getMediaPublicUrl } from "@/lib/media/url";
-import { clampPan, rescale, swipeAction, toggleZoom, MIN_ZOOM } from "@/lib/media/viewer-gestures";
+import { afterLift, clampPan, rescale, swipeAction, toggleZoom, MIN_ZOOM } from "@/lib/media/viewer-gestures";
 import type { PublicMediaAssetItem } from "@/lib/public/queries";
 
 export interface MediaLightboxProps {
@@ -90,7 +90,8 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({ isOpen, currentInd
         setView(RESET);
       } else if (e.key === "Tab" && dialogRef.current) {
         // Keep keyboard focus inside the viewer.
-        const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]")];
+        // Only controls on screen: Perbesar/Perkecil are display:none below sm.
+        const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]")].filter((el) => el.getClientRects().length > 0);
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
         if (e.shiftKey && document.activeElement === first) {
@@ -144,7 +145,12 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({ isOpen, currentInd
   const onPointerUp = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
     const g = gesture.current;
-    if (!g || pointers.current.size > 0) return;
+    if (!g) return;
+    if (pointers.current.size > 0) {
+      const [rest] = [...pointers.current.values()];
+      gesture.current = afterLift(g, rest, view);
+      return;
+    }
     gesture.current = null;
     setDrag({ x: 0, y: 0 });
     if (!g.moved) {

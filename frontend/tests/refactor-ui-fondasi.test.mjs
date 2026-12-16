@@ -83,6 +83,10 @@ test("photo viewer gestures: zoom bounds, double tap, swipe meaning and pan limi
   // Zooming out from a pan valid at 5× must pull the photo back inside the 1.5× limits (Codex review, PR #198).
   assert.deepEqual(g.rescale({ scale: 5, x: 790, y: -580 }, 1.5, 400, 300), { scale: 1.5, x: 100, y: -75 });
   assert.deepEqual(g.rescale({ scale: 2, x: 50, y: 20 }, 0.5, 400, 300), { scale: 1, x: 0, y: 0 });
+  // Pinch 2× → 4×, lift one finger: the remaining finger pans from the 4× view and its own position (Codex review, PR #198).
+  const pinch = { startX: 100, startY: 100, view: { scale: 2, x: 0, y: 0 }, pinch: 80, moved: true };
+  const rest = g.afterLift(pinch, { x: 210, y: 140 }, { scale: 4, x: 30, y: -10 });
+  assert.deepEqual(rest, { startX: 210, startY: 140, view: { scale: 4, x: 30, y: -10 }, pinch: 80, moved: true });
 });
 
 test("Sekolah Sabat week: lesson by week from the quarter start, day index and Sabtu-Jumat dates", async () => {
