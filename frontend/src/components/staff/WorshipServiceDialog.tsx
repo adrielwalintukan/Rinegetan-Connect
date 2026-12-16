@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { DateTimeInput } from "@/components/ui/DateTimeInput";
 import { clientErrorMessage } from "@/lib/api/errors";
+import { PETUGAS_NOTE, contactKey, loadContacts, saveContacts } from "@/lib/whatsapp/petugas-client";
 import type { MediaAsset } from "@/types/media";
 import { FlyerField } from "./FlyerField";
 import { SERVICE_TYPES, formatServiceDate, normalizeWorshipForm, serviceTitle, serviceType, templateRoles, weekdayWarning, type WorshipService } from "@/lib/worship/services";
@@ -26,7 +27,9 @@ interface Props {
   defaultTimes: Record<string, string>;
   isSaving: boolean;
   onClose: () => void;
-  onSave: (data: ReturnType<typeof normalizeWorshipForm>, id?: string) => Promise<void>;
+  onSave: (data: ReturnType<typeof normalizeWorshipForm>, id?: string) => Promise<string | void>;
+  /** Only staff with ibadah.kelola see the WhatsApp number fields. */
+  canManageContacts?: boolean;
   mediaAssets?: MediaAsset[];
   /** Kelompok Kecil names to suggest while typing. */
   groupSuggestions?: string[];
@@ -34,7 +37,7 @@ interface Props {
 
 const toRows = (roles: WorshipService["roles"]): RoleRow[] => roles.map((role) => ({ ...role, names: role.names.join("\n") }));
 
-export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSaving, onClose, onSave, mediaAssets = [], groupSuggestions = [] }: Props) {
+export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSaving, onClose, onSave, mediaAssets = [], groupSuggestions = [], canManageContacts = false }: Props) {
   const [form, setForm] = useState(() => {
     const type = initialData?.service_type ?? "sabat";
     return {
@@ -53,9 +56,22 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
   });
   const [rows, setRows] = useState<RoleRow[]>(() => toRows(initialData?.roles ?? templateRoles(form.service_type)));
   const [error, setError] = useState<string | null>(null);
+  const isEditing = Boolean(initialData?.id);
+  // Phones are keyed by role + name. Saving contacts before the existing ones loaded would wipe them, so wait.
+  const [phones, setPhones] = useState<Record<string, string>>({});
+  const [contactsReady, setContactsReady] = useState(!isEditing);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const editId = initialData?.id;
+  useEffect(() => {
+    if (!canManageContacts || !editId) return;
+    let live = true;
+    loadContacts("worship_services", editId)
+      .then((list) => { if (live) { setPhones(Object.fromEntries(list.map((c) => [contactKey(c.role, c.name), c.phone]))); setContactsReady(true); } })
+      .catch((err) => { if (live) setError(clientErrorMessage(err, "Gagal memuat nomor petugas")); });
+    return () => { live = false; };
+  }, [canManageContacts, editId]);
   if (!isOpen) return null;
 
-  const isEditing = Boolean(initialData?.id);
   const info = serviceType(form.service_type);
   const set = (name: string, value: string) => setForm((prev) => ({ ...prev, [name]: value }));
   const change = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(event.target.name, event.target.value);
@@ -79,12 +95,29 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
     // DateTimeInput is a custom picker backed by a hidden input, so the browser does not enforce "required".
     if (!form.service_date) { setError("Pilih tanggal ibadah."); return; }
     if (!form.start_time) { setError("Isi jam mulai."); return; }
-    try {
-      await onSave(normalizeWorshipForm({ ...form, roles: rows.map((row) => ({ ...row, names: row.names.split("\n") })) }), initialData?.id);
-      onClose();
-    } catch (err) {
-      setError(clientErrorMessage(err, "Gagal menyimpan jadwal pelayanan"));
+    let id = savedId ?? initialData?.id ?? null;
+    if (!savedId) {
+      try {
+        const result = await onSave(normalizeWorshipForm({ ...form, roles: rows.map((row) => ({ ...row, names: row.names.split("\n") })) }), initialData?.id);
+        id = result || id;
+        if (id) setSavedId(id);
+      } catch (err) {
+        setError(clientErrorMessage(err, "Gagal menyimpan jadwal pelayanan"));
+        return;
+      }
     }
+    if (canManageContacts && contactsReady && id) {
+      const contacts = rows.flatMap((row) => row.names.split("\n").map((name) => name.trim()).filter(Boolean)
+        .map((name) => ({ role: row.role.trim(), name, phone: (phones[contactKey(row.role, name)] ?? "").trim() })))
+        .filter((c) => c.phone);
+      try {
+        await saveContacts("worship_services", id, contacts);
+      } catch (err) {
+        setError(`Jadwal sudah tersimpan, tetapi nomor WhatsApp petugas belum: ${clientErrorMessage(err, "Gagal menyimpan nomor petugas")} Tekan Simpan untuk mengulang menyimpan nomor.`);
+        return;
+      }
+    }
+    onClose();
   };
 
   return (
@@ -142,6 +175,7 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
           <fieldset className="rounded-2xl border border-slate-200 p-3 sm:p-4">
             <legend className="px-1 text-sm font-bold text-navy">Petugas</legend>
             <p className="text-xs text-slate-500">Kosongkan bila belum ada. Untuk beberapa orang, tulis satu nama per baris.</p>
+            {canManageContacts && <p className="mt-1 text-xs text-slate-500">{PETUGAS_NOTE}</p>}
             <div className="mt-3 space-y-3">
               {rows.map((row, index) => {
                 const header = row.section && row.section !== rows[index - 1]?.section ? row.section : null;
@@ -159,6 +193,14 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
                         )}
                         <textarea id={id} aria-label={row.custom ? "Nama petugas" : undefined} value={row.names} rows={Math.max(1, row.names.split("\n").length)}
                           onChange={(e) => updateRow(index, { names: e.target.value })} placeholder="Nama petugas" className={`${FIELD} resize-none`} />
+                        {canManageContacts && row.names.split("\n").map((name) => name.trim()).filter(Boolean).map((name, n) => (
+                          <label key={`${n}-${name}`} className="mt-2 block text-xs font-medium text-slate-600">
+                            No. WhatsApp {name} (opsional)
+                            <input type="tel" inputMode="tel" autoComplete="off" maxLength={20} placeholder="08xx xxxx xxxx" disabled={!contactsReady}
+                              value={phones[contactKey(row.role, name)] ?? ""}
+                              onChange={(e) => setPhones((prev) => ({ ...prev, [contactKey(row.role, name)]: e.target.value }))} className={FIELD} />
+                          </label>
+                        ))}
                       </div>
                       <button type="button" onClick={() => setRows((prev) => prev.filter((_, i) => i !== index))} aria-label={`Hapus peran ${row.role || "baru"}`}
                         className="mt-6 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600">

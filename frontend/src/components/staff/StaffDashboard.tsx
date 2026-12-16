@@ -411,8 +411,9 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         showNotification("success", "Konten baru berhasil ditambahkan");
       }
 
-      setEditingItem(null);
+      // The dialog closes itself (clearing editingItem); resetting here would remount it and lose a contact-save error.
       router.refresh();
+      return savedItem.id;
     } catch (err) {
       showNotification("error", clientErrorMessage(err, "Gagal menyimpan"));
       throw err;
@@ -680,6 +681,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
             setEditingItem(null);
           }}
           onSave={handleSave}
+          canManageContacts={may("konten.kelola")}
           entityType={activeTab}
           initialData={editingItem}
           mediaAssets={initialMediaAssets}
