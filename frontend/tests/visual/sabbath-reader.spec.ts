@@ -24,6 +24,8 @@ for (const width of [320, 375, 768, 1440]) test(`anonymous reader navigation, sa
   await expect(page.getByText(/Sabtu, 7 November 2026/)).toBeVisible();
   await page.getByRole("link", { name: "Hari pertama", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Hari pertama", exact: true })).toBeVisible();
+  // Measure once the fixture's stylesheet has applied: before it loads the unstyled table is 3969px wide at every viewport.
+  await page.waitForLoadState("load");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await expect(page.locator("article script, article img, article iframe, article svg")).toHaveCount(0);
   await expect(page.locator("article table")).toHaveCount(1);

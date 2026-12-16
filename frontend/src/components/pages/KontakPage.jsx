@@ -1,137 +1,134 @@
 "use client";
 
-import { Facebook, Instagram, Mail, MapPin, MessageCircle, Phone, Youtube } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Church, Facebook, HeartHandshake, Instagram, Mail, MapPin, MessageCircle, Navigation, Phone, Youtube } from "lucide-react";
 import { PageHero, Accent } from "@/components/sections/PageHero";
 import { Reveal } from "@/components/motion/Reveal";
-import { CHURCH, SABBATH } from "@/data/content";
+import { CHURCH, ROUTE_URL, SABBATH } from "@/data/content";
 import { PrayerRequestForm } from "@/components/forms/PrayerRequestForm";
 import { VisitForm } from "@/components/forms/VisitForm";
 
 const SOCIAL_ICONS = { facebook: Facebook, instagram: Instagram, youtube: Youtube };
 
+const CHOICES = [
+    { href: "#berkunjung", title: "Kunjungan pertama", text: "Jam ibadah, rute, dan panduan datang.", Icon: Church },
+    { href: "#permohonan-doa", title: "Permohonan doa", text: "Sampaikan pokok doa secara pribadi.", Icon: HeartHandshake },
+    { href: "/pelajari-alkitab#ingin-belajar", title: "Belajar Alkitab", text: "Minta pendampingan untuk belajar.", Icon: BookOpen },
+];
+
+/** C14 "#kontak": three choices, the visit and prayer forms at their stable anchors, then location and socials. */
 export default function KontakPage() {
     return (
         <section data-testid="kontak-page" className="pb-20 sm:pb-28">
             <PageHero
-                eyebrow="Kontak"
-                title={<>Mari <Accent>terhubung</Accent></>}
-                description="Pertanyaan tentang ibadah, pelajaran Alkitab, atau sekadar menyapa — kami senang mendengar dari Anda."
+                eyebrow="Kontak & lokasi"
+                title={<>Mari <Accent>terhubung.</Accent></>}
+                description="Kami siap menyambut Anda di Rinegetan, menemani Anda belajar, dan mendoakan Anda."
             />
-            <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12">
-                <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-                    <Reveal className="lg:col-span-7">
-                        <section id="permohonan-doa" aria-labelledby="permohonan-doa-heading" data-testid="prayer-request" className="scroll-mt-32 rounded-2xl border border-navy/[0.08] bg-white p-6 shadow-[0_24px_48px_-32px_rgba(7,27,48,0.35)] sm:p-9">
-                            <p className="label-eyebrow">Kami mendoakan Anda</p>
-                            <h2 id="permohonan-doa-heading" className="mt-3 text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Permohonan doa</h2>
-                            <PrayerRequestForm />
+            <div className="wrap">
+                <ul className="pt-6">
+                    {CHOICES.map(({ href, title, text, Icon }) => (
+                        <li key={href}>
+                            <a href={href} className="group flex min-h-11 items-center gap-4 border-b border-navy/15 py-5">
+                                <Icon className="h-6 w-6 shrink-0 self-start text-[#87530b]" strokeWidth={1.6} aria-hidden="true" />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-[1.1875rem] font-bold tracking-[-0.03em] text-navy group-hover:underline group-hover:underline-offset-4">{title}</span>
+                                    <span className="mt-1 block text-sm text-[#405569]">{text}</span>
+                                </span>
+                                <ArrowRight className="h-5 w-5 shrink-0 text-navy transition-transform group-hover:translate-x-[3px]" aria-hidden="true" />
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+
+                <div className="grid gap-12 pt-12 lg:grid-cols-2 lg:gap-[7vw]">
+                    <Reveal>
+                        <div id="berkunjung" data-testid="visit-info-card" className="scroll-mt-28">
+                            <p className="eyebrow-c14">Kunjungan pertama</p>
+                            <h2 className="title-c14 mt-3 text-[clamp(1.875rem,6.5vw,2.75rem)] text-navy">
+                                Pertama kali <em>berkunjung?</em>
+                            </h2>
+                            <p className="mt-3 leading-[1.75] text-[#405569]">
+                                Datanglah Sabtu pagi — {SABBATH.items[0].name} dimulai pukul {SABBATH.items[0].time}. Anda disambut sebagai
+                                tamu; tidak ada persiapan khusus yang perlu dilakukan.
+                            </p>
+                            <section aria-labelledby="kunjungan-form-heading" className="mt-6 border-t-2 border-navy pt-6">
+                                <h3 id="kunjungan-form-heading" className="text-lg font-bold text-navy">Saya ingin berkunjung</h3>
+                                <VisitForm />
+                            </section>
+                        </div>
+                    </Reveal>
+                    <Reveal delay={0.065}>
+                        <section id="permohonan-doa" aria-labelledby="permohonan-doa-heading" data-testid="prayer-request" className="scroll-mt-28">
+                            <p className="eyebrow-c14">Kami mendoakan Anda</p>
+                            <h2 id="permohonan-doa-heading" className="title-c14 mt-3 text-[clamp(1.875rem,6.5vw,2.75rem)] text-navy">
+                                Permohonan <em>doa.</em>
+                            </h2>
+                            <div className="mt-6 border-t-2 border-navy">
+                                <PrayerRequestForm />
+                            </div>
                         </section>
                     </Reveal>
-
-                    <div className="space-y-5 lg:col-span-5">
-                        <Reveal delay={0.1}>
-                            <div
-                                id="berkunjung"
-                                data-testid="visit-info-card"
-                                className="scroll-mt-32 rounded-2xl border border-sabbath-500/30 bg-sabbath-50 p-6 sm:p-8"
-                            >
-                                <h2 className="text-2xl font-semibold tracking-tight text-navy">
-                                    Pertama kali berkunjung?
-                                </h2>
-                                <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                                    Datanglah Sabtu pagi — {SABBATH.items[0].name} dimulai pukul{" "}
-                                    {SABBATH.items[0].time}. Anda disambut sebagai tamu; tidak ada
-                                    persiapan khusus yang perlu dilakukan.
-                                </p>
-                                <section aria-labelledby="kunjungan-form-heading" className="mt-6 border-t border-sabbath-500/20 pt-6">
-                                    <h3 id="kunjungan-form-heading" className="text-base font-semibold text-navy">Saya ingin berkunjung</h3>
-                                    <VisitForm />
-                                </section>
-                            </div>
-                        </Reveal>
-                        <Reveal delay={0.15}>
-                            <address id="kontak-gereja" className="scroll-mt-32 rounded-2xl bg-navy-900 p-6 not-italic text-white/80 sm:p-8">
-                                <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-sabbath-300">Alamat gereja</p>
-                                <ul className="mt-5 space-y-4 text-sm">
-                                    <li className="flex gap-3">
-                                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sabbath-400" aria-hidden="true" />
-                                        <span data-testid="contact-address">{CHURCH.address}</span>
-                                    </li>
-                                    {CHURCH.phone && (
-                                    <li className="flex gap-3">
-                                        <Phone className="mt-0.5 h-4 w-4 shrink-0 text-sabbath-400" aria-hidden="true" />
-                                        <a
-                                            href={`tel:${CHURCH.phone.replace(/[^+\d]/g, "")}`}
-                                            data-testid="contact-phone"
-                                            className="transition-colors hover:text-white"
-                                        >
-                                            {CHURCH.phone}
-                                        </a>
-                                    </li>
-                                    )}
-                                    {CHURCH.whatsapp && (
-                                    <li className="flex gap-3">
-                                        <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-sabbath-400" aria-hidden="true" />
-                                        <a
-                                            href={CHURCH.whatsapp}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            data-testid="contact-whatsapp"
-                                            className="transition-colors hover:text-white"
-                                        >
-                                            WhatsApp jemaat
-                                        </a>
-                                    </li>
-                                    )}
-                                    {CHURCH.email && (
-                                    <li className="flex gap-3">
-                                        <Mail className="mt-0.5 h-4 w-4 shrink-0 text-sabbath-400" aria-hidden="true" />
-                                        <a
-                                            href={`mailto:${CHURCH.email}`}
-                                            data-testid="contact-email"
-                                            className="transition-colors hover:text-white"
-                                        >
-                                            {CHURCH.email}
-                                        </a>
-                                    </li>
-                                    )}
-                                    {CHURCH.socials.length > 0 && (
-                                    <li className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4" data-testid="contact-socials">
-                                        <span className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-sabbath-300">Ikuti kami</span>
-                                        {CHURCH.socials.map((social) => {
-                                            const Icon = SOCIAL_ICONS[social.icon];
-                                            return (
-                                                <a
-                                                    key={social.label}
-                                                    href={social.href}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    data-testid={`contact-social-${social.icon}`}
-                                                    className="inline-flex min-h-11 items-center gap-2 transition-colors hover:text-white"
-                                                >
-                                                    <Icon className="h-4 w-4 text-sabbath-400" aria-hidden="true" />
-                                                    {social.label}
-                                                </a>
-                                            );
-                                        })}
-                                    </li>
-                                    )}
-                                </ul>
-                            </address>
-                        </Reveal>
-                        <Reveal delay={0.2}>
-                            <div className="overflow-hidden rounded-2xl border border-navy/[0.08] bg-navy-100">
-                                <iframe
-                                    title="Peta lokasi GMAHK Rinegetan"
-                                    data-testid="contact-map"
-                                    src={`https://www.google.com/maps?q=${encodeURIComponent(CHURCH.mapsQuery)}&output=embed`}
-                                    className="h-64 w-full grayscale-[0.4]"
-                                    loading="lazy"
-                                    referrerPolicy="no-referrer-when-downgrade"
-                                />
-                            </div>
-                        </Reveal>
-                    </div>
                 </div>
+
+                <Reveal className="mt-14 grid gap-8 border-t border-navy/15 pt-12 lg:grid-cols-2 lg:gap-[7vw]">
+                    <address id="kontak-gereja" className="scroll-mt-28 not-italic">
+                        <p className="eyebrow-c14">Lokasi gereja</p>
+                        <h2 className="title-c14 mt-3 text-[clamp(1.875rem,6.5vw,2.75rem)] text-navy">Jemaat <em>Rinegetan.</em></h2>
+                        <p className="mt-3 flex gap-3 leading-[1.75] text-[#405569]">
+                            <MapPin className="mt-1 h-4 w-4 shrink-0 text-[#87530b]" aria-hidden="true" />
+                            <span data-testid="contact-address">{CHURCH.address}</span>
+                        </p>
+                        {CHURCH.phone && (
+                            <p className="mt-2 flex gap-3 text-navy">
+                                <Phone className="mt-1 h-4 w-4 shrink-0 text-[#87530b]" aria-hidden="true" />
+                                <a href={`tel:${CHURCH.phone.replace(/[^+\d]/g, "")}`} data-testid="contact-phone" className="hover:underline">{CHURCH.phone}</a>
+                            </p>
+                        )}
+                        {CHURCH.whatsapp && (
+                            <p className="mt-2 flex gap-3 text-navy">
+                                <MessageCircle className="mt-1 h-4 w-4 shrink-0 text-[#87530b]" aria-hidden="true" />
+                                <a href={CHURCH.whatsapp} target="_blank" rel="noopener noreferrer" data-testid="contact-whatsapp" className="hover:underline">WhatsApp jemaat</a>
+                            </p>
+                        )}
+                        {CHURCH.email && (
+                            <p className="mt-2 flex gap-3 text-navy">
+                                <Mail className="mt-1 h-4 w-4 shrink-0 text-[#87530b]" aria-hidden="true" />
+                                <a href={`mailto:${CHURCH.email}`} data-testid="contact-email" className="hover:underline">{CHURCH.email}</a>
+                            </p>
+                        )}
+                        <a href={ROUTE_URL} target="_blank" rel="noopener noreferrer" className="btn-sabbath group mt-6">
+                            <Navigation className="h-4 w-4" aria-hidden="true" /> Buka rute
+                        </a>
+                        {CHURCH.socials.length > 0 && (
+                            <div data-testid="contact-socials" className="mt-8">
+                                <p className="eyebrow-c14">Media sosial jemaat</p>
+                                <ul className="mt-2">
+                                    {CHURCH.socials.map((social) => {
+                                        const Icon = SOCIAL_ICONS[social.icon];
+                                        return (
+                                            <li key={social.label}>
+                                                <a href={social.href} target="_blank" rel="noopener noreferrer" data-testid={`contact-social-${social.icon}`} className="row-c14 text-navy">
+                                                    <span className="flex items-center gap-3"><Icon className="h-5 w-5 text-[#87530b]" aria-hidden="true" />{social.label}</span>
+                                                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        )}
+                    </address>
+                    <div className="overflow-hidden rounded-[14px] bg-[#e7e4dc]">
+                        <iframe
+                            title="Peta lokasi GMAHK Rinegetan"
+                            data-testid="contact-map"
+                            src={`https://www.google.com/maps?q=${encodeURIComponent(CHURCH.mapsQuery)}&output=embed`}
+                            className="h-72 w-full lg:h-full lg:min-h-[26rem]"
+                            loading="lazy"
+                            referrerPolicy="no-referrer-when-downgrade"
+                        />
+                    </div>
+                </Reveal>
             </div>
         </section>
     );

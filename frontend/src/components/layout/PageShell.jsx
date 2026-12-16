@@ -1,7 +1,8 @@
 import { GlobalNav } from "./GlobalNav";
 import { GlobalFooter } from "./GlobalFooter";
 
-export const PageShell = ({ children }) => (
+/** @param {{ children: any, sabbath?: { name: string, time: string } }} props */
+export const PageShell = ({ children, sabbath }) => (
     <div className="flex min-h-screen flex-col">
         <a
             href="#konten-utama"
@@ -10,10 +11,10 @@ export const PageShell = ({ children }) => (
         >
             Langsung ke konten utama
         </a>
-        <GlobalNav />
+        <GlobalNav sabbath={sabbath} />
         <main id="konten-utama" tabIndex={-1} className="flex-1">
             {children}
         </main>
-        <GlobalFooter />
+        <GlobalFooter sabbath={sabbath} />
     </div>
 );

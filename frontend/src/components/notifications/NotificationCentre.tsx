@@ -170,12 +170,13 @@ export function NotificationCentre() {
 
   return (
     <section aria-labelledby="notifikasi-title" className="max-w-2xl">
-      <h2 id="notifikasi-title" className="text-2xl font-semibold text-navy">
+      {/* C14: the page header (PageHero) carries the visible title and intro; this heading names the form region. */}
+      <h2 id="notifikasi-title" className="sr-only">
         {centreCopy.heading}
       </h2>
-      <p className="mt-3 text-base leading-relaxed text-slate-700">{centreCopy.intro}</p>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600">{centreCopy.noAccount}</p>
-      <p className="mt-1 text-sm leading-relaxed text-slate-600">{centreCopy.identity}</p>
+      <p className="flex gap-3 rounded-[10px] bg-[#f5ebd4] p-4 text-sm leading-relaxed text-navy">
+        <span>{centreCopy.noAccount} {centreCopy.identity}</span>
+      </p>
 
       {error && (
         <div
@@ -193,41 +194,48 @@ export function NotificationCentre() {
         )}
       </div>
 
-      <form onSubmit={save} noValidate className="mt-6 space-y-4">
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold text-navy">Kategori notifikasi</legend>
-          {options.map((option) => (
-            <div key={option.id} className="rounded-xl border border-navy/10 p-4">
-              <label className="flex min-h-11 items-start gap-3">
+      <form onSubmit={save} noValidate className="mt-8">
+        <fieldset>
+          <legend className="eyebrow-c14">Kategori notifikasi</legend>
+          <div className="mt-3 border-t-2 border-navy">
+            {options.map((option) => (
+              <label key={option.id} className="flex min-h-11 cursor-pointer items-center gap-4 border-b border-navy/15 py-5">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[1.125rem] font-bold tracking-[-0.02em] text-navy">{option.label}</span>
+                  <span id={`${option.id}-hint`} className="mt-1 block text-sm leading-relaxed text-[#405569]">
+                    {option.description}
+                  </span>
+                </span>
                 <input
                   type="checkbox"
                   name={option.id}
                   checked={prefs[option.id] === true}
                   onChange={(event) => toggle(option.id, event.target.checked)}
                   aria-describedby={`${option.id}-hint`}
-                  className="mt-0.5 h-6 w-6 shrink-0 accent-navy"
+                  className="peer sr-only"
                 />
-                <span className="text-sm font-semibold text-navy">{option.label}</span>
+                {/* Visual switch; the real checkbox above stays in the tab order and accessibility tree. */}
+                <span
+                  aria-hidden="true"
+                  className="relative h-7 w-12 shrink-0 rounded-full bg-navy/80 transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#d99a2b] peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy motion-reduce:transition-none motion-reduce:after:transition-none"
+                />
               </label>
-              <p id={`${option.id}-hint`} className="ml-9 mt-1 text-sm leading-relaxed text-slate-600">
-                {option.description}
-              </p>
-            </div>
-          ))}
+            ))}
+          </div>
         </fieldset>
 
-        <p className="text-sm text-slate-600">{summaryText(prefs)}</p>
-        <p className="text-sm leading-relaxed text-slate-600">{centreCopy.permission}</p>
+        <p className="mt-6 font-bold text-navy">{summaryText(prefs)}</p>
+        <p className="mt-2 text-sm leading-relaxed text-[#405569]">{centreCopy.permission}</p>
 
-        <div className="flex flex-wrap gap-3">
-          <button type="submit" disabled={busy} className="btn-primary min-h-11 disabled:opacity-60">
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button type="submit" disabled={busy} className="btn-sabbath min-h-11 disabled:opacity-60">
             {busy ? centreCopy.saving : centreCopy.save}
           </button>
-          <button type="button" onClick={stopAll} disabled={busy} className="btn-secondary min-h-11 disabled:opacity-60">
+          <button type="button" onClick={stopAll} disabled={busy} className="min-h-11 font-semibold text-[#405569] underline-offset-4 hover:text-navy hover:underline disabled:opacity-60">
             {centreCopy.stopAll}
           </button>
         </div>
-        <p className="text-sm text-slate-600">{centreCopy.stopAllHint}</p>
+        <p className="mt-3 text-sm text-[#405569]">{centreCopy.stopAllHint}</p>
       </form>
     </section>
   );

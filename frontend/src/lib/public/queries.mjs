@@ -143,8 +143,12 @@ function toPublicEvent(event, urls) {
   };
 }
 
-export async function getPublishedEvents() {
-  const client = getPublicClient();
+/**
+ * Published events that have not ended, soonest first. Same rule as the home agenda: an event without an end
+ * leaves once it starts. Past events stay reachable at /kegiatan/[slug].
+ * @param {any} [client] injected in tests @param {Date} [now]
+ */
+export async function getPublishedEvents(client = getPublicClient(), now = new Date()) {
   if (!client) return [];
   try {
     const { data, error } = await client
@@ -156,7 +160,8 @@ export async function getPublishedEvents() {
       console.error("Error fetching published events:", error);
       return [];
     }
-    const rows = await attachCoverUrls(client, data || [], { withMeta: true });
+    const current = (data || []).filter((event) => Date.parse(event.ends_at ?? event.starts_at) >= now.getTime());
+    const rows = await attachCoverUrls(client, current, { withMeta: true });
     return rows.map((event) => toPublicEvent(event, {}));
   } catch (err) {
     console.error("Failed to query events:", err);
@@ -444,7 +449,11 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
       }
       if (entityType === "announcements") hooks.revalidatePath("/sitemap.xml");
       if (entityType === "events" || entityType === "worship_services") hooks.revalidatePath("/kegiatan");
-      if (entityType === "schedules") hooks.revalidatePath("/sekolah-sabat");
+      if (entityType === "schedules") {
+        hooks.revalidatePath("/sekolah-sabat");
+        // The public header and footer show the Sabbath time from Jadwal Rutin on every public page.
+        hooks.revalidatePath("/", "layout");
+      }
       if (entityType === "church_people" || entityType === "church_assignments") hooks.revalidatePath("/tentang-kami/pelayan-jemaat", "layout");
       if (
         entityType === "media" ||

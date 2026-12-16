@@ -62,7 +62,7 @@ test("home agenda cards link to their page, show the preacher or the notes, and 
   assert.equal(third.href, "/kegiatan/baksos-desa");
 });
 
-import { formatEventWita, getPublicMediaAssets, getPublishedEventBySlug } from "../src/lib/public/queries.mjs";
+import { formatEventWita, getPublicMediaAssets, getPublishedEventBySlug, getPublishedEvents } from "../src/lib/public/queries.mjs";
 
 test("event times: one day stays as before; several days show both dates", () => {
   assert.deepEqual(formatEventWita("2026-12-16T01:00:00Z", "2026-12-16T04:00:00Z"), { date: "Rab, 16 Des 2026", time: "09.00 – 12.00 WITA" });
@@ -91,6 +91,19 @@ test("the public gallery leaves out assets that are not shown in the gallery", a
   const { calls, client } = fakeClient({ data: [], error: null });
   await getPublicMediaAssets({}, client);
   assert.ok(calls.some(([name, column, value]) => name === "eq" && column === "show_in_gallery" && value === true));
+});
+
+test("/kegiatan lists only events that have not ended; an event without an end leaves after it starts", async () => {
+  const now = new Date("2026-12-16T02:00:00Z"); // Rabu 16 Des 2026, 10.00 WITA
+  const rows = [
+    { id: "e1", title: "Sabat Perjamuan Kudus", status: "published", starts_at: "2026-12-12T01:00:00Z", ends_at: "2026-12-12T04:00:00Z" },
+    { id: "e2", title: "Bible Camp", status: "published", starts_at: "2026-12-16T01:00:00Z", ends_at: "2026-12-20T01:00:00Z" },
+    { id: "e3", title: "Rapat tanpa akhir", status: "published", starts_at: "2026-12-15T01:00:00Z", ends_at: null },
+    { id: "e4", title: "Natal", status: "published", starts_at: "2026-12-26T01:00:00Z", ends_at: null },
+  ];
+  const { client } = fakeClient({ data: rows, error: null });
+  const events = await getPublishedEvents(client, now);
+  assert.deepEqual(events.map((e) => e.title), ["Bible Camp", "Natal"]);
 });
 
 test("an event page loads only a published event by slug, with its flyer", async () => {

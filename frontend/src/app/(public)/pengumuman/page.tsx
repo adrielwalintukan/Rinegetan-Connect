@@ -13,7 +13,7 @@ export const metadata = {
 export default async function Page() {
   return (
     <>
-      <PageHero eyebrow="GMAHK Rinegetan" title={<Accent>Pengumuman</Accent>} />
+      <PageHero eyebrow="Warta jemaat" title={<>Pengumuman <Accent>jemaat.</Accent></>} />
       <AnnouncementGrid items={await getAnnouncementFeed()} />
     </>
   );

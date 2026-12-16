@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X, ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
+import { Menu, X, ArrowUpRight, ArrowRight, ChevronDown } from "lucide-react";
 import { EntityLockup } from "@/components/identity/EntityLockup";
 import { AdventistSymbol } from "@/components/identity/AdventistSymbol";
-import { NAV_GROUPS, NAV_LINKS, SABBATH, SERVANTS_BASE, SERVANT_PAGES } from "@/data/content";
+import { NAV_GROUPS, NAV_LINKS, SERVANTS_BASE, SERVANT_PAGES } from "@/data/content";
+import { sabbathTime } from "@/lib/weekly-schedule";
 import { cn } from "@/lib/utils";
 
 const ABOUT_HREF = "/tentang-kami";
+const SERVANT_LINKS = [{ label: "Semua Pelayan Jemaat", href: SERVANTS_BASE }, ...SERVANT_PAGES];
+const EASE = [0.22, 1, 0.36, 1];
 
 const HEADER_CLASS = [
     "inset-x-0 top-0 z-50 sticky bg-navy text-white shadow-[0_1px_0_rgba(255,255,255,0.08)] transition-[background-color,box-shadow] duration-500",
@@ -24,13 +27,82 @@ const HEADER_CLASS = [
     "[body:has([data-testid=hero])_&]:data-[scrolled=false]:data-[open=false]:shadow-none",
 ].join(" ");
 
-export const GlobalNav = () => {
+const Chevron = ({ open, className }) => (
+    <ChevronDown aria-hidden="true" className={cn("h-[18px] w-[18px] shrink-0 transition-transform duration-300 motion-reduce:transition-none", open && "rotate-180", className)} />
+);
+
+/**
+ * Pelayan Jemaat with its six groups: one expandable list, used in the desktop panel and in the phone menu.
+ * Opens on click/tap and keyboard; in the desktop panel also on mouse hover (closing again only if hover opened it).
+ */
+const ServantGroup = ({ pathname, onNavigate, hover = false, tone }) => {
+    const [open, setOpen] = useState(pathname.startsWith(SERVANTS_BASE) && !hover);
+    const auto = useRef(false);
+    const button = useRef(null);
+    const canHover = () => hover && window.matchMedia("(hover: hover)").matches;
+    return (
+        <div
+            data-testid="nav-link-pelayan-jemaat-group"
+            onMouseEnter={() => { if (canHover() && !open) { auto.current = true; setOpen(true); } }}
+            onMouseLeave={(e) => { if (auto.current && !e.currentTarget.contains(document.activeElement)) { auto.current = false; setOpen(false); } }}
+            onKeyDown={(e) => {
+                if (e.key !== "Escape" || !open) return;
+                e.stopPropagation();
+                setOpen(false);
+                button.current?.focus();
+            }}
+        >
+            <button
+                ref={button}
+                type="button"
+                data-testid="nav-link-pelayan-jemaat"
+                aria-expanded={open}
+                aria-controls={`servants-${tone}`}
+                onClick={() => { setOpen(auto.current || !open); auto.current = false; }}
+                className={cn(
+                    "flex min-h-[46px] w-full items-center justify-between gap-3 text-left font-[650]",
+                    tone === "light" ? "border-t border-navy/15 text-[0.9375rem] hover:text-[#966213]" : "border-b border-white/15 text-base text-white aria-expanded:text-[#ffce78]"
+                )}
+            >
+                Pelayan Jemaat
+                <Chevron open={open} />
+            </button>
+            {open && (
+                <ul id={`servants-${tone}`} aria-label="Pelayan Jemaat" className={cn("border-l-2 border-sabbath-500", tone === "light" ? "pl-5" : "mt-2 pl-3")}>
+                    {SERVANT_LINKS.map((link) => (
+                        <li key={link.href}>
+                            <Link
+                                href={link.href}
+                                onClick={onNavigate}
+                                aria-current={pathname === link.href ? "page" : undefined}
+                                data-testid={link.slug ? `nav-link-${link.slug}` : undefined}
+                                className={cn(
+                                    "flex min-h-11 items-center justify-between gap-3 text-sm",
+                                    tone === "light" ? "border-t border-navy/10 font-medium hover:text-[#8b5400]" : "text-[0.8125rem] text-white/90 hover:text-sabbath-400",
+                                    pathname === link.href && (tone === "light" ? "text-[#8b5400]" : "text-sabbath-400")
+                                )}
+                            >
+                                {link.label}
+                                {tone === "light" && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+};
+
+/** @param {{ sabbath?: { name: string, time: string } }} props time from Jadwal Rutin (public layout); fixed fallback elsewhere */
+export const GlobalNav = ({ sabbath }) => {
     const [open, setOpen] = useState(false);
     const [openGroup, setOpenGroup] = useState(null);
     const [scrolled, setScrolled] = useState(false);
     const [aboutOpen, setAboutOpen] = useState(false);
     const pathname = usePathname();
     const isHome = pathname === "/";
+    const menuButton = useRef(null);
+    const sabbathLine = sabbath ?? sabbathTime();
     const closeMenu = () => {
         setOpen(false);
         setOpenGroup(null);
@@ -50,6 +122,7 @@ export const GlobalNav = () => {
         document.body.style.overflow = open ? "hidden" : "";
         const onKey = (e) => {
             if (e.key !== "Escape") return;
+            if (open) menuButton.current?.focus();
             setOpen(false);
             setOpenGroup(null);
         };
@@ -67,6 +140,15 @@ export const GlobalNav = () => {
         return () => window.removeEventListener("scroll", onScroll);
     }, []);
 
+    // Close an open desktop panel when the page changes underneath it (adjusting state during render, not in an effect).
+    const [panelPath, setPanelPath] = useState(pathname);
+    if (panelPath !== pathname) {
+        setPanelPath(pathname);
+        setOpenGroup(null);
+    }
+
+    const canHover = () => window.matchMedia("(hover: hover)").matches;
+
     return (
         <>
             <header
@@ -79,7 +161,7 @@ export const GlobalNav = () => {
                 // Joined without cn(): tailwind-merge treats the variant bg-transparent and bg-gradient-to-b as a conflict and drops one.
                 className={HEADER_CLASS}
             >
-                <div className="flex h-[4.5rem] w-full items-center justify-between gap-6 px-5 sm:px-8 lg:px-12 xl:h-[7.5rem]">
+                <div className="flex h-[4.5rem] w-full items-center justify-between gap-6 px-[clamp(18px,4.6vw,48px)] xl:h-[7.5rem]">
                     <EntityLockup dark compact plain onClick={closeMenu} />
 
                     <div className="hidden flex-col items-end gap-4 xl:flex">
@@ -118,13 +200,13 @@ export const GlobalNav = () => {
                             <nav aria-label="Navigasi utama" className="flex items-center gap-7">
                                 {NAV_GROUPS.map((group) => {
                                     const expanded = openGroup === group.id;
-                                    const active = group.links.some((link) => link.href === pathname || link.children?.some((child) => child.href === pathname));
+                                    const active = group.links.some((link) => link.href === pathname || (link.children && pathname.startsWith(link.href)));
                                     return (
                                         <div
                                             key={group.id}
                                             className="relative"
-                                            onMouseEnter={() => setOpenGroup(group.id)}
-                                            onMouseLeave={() => setOpenGroup(null)}
+                                            onMouseEnter={() => canHover() && setOpenGroup(group.id)}
+                                            onMouseLeave={() => canHover() && setOpenGroup(null)}
                                             onBlur={(e) => {
                                                 if (!e.currentTarget.contains(e.relatedTarget)) setOpenGroup(null);
                                             }}
@@ -134,84 +216,41 @@ export const GlobalNav = () => {
                                                 data-testid={`nav-group-${group.id}`}
                                                 aria-expanded={expanded}
                                                 aria-controls={`nav-panel-${group.id}`}
-                                                // Hover already opened it, so a mouse click (detail > 0) must not close it; keyboard toggles.
-                                                onClick={(e) => setOpenGroup(expanded && e.detail === 0 ? null : group.id)}
+                                                // Hover already opened it, so a mouse click (detail > 0) must not close it; keyboard and touch toggle.
+                                                onClick={(e) => setOpenGroup(expanded && (e.detail === 0 || !canHover()) ? null : group.id)}
                                                 className={cn(
-                                                    "inline-flex items-center gap-1.5 border-b-2 py-1.5 font-serif text-[1.125rem] transition-colors",
+                                                    "inline-flex items-center gap-1.5 border-b-2 py-1.5 font-serif text-[1.1875rem] transition-colors",
                                                     active ? "border-sabbath-400" : "border-transparent hover:border-white/40"
                                                 )}
                                             >
                                                 {group.label}
-                                                <ChevronDown
-                                                    className={cn("h-4 w-4 transition-transform duration-300", expanded && "rotate-180")}
-                                                    aria-hidden="true"
-                                                />
+                                                <Chevron open={expanded} />
                                             </button>
                                             {expanded && (
-                                                <div id={`nav-panel-${group.id}`} className="absolute left-0 top-full pt-3">
-                                                    <ul className="min-w-56 rounded-xl bg-white p-2 shadow-[0_24px_60px_-20px_rgba(7,27,48,0.55)]">
-                                                        {group.links.map((link) => {
-                                                            const linkClass = cn(
-                                                                "block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
-                                                                pathname === link.href
-                                                                    ? "bg-sabbath-100 text-navy"
-                                                                    : "text-slate-600 hover:bg-navy-50 hover:text-navy"
-                                                            );
-                                                            if (!link.children) {
-                                                                return (
-                                                                    <li key={link.href}>
-                                                                        <Link
-                                                                            href={link.href}
-                                                                            prefetch={link.href === "/pelajari-alkitab" ? false : undefined}
-                                                                            onClick={closeMenu}
-                                                                            aria-current={pathname === link.href ? "page" : undefined}
-                                                                            data-testid={link.testId}
-                                                                            className={linkClass}
-                                                                        >
-                                                                            {link.label}
-                                                                        </Link>
-                                                                    </li>
-                                                                );
-                                                            }
-                                                            // Second level: a flyout that opens on hover or keyboard focus (CSS only), like the UNKLAB menu.
-                                                            return (
-                                                                <li key={link.href} className="group/sub relative" data-testid={`${link.testId}-group`}>
-                                                                    <Link
-                                                                        href={link.href}
-                                                                        onClick={closeMenu}
-                                                                        aria-current={pathname === link.href ? "page" : undefined}
-                                                                        data-testid={link.testId}
-                                                                        className={cn(linkClass, "flex items-center justify-between gap-3")}
-                                                                    >
-                                                                        {link.label}
-                                                                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                                                                    </Link>
-                                                                    <div className="absolute left-full top-0 hidden pl-2 group-focus-within/sub:block group-hover/sub:block">
-                                                                        <ul className="min-w-52 rounded-xl bg-white p-2 shadow-[0_24px_60px_-20px_rgba(7,27,48,0.55)]">
-                                                                            {link.children.map((child) => (
-                                                                                <li key={child.href}>
-                                                                                    <Link
-                                                                                        href={child.href}
-                                                                                        onClick={closeMenu}
-                                                                                        aria-current={pathname === child.href ? "page" : undefined}
-                                                                                        data-testid={child.testId}
-                                                                                        className={cn(
-                                                                                            "block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
-                                                                                            pathname === child.href
-                                                                                                ? "bg-sabbath-100 text-navy"
-                                                                                                : "text-slate-600 hover:bg-navy-50 hover:text-navy"
-                                                                                        )}
-                                                                                    >
-                                                                                        {child.label}
-                                                                                    </Link>
-                                                                                </li>
-                                                                            ))}
-                                                                        </ul>
-                                                                    </div>
-                                                                </li>
-                                                            );
-                                                        })}
-                                                    </ul>
+                                                <div id={`nav-panel-${group.id}`} className="absolute -left-6 top-full pt-3">
+                                                    <div className="max-h-[70dvh] w-[18.125rem] overflow-auto rounded-[10px] bg-[#fcfaf6] px-5 py-2 text-navy shadow-[0_16px_54px_rgba(0,21,43,0.25)]">
+                                                        {group.links.map((link) =>
+                                                            link.children ? (
+                                                                <ServantGroup key={link.href} pathname={pathname} onNavigate={closeMenu} hover tone="light" />
+                                                            ) : (
+                                                                <Link
+                                                                    key={link.href}
+                                                                    href={link.href}
+                                                                    prefetch={link.href === "/pelajari-alkitab" ? false : undefined}
+                                                                    onClick={closeMenu}
+                                                                    aria-current={pathname === link.href ? "page" : undefined}
+                                                                    data-testid={link.testId}
+                                                                    className={cn(
+                                                                        "flex min-h-[46px] items-center justify-between gap-3 border-t border-navy/15 text-[0.9375rem] font-[650] first:border-t-0 hover:text-[#8b5400]",
+                                                                        pathname === link.href && "text-[#8b5400]"
+                                                                    )}
+                                                                >
+                                                                    {link.label}
+                                                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                                                </Link>
+                                                            )
+                                                        )}
+                                                    </div>
                                                 </div>
                                             )}
                                         </div>
@@ -231,15 +270,18 @@ export const GlobalNav = () => {
                     </div>
 
                     <button
+                        ref={menuButton}
                         type="button"
                         data-testid="mobile-menu-button"
                         aria-expanded={open}
                         aria-controls="mobile-menu"
                         aria-label={open ? "Tutup menu" : "Buka menu"}
                         onClick={toggleMenu}
-                        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 text-white xl:hidden"
+                        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 text-white transition-colors hover:bg-white/10 xl:hidden"
                     >
-                        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                        <motion.span key={open ? "x" : "menu"} initial={{ rotate: open ? -65 : 0 }} animate={{ rotate: 0 }} transition={{ duration: 0.43 }}>
+                            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                        </motion.span>
                     </button>
                 </div>
             </header>
@@ -253,16 +295,16 @@ export const GlobalNav = () => {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="fixed inset-0 top-[4.5rem] z-40 flex flex-col overflow-y-auto bg-navy xl:top-[7.5rem]"
+                        transition={{ duration: 0.28 }}
+                        className="fixed inset-0 top-[4.5rem] z-40 flex flex-col overflow-y-auto overscroll-contain bg-navy px-[clamp(18px,4.6vw,48px)] pb-[max(10px,env(safe-area-inset-bottom))] text-white xl:top-[7.5rem]"
                     >
-                        <nav aria-label="Navigasi seluler" className="container-site flex flex-1 flex-col justify-center py-10">
+                        <nav aria-label="Navigasi seluler" className="mx-auto w-full max-w-[81.25rem] pb-[clamp(10px,2.3dvh,24px)]">
                             {NAV_LINKS.map((link, i) => (
                                 <motion.div
                                     key={link.href}
-                                    initial={{ opacity: 0, y: 24 }}
+                                    initial={{ opacity: 0, y: 23 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 0.06 * i + 0.1, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                                    transition={{ delay: 0.1 + 0.06 * i, duration: 0.5, ease: EASE }}
                                 >
                                     {link.href === ABOUT_HREF ? (
                                         <button
@@ -272,12 +314,12 @@ export const GlobalNav = () => {
                                             aria-controls="mobile-about-list"
                                             onClick={() => setAboutOpen((v) => !v)}
                                             className={cn(
-                                                "group flex w-full items-center justify-between gap-4 border-b border-white/10 py-4 text-left",
+                                                "flex min-h-[clamp(44px,7.2dvh,65px)] w-full items-center justify-between gap-4 border-b border-white/10 text-left text-[clamp(19px,2.84dvh,25px)] font-bold leading-tight tracking-[-0.025em]",
                                                 pathname.startsWith(ABOUT_HREF) ? "text-sabbath-400" : "text-white"
                                             )}
                                         >
-                                            <span className="text-3xl font-bold tracking-tight">{link.label}</span>
-                                            <ChevronDown className={cn("h-6 w-6 shrink-0 transition-transform duration-300", aboutOpen && "rotate-180")} aria-hidden="true" />
+                                            {link.label}
+                                            <Chevron open={aboutOpen} className="h-6 w-6" />
                                         </button>
                                     ) : (
                                         <Link
@@ -286,19 +328,17 @@ export const GlobalNav = () => {
                                             aria-current={pathname === link.href ? "page" : undefined}
                                             data-testid={`mobile-${link.testId}`}
                                             className={cn(
-                                                "group flex items-baseline gap-4 border-b border-white/10 py-4",
+                                                "flex min-h-[clamp(44px,7.2dvh,65px)] items-center border-b border-white/10 text-[clamp(19px,2.84dvh,25px)] font-bold leading-tight tracking-[-0.025em] transition-[color,translate] duration-300 hover:translate-x-1.5 hover:text-sabbath-400 motion-reduce:hover:translate-x-0",
                                                 pathname === link.href ? "text-sabbath-400" : "text-white"
                                             )}
                                         >
-                                            <span className="text-3xl font-bold tracking-tight transition-transform duration-300 group-hover:translate-x-2">
-                                                {link.label}
-                                            </span>
+                                            {link.label}
                                         </Link>
                                     )}
                                     {link.href === ABOUT_HREF && aboutOpen && (
-                                        <ul id="mobile-about-list" aria-label="Tentang Kami" className="flex flex-wrap gap-2 border-b border-white/10 pb-5 pt-4">
-                                            {[{ label: "Tentang Kami", href: ABOUT_HREF }, { label: "Pelayan Jemaat", href: SERVANTS_BASE }, ...SERVANT_PAGES].map((entry) => (
-                                                <li key={entry.href}>
+                                        <ul id="mobile-about-list" aria-label="Tentang Kami" className="border-b border-white/10 pb-3.5 pt-4">
+                                            {[{ label: "Tentang Kami", href: ABOUT_HREF }].map((entry) => (
+                                                <li key={entry.href} className="mb-2">
                                                     <Link
                                                         href={entry.href}
                                                         onClick={closeMenu}
@@ -312,47 +352,51 @@ export const GlobalNav = () => {
                                                     </Link>
                                                 </li>
                                             ))}
+                                            <li>
+                                                <ServantGroup pathname={pathname} onNavigate={closeMenu} tone="dark" />
+                                            </li>
                                         </ul>
                                     )}
                                 </motion.div>
                             ))}
                         </nav>
                         <motion.div
-                            initial={{ opacity: 0, y: 24 }}
+                            initial={{ opacity: 0, y: 23 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.55, duration: 0.5 }}
-                            className="container-site flex flex-col gap-3 pb-10 sm:flex-row sm:flex-wrap sm:items-center"
+                            transition={{ delay: 0.55, duration: 0.5, ease: EASE }}
+                            className="mx-auto mb-4 mt-auto grid w-full max-w-[81.25rem] gap-[clamp(6px,1.25dvh,12px)] min-[960px]:flex min-[960px]:items-center"
                         >
-                            <div className="mb-2 flex items-center gap-3 text-sabbath-400 sm:mb-0 sm:mr-auto">
+                            <p className="flex min-h-[26px] items-center gap-3 font-mono text-[clamp(9px,2.5vw,11px)] uppercase tracking-[0.12em] text-sabbath-400 min-[960px]:mr-auto">
                                 <AdventistSymbol className="h-6 w-6" />
-                                <span className="font-mono text-xs uppercase tracking-[0.24em]">
-                                    Sabat · {SABBATH.items[0].name} {SABBATH.items[0].time}
-                                </span>
-                            </div>
+                                Sabat · {sabbathLine.name} {sabbathLine.time}
+                            </p>
                             <Link
                                 href="/pelajari-alkitab" prefetch={false}
                                 onClick={closeMenu}
                                 data-testid="mobile-cta-pelajari-alkitab"
-                                className="btn-sabbath w-full sm:w-auto"
+                                className="btn-sabbath min-h-11 w-full py-0 min-[960px]:w-auto"
                             >
                                 Pelajari Alkitab
+                                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                             </Link>
-                            <Link
-                                href="/kontak#berkunjung"
-                                onClick={closeMenu}
-                                data-testid="mobile-cta-berkunjung"
-                                className="inline-flex w-full items-center justify-center rounded-full border border-white/25 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto"
-                            >
-                                Saya Ingin Berkunjung
-                            </Link>
-                            <Link
-                                href="/notifikasi"
-                                onClick={closeMenu}
-                                data-testid="mobile-cta-notifikasi"
-                                className="inline-flex w-full items-center justify-center rounded-full border border-white/25 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto"
-                            >
-                                Notifikasi
-                            </Link>
+                            <div className="grid grid-cols-[1.4fr_1fr] gap-[clamp(6px,1.25dvh,12px)] min-[960px]:flex">
+                                <Link
+                                    href="/kontak#berkunjung"
+                                    onClick={closeMenu}
+                                    data-testid="mobile-cta-berkunjung"
+                                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 min-[960px]:px-6"
+                                >
+                                    Saya Ingin Berkunjung
+                                </Link>
+                                <Link
+                                    href="/notifikasi"
+                                    onClick={closeMenu}
+                                    data-testid="mobile-cta-notifikasi"
+                                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 min-[960px]:px-6"
+                                >
+                                    Notifikasi
+                                </Link>
+                            </div>
                         </motion.div>
                     </motion.div>
                 )}

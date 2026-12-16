@@ -7,7 +7,7 @@ export function ServantCard({ entry }: { entry: PublicServant }) {
   const name = displayName(entry);
   return (
     <li data-testid="servant-card" className="w-[calc(50%-0.75rem)] min-w-0 text-center sm:w-56 lg:w-64">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-navy/[0.08] bg-navy-50 shadow-[0_14px_32px_-14px_rgba(7,27,48,0.4)]">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[10px] bg-[#e7e4dc]">
         {entry.photoUrl ? (
           // The media bucket is private and served through /api/media/file, so next/image's optimiser is not used.
           // eslint-disable-next-line @next/next/no-img-element

@@ -7,22 +7,23 @@ import { FlyerImage } from "@/components/sections/FlyerImage";
 export function WorshipScheduleSection({ services }: { services: WorshipService[] }) {
   if (services.length === 0) return null;
   return (
-    <section aria-labelledby="jadwal-pelayanan" data-testid="worship-schedule" className="border-b border-navy/10 pb-10">
-      <h2 id="jadwal-pelayanan" className="text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Jadwal Pelayanan Ibadah</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">Petugas ibadah dua minggu ke depan dan jadwal lain yang diumumkan.</p>
-      <ul className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <section aria-labelledby="jadwal-pelayanan" data-testid="worship-schedule" className="scroll-mt-24 pt-14">
+      <p className="eyebrow-c14">Jadwal Pelayanan Ibadah</p>
+      <h2 id="jadwal-pelayanan" className="title-c14 mt-3 scroll-mt-24 text-[clamp(2rem,7vw,3rem)] text-navy">Jadwal <em>pelayanan.</em></h2>
+      <p className="mt-3 max-w-2xl leading-relaxed text-[#405569]">Petugas ibadah dua minggu ke depan dan jadwal lain yang diumumkan.</p>
+      <ul className="mt-6 grid border-t-2 border-navy min-[830px]:grid-cols-2 min-[830px]:gap-x-11">
         {services.map((service) => {
           const lead = leadRoles(service);
           // The full list leaves out the lead people shown above, so nobody appears twice.
           const people = otherRoles(service);
           return (
             <li key={service.id} id={`ibadah-${service.id}`}
-              className="card-surface flex scroll-mt-40 flex-col overflow-hidden rounded-2xl p-5 target:ring-2 target:ring-sabbath-400 sm:p-6">
+              className="flex scroll-mt-28 flex-col border-b border-navy/15 py-6 target:bg-[#f5ebd4]/60">
               {service.flyer_url && (
-                <div className="-mx-5 -mt-5 mb-4 sm:-mx-6 sm:-mt-6"><FlyerImage src={service.flyer_url} alt={`Flyer ${serviceTitle(service)}`} zoomable /></div>
+                <div className="mb-4 max-w-[220px] overflow-hidden rounded-md"><FlyerImage src={service.flyer_url} alt={`Flyer ${serviceTitle(service)}`} zoomable /></div>
               )}
-              <span className="chip self-start !bg-navy-50 text-navy">{serviceTitle(service)}</span>
-              <p className="mt-3 font-mono text-xs font-medium uppercase tracking-[0.14em] text-sabbath-700">{formatServiceDate(service.service_date)}</p>
+              <h3 className="text-[1.1875rem] font-bold tracking-[-0.03em] text-navy">{serviceTitle(service)}</h3>
+              <p className="eyebrow-c14 mt-2">{formatServiceDate(service.service_date)}</p>
               <p className="mt-2 flex items-center gap-2 text-sm text-slate-700"><Clock className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />{formatTimeRange(service)}</p>
               <p className="mt-1 flex items-start gap-2 text-sm text-slate-700">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />

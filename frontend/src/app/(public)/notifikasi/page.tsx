@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NotificationCentre } from "@/components/notifications/NotificationCentre";
-import { GridGuides } from "@/components/layout/CreationGrid";
+import { PageHero, Accent } from "@/components/sections/PageHero";
+import { centreCopy } from "@/lib/notifications/centre";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/notifikasi" },
@@ -18,9 +19,9 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <section className="relative py-12 lg:py-20" aria-labelledby="notifikasi-title">
-      <GridGuides />
-      <div className="container-site relative">
+    <section className="pb-20 sm:pb-28">
+      <PageHero eyebrow="Notifikasi" title={<>Kabar <Accent>jemaat.</Accent></>} description={centreCopy.intro} />
+      <div className="wrap pt-6">
         <NotificationCentre />
       </div>
     </section>
