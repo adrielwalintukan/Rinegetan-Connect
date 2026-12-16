@@ -61,6 +61,8 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
   // Ganti nomor bot: confirm -> scan QR (polled) -> connected, or timeout after 3 minutes.
   const [ganti, setGanti] = useState<"idle" | "confirm" | "scan" | "done" | "timeout">("idle");
   const [qrStamp, setQrStamp] = useState(0);
+  const [qrReady, setQrReady] = useState(false);
+  const seenOff = useRef(false); // WORKING only counts once the old session was seen going away
 
   // Loaded here, not in page.tsx, so the portal stays fast when the WAHA laptop is off.
   useEffect(() => {
@@ -73,16 +75,18 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
   useEffect(() => { notify.current = onNotification; });
   useEffect(() => {
     if (working) api("/api/staff/whatsapp/groups", "GET").then((json) => setGroups(json.groups)).catch(() => notify.current("error", "Daftar grup gagal dimuat."));
-  }, [working]);
+  }, [working, status?.me]);
 
   useEffect(() => {
     if (ganti !== "scan") return;
     const started = Date.now();
+    seenOff.current = false;
     const poll = setInterval(async () => {
       if (Date.now() - started > GANTI_LIMIT_MS) { setGanti("timeout"); return; }
       try {
         const next: WhatsAppStatus = await api("/api/staff/whatsapp/status", "GET");
-        if (next.status === "WORKING") { setStatus(next); setGanti("done"); }
+        if (next.status !== "WORKING") seenOff.current = true;
+        else if (seenOff.current) { setStatus(next); setGanti("done"); }
       } catch { /* keep polling until the limit */ }
     }, POLL_MS);
     const refresh = setInterval(() => setQrStamp(Date.now()), QR_REFRESH_MS);
@@ -93,7 +97,7 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
     setBusy(true);
     try {
       await api("/api/staff/whatsapp/session", "POST", { action: "ganti" });
-      setQrStamp(Date.now()); setGanti("scan");
+      setQrReady(false); setQrStamp(Date.now()); setGanti("scan");
     } catch (err) { setGanti("idle"); onNotification("error", clientErrorMessage(err, "Gagal mengganti nomor bot")); }
     finally { setBusy(false); }
   };
@@ -184,8 +188,10 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
           <div className="space-y-2">
             <p className="text-sm text-slate-700">Pindai kode QR dengan WhatsApp di HP nomor baru.</p>
             {/* Same-origin route: the WAHA URL and key never reach the browser. */}
+            {!qrReady && <p role="status" className="text-sm text-slate-600">Menyiapkan QR…</p>}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/staff/whatsapp/qr?t=${qrStamp}`} alt="Kode QR WhatsApp" className="h-56 w-56 rounded-xl border border-slate-200" />
+            <img src={`/api/staff/whatsapp/qr?t=${qrStamp}`} alt="Kode QR WhatsApp" onLoad={() => setQrReady(true)} onError={() => setTimeout(() => setQrStamp(Date.now()), 2000)}
+              className={`h-56 w-56 rounded-xl border border-slate-200 ${qrReady ? "" : "hidden"}`} />
           </div>
         ) : ganti === "done" ? (
           <p role="status" className="text-sm font-semibold text-emerald-800">
@@ -202,7 +208,7 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
           <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Nomor bot berganti. Pilih ulang grup jemaat.</p>
         )}
         <label htmlFor="wa-group" className="block text-sm font-semibold text-navy">Grup WhatsApp jemaat</label>
-        <select id="wa-group" value={settings?.group_chat_id ?? ""} disabled={busy || !working} onChange={(e) => pickGroup(e.target.value)} className={input}>
+        <select id="wa-group" value={settings?.group_chat_id ?? ""} disabled={busy || !working || (ganti !== "idle" && ganti !== "done")} onChange={(e) => pickGroup(e.target.value)} className={input}>
           <option value="" disabled>{working ? "Pilih grup" : "Tersedia saat WhatsApp terhubung"}</option>
           {settings?.group_chat_id && !groups.some((entry) => entry.id === settings.group_chat_id) && (
             <option value={settings.group_chat_id}>{settings.group_name}</option>

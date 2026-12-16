@@ -44,7 +44,7 @@ test("NOT_CONFIGURED points to the ops README", async () => {
 
 test("effects do not depend on the parent's per-render onNotification", () => {
   const src = read("components/staff/WhatsAppManager.tsx");
-  assert.match(src, /\}, \[working\]\);/);
+  assert.match(src, /\}, \[working, status\?\.me\]\);/);
   assert.match(src, /\}, \[initialStatus\]\);/);
   assert.doesNotMatch(src, /\[working, onNotification\]/);
 });

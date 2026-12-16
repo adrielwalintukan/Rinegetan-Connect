@@ -106,6 +106,10 @@ export async function gantiBot(waha) {
   // An HTTP refusal on logout (e.g. session already stopped) is fine: start decides.
   try { await waha.logout(); } catch (error) { if (!(error instanceof WahaError) || error.status === null) throw wahaDown(error); }
   try { await waha.start(); } catch (error) { throw wahaDown(error); }
+  // A refused logout can leave the old number connected; never report that as a successful switch.
+  let after;
+  try { after = await waha.sessionStatus(); } catch (error) { throw wahaDown(error); }
+  if (after.status === "WORKING") throw new AdminError("Nomor lama belum terputus. Coba lagi.", 409);
 }
 
 /** @param {any} waha */

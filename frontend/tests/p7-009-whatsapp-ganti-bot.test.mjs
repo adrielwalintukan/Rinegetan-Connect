@@ -44,7 +44,7 @@ test("all three routes: no permission gives 403 and asks hak_akses.kelola", asyn
 
 test("ganti calls logout then start; unreachable WAHA gives 503 and leaves settings untouched", async () => {
   const order = [];
-  const client = setup({ waha: { logout: async () => order.push("logout"), start: async () => order.push("start") } });
+  const client = setup({ waha: { logout: async () => order.push("logout"), start: async () => order.push("start"), sessionStatus: async () => ({ status: "SCAN_QR_CODE", me: null }) } });
   const res = await session.POST(post({ action: "ganti" }));
   assert.equal(res.status, 200); assert.deepEqual(order, ["logout", "start"]);
   setup({ client, waha: { logout: async () => { throw new WahaError("WAHA tidak dapat dihubungi"); }, start: async () => order.push("x") } });
@@ -55,6 +55,15 @@ test("ganti calls logout then start; unreachable WAHA gives 503 and leaves setti
   assert.equal((await session.POST(post({ action: "lain" }))).status, 400);
   setup();
   assert.equal((await session.POST(post({ action: "ganti" }))).status, 503);
+});
+
+test("ganti: refused logout with the old number still WORKING is 409; refused but then SCAN_QR_CODE is 200", async () => {
+  const refuse = async () => { throw new WahaError("WAHA menolak permintaan (HTTP 422)", 422); };
+  setup({ waha: { logout: refuse, start: async () => {}, sessionStatus: async () => ({ status: "WORKING", me: "1@c.us" }) } });
+  const stuck = await session.POST(post({ action: "ganti" }));
+  assert.equal(stuck.status, 409); assert.equal((await stuck.json()).error, "Nomor lama belum terputus. Coba lagi.");
+  setup({ waha: { logout: refuse, start: async () => {}, sessionStatus: async () => ({ status: "SCAN_QR_CODE", me: null }) } });
+  assert.equal((await session.POST(post({ action: "ganti" }))).status, 200);
 });
 
 test("qr returns the image with no-store; not SCAN_QR_CODE or non-image gives 409", async () => {
