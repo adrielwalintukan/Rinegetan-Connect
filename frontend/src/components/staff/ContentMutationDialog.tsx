@@ -17,7 +17,7 @@ const OPTIONAL = <span className="font-normal text-slate-500"> (opsional)</span>
 interface ContentMutationDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: Record<string, unknown>) => Promise<string | void>;
+  onSave: (data: Record<string, unknown>, savedId?: string) => Promise<string | void>;
   /** Only staff with konten.kelola see the petugas WhatsApp fields (events only). */
   canManageContacts?: boolean;
   entityType: "announcements" | "events" | "schedules";
@@ -128,7 +128,7 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
     e.preventDefault();
     setError(null);
     let id = savedId ?? editId;
-    if (!savedId) try {
+    try {
       // DB checks reject leading/trailing whitespace (btrim), so trim before saving.
       const trimmed = Object.fromEntries(
         Object.entries(formData).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])
@@ -136,7 +136,7 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
       if (trimmed.cover_asset_id === "") {
         trimmed.cover_asset_id = null;
       }
-      id = (await onSave(trimmed)) || id;
+      id = (await onSave(trimmed, savedId ?? undefined)) || id;
       if (id) setSavedId(id);
     } catch (err) {
       setError(clientErrorMessage(err, "Gagal menyimpan konten"));
@@ -146,7 +146,7 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
       try {
         await saveContacts("events", id, contacts.map((c) => ({ name: c.name.trim(), role: c.role.trim(), phone: c.phone.trim() })).filter((c) => c.phone));
       } catch (err) {
-        setError(`Kegiatan sudah tersimpan, tetapi nomor WhatsApp petugas belum: ${clientErrorMessage(err, "Gagal menyimpan nomor petugas")} Tekan Simpan untuk mengulang menyimpan nomor.`);
+        setError(`Kegiatan sudah tersimpan, tetapi nomor WhatsApp petugas belum: ${clientErrorMessage(err, "Gagal menyimpan nomor petugas")} Tekan Simpan untuk mengulang.`);
         return;
       }
     }

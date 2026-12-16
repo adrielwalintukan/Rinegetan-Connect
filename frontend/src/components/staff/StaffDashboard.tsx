@@ -381,7 +381,9 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
   };
 
   // Handle save (create or update)
-  const handleSave = async (formData: Record<string, unknown>) => {
+  const handleSave = async (formData: Record<string, unknown>, savedId?: string) => {
+    // savedId: the dialog retrying after a contacts failure; update that row instead of creating another.
+    const itemId = savedId ?? editingItem?.id;
     setIsLoading(true);
     try {
       const res = await fetch("/api/staff/content/save", {
@@ -389,7 +391,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           entityType: activeTab,
-          id: editingItem?.id || null,
+          id: itemId || null,
           data: formData,
         }),
       });
@@ -401,9 +403,9 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
 
       const savedItem = json.data as ContentItem;
 
-      if (editingItem?.id) {
+      if (itemId) {
         updateCurrentItems((prev) =>
-          prev.map((item) => (item.id === editingItem.id ? { ...item, ...savedItem } : item))
+          prev.map((item) => (item.id === itemId ? { ...item, ...savedItem } : item))
         );
         showNotification("success", "Konten berhasil diperbarui");
       } else {

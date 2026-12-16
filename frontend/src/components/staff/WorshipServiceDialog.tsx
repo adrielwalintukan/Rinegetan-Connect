@@ -96,9 +96,9 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
     if (!form.service_date) { setError("Pilih tanggal ibadah."); return; }
     if (!form.start_time) { setError("Isi jam mulai."); return; }
     let id = savedId ?? initialData?.id ?? null;
-    if (!savedId) {
+    {
       try {
-        const result = await onSave(normalizeWorshipForm({ ...form, roles: rows.map((row) => ({ ...row, names: row.names.split("\n") })) }), initialData?.id);
+        const result = await onSave(normalizeWorshipForm({ ...form, roles: rows.map((row) => ({ ...row, names: row.names.split("\n") })) }), id ?? undefined);
         id = result || id;
         if (id) setSavedId(id);
       } catch (err) {
@@ -113,7 +113,7 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
       try {
         await saveContacts("worship_services", id, contacts);
       } catch (err) {
-        setError(`Jadwal sudah tersimpan, tetapi nomor WhatsApp petugas belum: ${clientErrorMessage(err, "Gagal menyimpan nomor petugas")} Tekan Simpan untuk mengulang menyimpan nomor.`);
+        setError(`Jadwal sudah tersimpan, tetapi nomor WhatsApp petugas belum: ${clientErrorMessage(err, "Gagal menyimpan nomor petugas")} Tekan Simpan untuk mengulang.`);
         return;
       }
     }
