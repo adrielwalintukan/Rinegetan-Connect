@@ -6,13 +6,21 @@ import { clientErrorMessage } from "@/lib/api/errors";
 import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 
 export interface GroupPostSource {
-  table: "announcements" | "worship_services";
+  table: "announcements" | "worship_services" | "events";
   id: string;
   title: string;
 }
 
+interface PetugasPreview {
+  phone_masked: string;
+  name: string;
+  roles: string[];
+  contactIds: string[];
+}
+
 interface Preview {
   preview: string;
+  petugas?: PetugasPreview[];
   hasImage: boolean;
   last: { created_at: string; sent_by_name: string | null } | null;
 }
@@ -38,6 +46,8 @@ function GroupPostBody({ source, onClose, onNotification, initialData = null }: 
   const [data, setData] = useState<Preview | null>(initialData);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // Everyone is ticked by default; only the unticked ids are remembered.
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (initialData) return;
@@ -52,10 +62,11 @@ function GroupPostBody({ source, onClose, onNotification, initialData = null }: 
   const send = async () => {
     setSending(true); setError(null);
     try {
-      const res = await fetch("/api/staff/whatsapp/group-post", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source_table: source.table, source_id: source.id }) });
+      const res = await fetch("/api/staff/whatsapp/group-post", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source_table: source.table, source_id: source.id, contact_ids: (data?.petugas ?? []).flatMap((p) => p.contactIds).filter((id) => !skipped.has(id)) }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error);
-      onNotification("success", "Terkirim ke grup WhatsApp jemaat");
+      const { sent = 0, failed = 0 } = json.petugas ?? {};
+      onNotification("success", `Terkirim ke grup${sent + failed > 0 ? ` · ${sent} petugas terkirim · ${failed} gagal` : ""}`);
       onClose();
     } catch (err) {
       setError(clientErrorMessage(err, "Gagal mengirim ke WhatsApp. Coba lagi nanti."));
@@ -78,6 +89,18 @@ function GroupPostBody({ source, onClose, onNotification, initialData = null }: 
           <div className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto">
             <pre aria-label="Pratinjau pesan" className="whitespace-pre-wrap break-words rounded-xl bg-emerald-50 p-3 font-sans text-sm text-slate-800">{data.preview}</pre>
             {data.hasImage && <p className="text-xs text-slate-600">Flyer pengumuman ikut terkirim sebagai gambar.</p>}
+            {!!data.petugas?.length && (
+              <fieldset className="space-y-1 pt-2">
+                <legend className="text-xs font-semibold text-slate-700">Kirim juga ke petugas</legend>
+                {data.petugas.map((p) => (
+                  <label key={p.contactIds[0]} className="flex min-h-11 items-center gap-2 text-xs text-slate-700">
+                    <input type="checkbox" checked={!skipped.has(p.contactIds[0])} disabled={sending}
+                      onChange={() => setSkipped((prev) => { const next = new Set(prev); p.contactIds.forEach((id) => (next.has(id) ? next.delete(id) : next.add(id))); return next; })} />
+                    <span>{p.name} · {p.roles.join(", ")} · {p.phone_masked}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <p className="text-xs text-slate-500">{last ? `Terakhir dikirim ${lastAt} WITA${last.sent_by_name ? ` oleh ${last.sent_by_name}` : ""}` : "Belum pernah dikirim ke grup."}</p>
           </div>
         )}

@@ -1,12 +1,26 @@
 // Server-only: posts a worship roster or published announcement (optional flyer) to the congregation WhatsApp group.
 import sharp from "sharp";
 import { AdminError, requireWaha, unwrap } from "./admin.mjs";
-import { announcementGroupText, worshipGroupText } from "./messages.mjs";
+import { WahaError } from "./client.mjs";
+import { announcementGroupText, eventGroupText, petugasText, worshipGroupText } from "./messages.mjs";
+import { groupByPhone } from "./petugas.mjs";
 
 const TABLES = {
   announcements: { columns: "id, title, summary, body, status, cover_asset_id", text: announcementGroupText },
   worship_services: { columns: "*", text: worshipGroupText },
+  events: { columns: "id, title, slug, summary, starts_at, ends_at, all_day, venue, status, cover_asset_id", text: eventGroupText },
 };
+const PETUGAS = { worship_services: { column: "worship_service_id", kind: "ibadah" }, events: { column: "event_id", kind: "kegiatan" } };
+const MAX_CONTACT_IDS = 40;
+/** "62812…@c.us" -> "***" + last 4 digits of the number. @param {string} phone */
+const maskPhone = (phone) => `***${phone.split("@")[0].slice(-4)}`;
+
+/** Contacts of this source grouped per phone number; announcements have none. @param {any} admin @param {keyof typeof TABLES} table @param {string} id */
+async function loadPetugas(admin, table, id) {
+  const cfg = Object.hasOwn(PETUGAS, table) ? PETUGAS[/** @type {keyof typeof PETUGAS} */ (table)] : null;
+  if (!cfg) return [];
+  return groupByPhone(unwrap(await admin.from("kontak_petugas").select("id, name, role, phone").eq(cfg.column, id).order("position")));
+}
 const DUPLICATE_WINDOW_MS = 60_000;
 
 /** Downloads the flyer and converts it to a 1600px JPEG, or null when it may not be sent (not public, no consent, hidden, missing).
@@ -44,13 +58,14 @@ export async function groupPostPreview(admin, table, id) {
   const profile = last?.sent_by ? unwrap(await admin.from("profiles").select("display_name").eq("id", last.sent_by).maybeSingle()) : null;
   return {
     preview: TABLES[table].text(row),
-    hasImage: table === "announcements" && Boolean(row.cover_asset_id) && Boolean(await loadFlyerJpeg(admin, row.cover_asset_id).catch(() => null)),
+    petugas: (await loadPetugas(admin, table, id)).map(({ phone, ...rest }) => ({ phone_masked: maskPhone(phone), ...rest })),
+    hasImage: table !== "worship_services" && Boolean(row.cover_asset_id) && Boolean(await loadFlyerJpeg(admin, row.cover_asset_id).catch(() => null)),
     last: last ? { created_at: last.created_at, sent_by_name: profile?.display_name ?? null } : null,
   };
 }
 
-/** @param {any} admin @param {any} waha @param {keyof typeof TABLES} table @param {string} id @param {string} userId */
-export async function sendGroupPost(admin, waha, table, id, userId) {
+/** @param {any} admin @param {any} waha @param {keyof typeof TABLES} table @param {string} id @param {string} userId @param {string[]} [contactIds] */
+export async function sendGroupPost(admin, waha, table, id, userId, contactIds = []) {
   requireWaha(waha);
   const row = await loadSource(admin, table, id);
   const { group_chat_id: chatId } = unwrap(await admin.from("whatsapp_settings").select("group_chat_id").eq("id", 1).single());
@@ -61,7 +76,7 @@ export async function sendGroupPost(admin, waha, table, id, userId) {
   if (recent.length) throw new AdminError("Sudah dikirim barusan. Tunggu sebentar sebelum mengirim lagi.", 409);
 
   const text = TABLES[table].text(row);
-  const flyer = table === "announcements" ? await loadFlyerJpeg(admin, row.cover_asset_id).catch(() => null) : null;
+  const flyer = table !== "worship_services" ? await loadFlyerJpeg(admin, row.cover_asset_id).catch(() => null) : null;
   let error = null;
   try { if (flyer) await waha.sendImage(chatId, flyer, text); else await waha.sendText(chatId, text); }
   catch (e) { error = String((e instanceof Error && e.message) || "Pengiriman gagal").slice(0, 200); }
@@ -70,4 +85,41 @@ export async function sendGroupPost(admin, waha, table, id, userId) {
     status: error === null ? "sent" : "failed", error, sent_by: userId,
   }).select("id"));
   if (error !== null) throw new AdminError("Gagal mengirim ke WhatsApp. Coba lagi nanti.", 502);
+  return { petugas: await sendPetugas(admin, waha, table, id, userId, text, contactIds) };
+}
+
+/** Private messages after a successful group post; logs each outcome, never throws. */
+async function sendPetugas(/** @type {any} */ admin, /** @type {any} */ waha, /** @type {keyof typeof TABLES} */ table, /** @type {string} */ id,
+  /** @type {string} */ userId, /** @type {string} */ groupText, /** @type {string[]} */ contactIds) {
+  const result = { sent: 0, failed: 0 };
+  const picked = new Set(contactIds);
+  const targets = picked.size ? (await loadPetugas(admin, table, id)).filter((g) => g.contactIds.some((c) => picked.has(c))) : [];
+  const kind = Object.hasOwn(PETUGAS, table) ? PETUGAS[/** @type {keyof typeof PETUGAS} */ (table)].kind : "kegiatan";
+  let unreachable = false;
+  for (const g of targets) {
+    let err = null;
+    if (unreachable) err = "WAHA tidak terjangkau";
+    else {
+      try { await waha.sendText(g.phone, petugasText({ name: g.name, roles: g.roles, kind: /** @type {"ibadah" | "kegiatan"} */ (kind), groupText })); }
+      catch (e) {
+        if (e instanceof WahaError && e.status === null) unreachable = true;
+        err = String((e instanceof Error && e.message) || "Pengiriman gagal").replaceAll(g.phone.split("@")[0], maskPhone(g.phone)).slice(0, 200);
+      }
+    }
+    if (err === null) result.sent++; else result.failed++;
+    try {
+      await admin.from("whatsapp_messages").insert({
+        kind: "petugas", source_table: table, source_id: id, contact_id: g.contactIds[0], chat_id: g.phone,
+        status: err === null ? "sent" : "failed", error: err, sent_by: userId,
+      });
+    } catch { /* log is best effort */ }
+  }
+  return result;
+}
+
+/** @param {unknown} value @returns {string[]} */
+export function parseContactIds(value) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_CONTACT_IDS || value.some((v) => typeof v !== "string")) throw new AdminError("Format permintaan tidak valid.", 400);
+  return value;
 }
