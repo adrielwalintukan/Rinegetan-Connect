@@ -4,6 +4,9 @@ const PATHS = {
   sendText: "/api/sendText",
   sendImage: "/api/sendImage",
   session: (s) => `/api/sessions/${encodeURIComponent(s)}`,
+  logout: (s) => `/api/sessions/${encodeURIComponent(s)}/logout`,
+  start: (s) => `/api/sessions/${encodeURIComponent(s)}/start`,
+  qr: (s) => `/api/${encodeURIComponent(s)}/auth/qr?format=image`,
   groups: (s) => `/api/${encodeURIComponent(s)}/groups?exclude=participants`,
 };
 
@@ -31,9 +34,9 @@ export function createWahaClient({ url, apiKey, session = "default", fetchImpl =
   /**
    * The timeout covers the whole call, body included. `strict` = the caller needs a parsed JSON body
    * (reads); sends only need res.ok, so an unparseable body is ignored there.
-   * @param {string} path @param {unknown} [body] @param {boolean} [strict]
+   * @param {string} path @param {unknown} [body] @param {boolean} [strict] @param {boolean} [binary] raw bytes + content-type instead of JSON
    */
-  async function call(path, body, strict = false) {
+  async function call(path, body, strict = false, binary = false) {
     // AbortController + ref'd timer (AbortSignal.timeout's timer is unref'd and can let the process exit mid-request).
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(new DOMException("timeout", "TimeoutError")), timeoutMs);
@@ -41,6 +44,7 @@ export function createWahaClient({ url, apiKey, session = "default", fetchImpl =
     const aborted = new Promise((_, reject) => ctl.signal.addEventListener("abort", () => reject(ctl.signal.reason)));
     aborted.catch(() => {});
     let text;
+    let mimetype = "";
     try {
       const res = await Promise.race([
         fetchImpl(base + path, {
@@ -52,7 +56,10 @@ export function createWahaClient({ url, apiKey, session = "default", fetchImpl =
         aborted,
       ]);
       if (!res.ok) throw new WahaError(`WAHA menolak permintaan (HTTP ${res.status})`, res.status);
-      text = await Promise.race([res.text(), aborted]);
+      if (binary) {
+        mimetype = res.headers.get("content-type") ?? "";
+        text = Buffer.from(await Promise.race([res.arrayBuffer(), aborted]));
+      } else text = await Promise.race([res.text(), aborted]);
     } catch (error) {
       if (error instanceof WahaError) throw error;
       const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
@@ -60,6 +67,7 @@ export function createWahaClient({ url, apiKey, session = "default", fetchImpl =
     } finally {
       clearTimeout(timer);
     }
+    if (binary) return { mimetype, data: text };
     try {
       return JSON.parse(text);
     } catch {
@@ -89,6 +97,18 @@ export function createWahaClient({ url, apiKey, session = "default", fetchImpl =
       // Swagger types this as a bare object: accept an array or an id-keyed map.
       const items = Array.isArray(data) ? data : Object.values(requireObject(data));
       return items.map((g) => ({ id: String(g.id ?? g.JID ?? ""), name: String(g.subject ?? g.Name ?? g.name ?? "") })).filter((g) => g.id);
+    },
+    /** @returns {Promise<void>} */
+    async logout() {
+      await call(PATHS.logout(session), {});
+    },
+    /** @returns {Promise<void>} */
+    async start() {
+      await call(PATHS.start(session), {});
+    },
+    /** @returns {Promise<{ mimetype: string, data: Buffer }>} */
+    async qrImage() {
+      return /** @type {any} */ (await call(PATHS.qr(session), undefined, true, true));
     },
     /** @returns {Promise<{ status: string, me: string | null }>} */
     async sessionStatus() {
