@@ -40,9 +40,10 @@ Migration: `20261213000000_p7_003_whatsapp.sql`. Keputusan dan rancangan: [spec 
 
 | Tabel | Isi | Akses |
 | --- | --- | --- |
-| whatsapp_settings | Satu baris: group_chat_id, group_name, updated_by, updated_at | Hanya Admin |
+| whatsapp_settings | Satu baris: group_chat_id, group_name, group_bot_id (id nomor bot yang melihat grup; diisi saat grup dipilih dan saat nomor bot diganti), updated_by, updated_at | Hanya Admin |
 | whatsapp_recipients | Penerima notifikasi staf: id, name, phone (dinormalisasi dan divalidasi format Indonesia), notify_prayer, notify_visit, notify_study_interest, active, created_at, updated_at. Tidak terhubung ke profiles, karena penerima boleh bukan pengguna portal | Hanya Admin |
-| whatsapp_messages | Log kirim: id, kind (staff_notification, group_post, test), source_table, source_id, recipient_id atau chat_id (untuk notifikasi staf berisi nomor lengkap penerima `62…@c.us`; untuk group_post berisi id grup), status (sent, failed), error (ringkas, maksimal 200 karakter), sent_by, created_at | Hanya Admin; Editor hanya membaca baris group_post. Baris log belum dihapus otomatis (titik terbuka) |
+| whatsapp_messages | Log kirim: id, kind (staff_notification, group_post, test, petugas), source_table (sebelumnya plus `worship_services` dan `events`), contact_id (FK ke kontak_petugas, `on delete set null`), source_table, source_id, recipient_id atau chat_id (untuk notifikasi staf berisi nomor lengkap penerima `62…@c.us`; untuk group_post berisi id grup), status (sent, failed), error (ringkas, maksimal 200 karakter), sent_by, created_at | Hanya Admin; Editor hanya membaca baris group_post; baris `petugas` hanya untuk pemegang `hak_akses.kelola`. Baris log belum dihapus otomatis (titik terbuka); `chat_id` baris `petugas` disamarkan oleh pembersihan harian |
+| kontak_petugas | Nomor petugas per ibadah atau kegiatan: id, worship_service_id atau event_id (tepat salah satu, `on delete cascade`), role, name, phone (`62…@c.us`, divalidasi), position, created_at, updated_at. Unik per (sumber, role, name). Ditulis lewat `save_kontak_petugas()` (SECURITY INVOKER). Dihapus 7 hari setelah acara oleh `purge_expired_kontak_petugas()` (hanya `service_role`) | Baris ibadah: `ibadah.kelola`; baris kegiatan: `konten.kelola`; tanpa akses anon |
 
 - Log tidak menyimpan isi pesan. Pesan yang gagal dikirim ulang dengan menyusun teksnya lagi dari baris sumber.
 - Penulisan dari server memakai admin client. Setiap perubahan pengaturan dan penerima masuk `audit_logs` mengikuti `lib/staff/audit.mjs`, dengan nomor penerima hanya empat digit terakhir.
@@ -172,6 +173,7 @@ Gunakan soft archive untuk konten. Penghapusan permanen melakukan pemeriksaan re
 | prayer_requests/visitor_submissions/leads | Tidak | Tidak | CRUD/ekspor terkontrol |
 | whatsapp_settings, whatsapp_recipients | Tidak | Tidak | Hanya Admin |
 | whatsapp_messages | Tidak | SELECT jenis `group_post` saja | Hanya Admin; penulisan dari server |
+| kontak_petugas | Tidak | Ibadah: CRUD bila punya `ibadah.kelola`; kegiatan: CRUD bila punya `konten.kelola` | Sama menurut hak yang dimiliki; tanpa hak itu 0 baris |
 | storage object | Read jika metadata mengizinkan | Scoped upload/edit | Scoped full control |
 
 Policy publik tidak boleh menggunakan kondisi sekadar status Published jika aset foto consent-nya belum approved atau ter-hidden. Policy dan query server harus sama-sama menerapkan kondisi ini.

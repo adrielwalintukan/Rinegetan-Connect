@@ -11,6 +11,7 @@ Menepati janji copy form "Data disimpan paling lama 24 bulan, lalu dihapus" untu
 - Runbook dijalankan **setiap minggu**.
 - Sejak P3-006, Admin menghapus lewat tombol **Hapus data kedaluwarsa** di tab **Log Audit** portal staff. Tombol memanggil `purge_expired_pastoral_data()`, yang hanya menghapus baris sebelum cut-off dan mencatat jumlahnya di audit. Tetap tidak ada grant `DELETE` untuk role mana pun ([DATA-MODEL-AND-RLS](../03-architecture/DATA-MODEL-AND-RLS.md)). SQL di bawah menjadi **cadangan** bila portal tidak dapat dipakai.
 - Penghapusan permanen hanya atas keputusan Admin, bukan untuk memperbaiki bug aplikasi (perbaiki dengan migration forward atau rollback deploy).
+- **Nomor petugas WhatsApp (`kontak_petugas`) dihapus otomatis, tanpa tindakan manual:** cron Vercel harian `30 21 * * *` UTC (05:30 WITA) memanggil `/api/internal/whatsapp/bersihkan` (Bearer `CRON_SECRET`), yang menjalankan `purge_expired_kontak_petugas()`. Baris dihapus bila tanggal ibadah atau tanggal berakhir kegiatan (Asia/Makassar) + 7 hari sudah lewat; `chat_id` log `petugas` terkait disamarkan lebih dulu. Cek: respons cron `{ success: true, data: { deleted } }` di log Vercel. Bila cron gagal, panggil endpoint itu sekali dengan `CRON_SECRET`; fungsi aman dijalankan ulang.
 - Salinan WhatsApp di ponsel penerima notifikasi staf berada di luar penghapusan otomatis ini (lihat [SECURITY-PRIVACY](../03-architecture/SECURITY-PRIVACY.md#notifikasi-whatsapp-lewat-waha-keputusan-11-12-2026)).
 
 ## Peran
