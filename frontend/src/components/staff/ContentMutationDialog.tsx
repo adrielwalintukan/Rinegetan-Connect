@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
-import { X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Plus, X } from "lucide-react";
 import { clientErrorMessage } from "@/lib/api/errors";
 import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { FlyerField } from "./FlyerField";
 import { DateTimeInput, toDateTimeLocalValue } from "@/components/ui/DateTimeInput";
+import { PETUGAS_NOTE, loadContacts, saveContacts } from "@/lib/whatsapp/petugas-client";
 import type { MediaAsset } from "@/types/media";
 
 const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-slate-200 p-3 text-sm text-navy focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy";
@@ -16,7 +17,9 @@ const OPTIONAL = <span className="font-normal text-slate-500"> (opsional)</span>
 interface ContentMutationDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: Record<string, unknown>) => Promise<void>;
+  onSave: (data: Record<string, unknown>, savedId?: string) => Promise<string | void>;
+  /** Only staff with konten.kelola see the petugas WhatsApp fields (events only). */
+  canManageContacts?: boolean;
   entityType: "announcements" | "events" | "schedules";
   initialData?: Record<string, unknown> | null;
   mediaAssets?: MediaAsset[];
@@ -91,11 +94,26 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
   initialData,
   mediaAssets = [],
   isSaving,
+  canManageContacts = false,
 }) => {
   const [formData, setFormData] = useState<Record<string, unknown>>(() =>
     getInitialFormData(initialData, entityType)
   );
   const [error, setError] = useState<string | null>(null);
+  const withContacts = entityType === "events" && canManageContacts;
+  const editId = typeof initialData?.id === "string" ? initialData.id : null;
+  const [contacts, setContacts] = useState<{ name: string; role: string; phone: string }[]>([]);
+  // Saving contacts before the existing ones loaded would wipe them, so wait.
+  const [contactsReady, setContactsReady] = useState(!editId);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!withContacts || !editId) return;
+    let live = true;
+    loadContacts("events", editId)
+      .then((list) => { if (live) { setContacts(list.map(({ name, role, phone }) => ({ name, role, phone }))); setContactsReady(true); } })
+      .catch((err) => { if (live) setError(clientErrorMessage(err, "Gagal memuat nomor petugas")); });
+    return () => { live = false; };
+  }, [withContacts, editId]);
 
   if (!isOpen) return null;
 
@@ -109,6 +127,7 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    let id = savedId ?? editId;
     try {
       // DB checks reject leading/trailing whitespace (btrim), so trim before saving.
       const trimmed = Object.fromEntries(
@@ -117,12 +136,24 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
       if (trimmed.cover_asset_id === "") {
         trimmed.cover_asset_id = null;
       }
-      await onSave(trimmed);
-      onClose();
+      id = (await onSave(trimmed, savedId ?? undefined)) || id;
+      if (id) setSavedId(id);
     } catch (err) {
       setError(clientErrorMessage(err, "Gagal menyimpan konten"));
+      return;
     }
+    if (withContacts && contactsReady && id) {
+      try {
+        await saveContacts("events", id, contacts.map((c) => ({ name: c.name.trim(), role: c.role.trim(), phone: c.phone.trim() })).filter((c) => c.phone));
+      } catch (err) {
+        setError(`Kegiatan sudah tersimpan, tetapi nomor WhatsApp petugas belum: ${clientErrorMessage(err, "Gagal menyimpan nomor petugas")} Tekan Simpan untuk mengulang.`);
+        return;
+      }
+    }
+    onClose();
   };
+  const setContact = (index: number, patch: Partial<{ name: string; role: string; phone: string }>) =>
+    setContacts((prev) => prev.map((c, i) => (i === index ? { ...c, ...patch } : c)));
 
   const entityLabels: Record<string, string> = {
     announcements: "Pengumuman",
@@ -328,6 +359,31 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
                 onChange={e => setFormData({ ...formData, announce: e.target.checked })} />
               Jadikan pengumuman (tampil di sorotan beranda)
             </label>
+          )}
+          {withContacts && (
+            <fieldset className="rounded-2xl border border-slate-200 p-3 sm:p-4">
+              <legend className="px-1 text-sm font-bold text-navy">Penanggung jawab / yang bertugas</legend>
+              <p className="text-xs text-slate-500">{PETUGAS_NOTE}</p>
+              <div className="mt-3 space-y-3">
+                {contacts.map((c, index) => (
+                  <div key={index} className="flex items-start gap-2">
+                    <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
+                      <input aria-label="Nama petugas" value={c.name} onChange={(e) => setContact(index, { name: e.target.value })} maxLength={100} placeholder="Nama" disabled={!contactsReady} className={`${FIELD} !mt-0`} />
+                      <input aria-label="Peran petugas" value={c.role} onChange={(e) => setContact(index, { role: e.target.value })} maxLength={80} placeholder="Peran, mis. Ketua panitia" disabled={!contactsReady} className={`${FIELD} !mt-0`} />
+                      <input aria-label="No. WhatsApp (opsional)" type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={c.phone} onChange={(e) => setContact(index, { phone: e.target.value })} placeholder="No. WhatsApp (opsional)" disabled={!contactsReady} className={`${FIELD} !mt-0`} />
+                    </div>
+                    <button type="button" onClick={() => setContacts((prev) => prev.filter((_, i) => i !== index))} aria-label={`Hapus petugas ${c.name || "baru"}`}
+                      className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600">
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button type="button" disabled={!contactsReady} onClick={() => setContacts((prev) => [...prev, { name: "", role: "", phone: "" }])}
+                className="mt-3 flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-navy hover:bg-navy-50 disabled:opacity-50">
+                <Plus className="h-4 w-4" aria-hidden="true" /> Tambah petugas
+              </button>
+            </fieldset>
           )}
           {entityType === "announcements" && (
             <>

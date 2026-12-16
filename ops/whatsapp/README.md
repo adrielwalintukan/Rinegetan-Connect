@@ -125,6 +125,12 @@ Lalu:
 2. Bila worker di dashboard bertanda ✕ merah, isi ulang API Key-nya (langkah 4).
 3. Ganti `WAHA_API_KEY` di Vercel (Production dan Preview) dengan isi clipboard, lalu Redeploy.
 
+## Fitur petugas dan ganti nomor bot dari portal
+- **Kirim ke grup untuk kegiatan:** tombol di editor kegiatan mengirim pengumuman ke grup yang dipilih. Pesan grup dikirim dulu; bila gagal, pesan pribadi tidak dikirim.
+- **Pesan pribadi ke petugas:** nomor petugas diisi di editor ibadah dan kegiatan; setelah grup berhasil, bot mengirim satu pesan pribadi per nomor (beberapa peran digabung). Nomor dihapus otomatis 7 hari setelah acara oleh cron harian `30 21 * * *` UTC (`/api/internal/whatsapp/bersihkan`, memakai `CRON_SECRET` yang sama dengan notifikasi).
+- **Kirim ulang:** pesan `petugas` yang gagal dapat dikirim ulang dari log di tab WhatsApp (hak `hak_akses.kelola`).
+- **Ganti nomor bot lewat portal:** di tab WhatsApp, pilih ganti nomor bot, scan QR dengan nomor baru, lalu pilih ulang grup. Bila WAHA tidak terjangkau, portal menampilkan pesan jelas dan grup tersimpan tidak dihapus. Dashboard WAHA dan langkah di [Pemulihan](#8-pemulihan) tetap menjadi **cadangan** bila portal tidak dapat dipakai.
+
 ## 8. Pemulihan
 - **`status.ps1` 401 Unauthorized:** container masih memakai kunci lama. `podman rm -f waha` lalu `start.ps1`.
 - **"connection was closed unexpectedly" atau "Unable to connect":** WAHA masih startup atau mati. Tunggu 20 detik;

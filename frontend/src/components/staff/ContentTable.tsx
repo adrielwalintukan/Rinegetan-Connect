@@ -132,10 +132,10 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                       </button>
                     )}
 
-                    {entityType === "announcements" && canEdit && item.status === "published" && onNotification && (
+                    {(entityType === "announcements" || entityType === "events") && canEdit && item.status === "published" && onNotification && (
                       <button
                         type="button"
-                        onClick={() => setPosting({ table: "announcements", id: item.id, title: getDisplayName(item) })}
+                        onClick={() => setPosting({ table: entityType, id: item.id, title: getDisplayName(item) })}
                         disabled={isLoading}
                         aria-label={`Kirim ${getDisplayName(item)} ke grup WhatsApp`}
                         className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 min-h-11 px-3 text-xs font-semibold md:min-h-0 md:px-2.5 md:py-1 text-emerald-700 hover:bg-emerald-100"

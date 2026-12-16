@@ -5,8 +5,10 @@ import { adminFailure, whatsappStatus } from "@/lib/whatsapp/admin";
 
 export async function GET(): Promise<Response> {
   try {
-    await requirePermission(await createServerSupabaseClient(), "hak_akses.kelola");
-    return Response.json(await whatsappStatus(wahaFromEnv()));
+    const client = await createServerSupabaseClient();
+    await requirePermission(client, "hak_akses.kelola");
+    const { data } = await client.from("whatsapp_settings").select("group_chat_id, group_bot_id").eq("id", 1).maybeSingle();
+    return Response.json(await whatsappStatus(wahaFromEnv(), data));
   } catch (error) {
     return adminFailure(error);
   }
