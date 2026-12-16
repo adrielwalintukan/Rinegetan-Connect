@@ -32,6 +32,9 @@ export const CHURCH = {
     ],
 };
 
+/** Google Maps directions to the church pin. */
+export const ROUTE_URL = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(CHURCH.mapsQuery)}`;
+
 export const NAV_LINKS = [
     { label: "Beranda", href: "/", testId: "nav-link-beranda" },
     { label: "Tentang Kami", href: "/tentang-kami", testId: "nav-link-tentang-kami" },

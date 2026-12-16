@@ -1,0 +1,8 @@
+import * as impl from "./viewer-gestures.mjs";
+
+export const MIN_ZOOM: number = impl.MIN_ZOOM;
+export const MAX_ZOOM: number = impl.MAX_ZOOM;
+export const clampZoom: (scale: number) => number = impl.clampZoom;
+export const toggleZoom: (scale: number) => number = impl.toggleZoom;
+export const swipeAction: (dx: number, dy: number) => "next" | "prev" | "close" | null = impl.swipeAction;
+export const clampPan: (offset: number, scale: number, size: number) => number = impl.clampPan;

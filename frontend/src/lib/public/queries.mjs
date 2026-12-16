@@ -444,7 +444,11 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
       }
       if (entityType === "announcements") hooks.revalidatePath("/sitemap.xml");
       if (entityType === "events" || entityType === "worship_services") hooks.revalidatePath("/kegiatan");
-      if (entityType === "schedules") hooks.revalidatePath("/sekolah-sabat");
+      if (entityType === "schedules") {
+        hooks.revalidatePath("/sekolah-sabat");
+        // The public header and footer show the Sabbath time from Jadwal Rutin on every public page.
+        hooks.revalidatePath("/", "layout");
+      }
       if (entityType === "church_people" || entityType === "church_assignments") hooks.revalidatePath("/tentang-kami/pelayan-jemaat", "layout");
       if (
         entityType === "media" ||

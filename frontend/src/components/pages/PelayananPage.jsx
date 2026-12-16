@@ -1,44 +1,51 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PageHero, Accent } from "@/components/sections/PageHero";
 import { DigitalMinistrySection } from "@/components/sections/DigitalMinistrySection";
 import { Reveal } from "@/components/motion/Reveal";
 
-/** @param {{ sectionMedia?: any }} props */
+/** C14 "#pelayanan": the three service cards, then the invitation to learn together. @param {{ sectionMedia?: any }} props */
 export default function PelayananPage({ sectionMedia = null }) {
     return (
         <>
             <section data-testid="pelayanan-intro">
                 <PageHero
                     eyebrow="Pelayanan"
-                    title={<>Setiap anggota, <Accent>seorang pelayan</Accent></>}
-                    description="Di GMAHK Rinegetan, pelayanan bukan pekerjaan segelintir orang — ia adalah cara kami hidup. Temukan tempat Anda melayani, atau biarkan kami melayani Anda."
+                    title={<>Setiap anggota, <Accent>seorang pelayan.</Accent></>}
+                    description="Mari berkenalan, belajar bersama, atau sampaikan pokok doa Anda."
                 />
-                <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12">
-                    <Reveal>
-                        <div
-                            id="alkitab"
-                            data-testid="pelayanan-alkitab-note"
-                            className="grid scroll-mt-32 gap-6 rounded-2xl border border-sabbath-500/30 bg-sabbath-50 p-7 sm:p-9 lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-10"
-                        >
-                            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-900 text-sabbath-400">
-                                <BookOpen className="h-6 w-6" aria-hidden="true" />
-                            </span>
-                            <p className="max-w-2xl text-base leading-relaxed text-navy-700">
-                                <span className="block text-xl font-semibold tracking-tight text-navy">Ingin belajar Alkitab?</span>
-                                Kami menyediakan pelajaran Alkitab pribadi maupun kelompok kecil — gratis, tanpa
-                                tekanan, sesuai waktu Anda. Sampaikan kepada pengurus jemaat ketika Anda hadir pada
-                                Sabtu pagi.
+            </section>
+            <DigitalMinistrySection sectionMedia={sectionMedia} bare />
+            <section className="wrap pb-20 pt-6 sm:pb-24">
+                <Reveal>
+                    <div
+                        id="alkitab"
+                        data-testid="pelayanan-alkitab-note"
+                        className="grid scroll-mt-32 gap-6 border-t border-navy/15 pt-10 lg:grid-cols-2 lg:items-end lg:gap-[7vw]"
+                    >
+                        <div>
+                            <p className="eyebrow-c14">Sabtu pagi</p>
+                            <h2 className="title-c14 mt-3 text-[clamp(2rem,7vw,3rem)] text-navy">
+                                Belajar <em>bersama.</em>
+                            </h2>
+                            <p className="mt-4 max-w-xl leading-[1.75] text-[#405569]">
+                                Datang ke kelas Sekolah Sabat atau hubungi pengurus untuk belajar Alkitab secara pribadi. Semua kegiatan
+                                belajar ini gratis.
                             </p>
-                            <Link prefetch={false} href="/pelajari-alkitab" className="btn-primary group justify-self-start">
-                                Buka pelajaran Alkitab
-                                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
+                        </div>
+                        <div className="flex flex-col items-start gap-2">
+                            <Link prefetch={false} href="/sekolah-sabat" className="btn-sabbath group">
+                                Lihat Sekolah Sabat
+                                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-[3px]" aria-hidden="true" />
+                            </Link>
+                            <Link prefetch={false} href="/pelajari-alkitab#ingin-belajar" className="link-arrow">
+                                Minta pendampingan
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </Link>
                         </div>
-                    </Reveal>
-                </div>
+                    </div>
+                </Reveal>
             </section>
-            <DigitalMinistrySection sectionMedia={sectionMedia} />
         </>
     );
 }

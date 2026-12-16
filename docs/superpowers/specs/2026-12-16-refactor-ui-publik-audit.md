@@ -41,21 +41,21 @@ P1 = merusak keputusan pemilik atau aksesibilitas; P2 = inkonsistensi visual/alu
 
 | ID | P | Temuan | Lokasi | Usulan | Status |
 |---|---|---|---|---|---|
-| A1 | P1 | Waktu Sabat di rail hero, menu HP, dan footer diambil dari konstanta `SABBATH.items[0].time` | `Hero.jsx`, `GlobalNav.jsx`, `GlobalFooter.jsx` | ambil dari Jadwal Rutin terbit (`schedules`), fallback konstanta bila kosong [P] | dikerjakan |
-| A2 | P1 | Hero belum memuat kalimat C7 dan tombol Jadwal; tes lama melarang tombol jadwal (keputusan 28-11) | `Hero.jsx`, `tests/landing-adventist.test.mjs` | tombol "Jadwal" ke `#jadwal` di beranda; ubah tes dengan alasan keputusan 16-12 [P] | dikerjakan |
-| A3 | P1 | Sorotan pengumuman hanya jeda saat hover/fokus/reduced motion; tidak ada cara menghentikan rotasi yang mudah ditemukan (WCAG 2.2.2) | `AnnouncementBanner.tsx` | pilihan pengguna (titik, panah, geser) menghentikan rotasi otomatis selama kunjungan; titik aktif memberi tanda "berjalan" [B] — tanpa tombol play/pause terpisah [P] | dikerjakan |
-| A4 | P1 | Lightbox foto hanya keyboard: tanpa geser, ketuk dua kali, pinch hingga 5×, pan, geser turun menutup, thumbnail | `MediaLightbox.tsx` | penampil layar penuh C12 [P] | dikerjakan |
+| A1 | P1 | Waktu Sabat di rail hero, menu HP, dan footer diambil dari konstanta `SABBATH.items[0].time` | `Hero.jsx`, `GlobalNav.jsx`, `GlobalFooter.jsx` | ambil dari Jadwal Rutin terbit (`schedules`), fallback konstanta bila kosong [P] | selesai (belum di-commit) |
+| A2 | P1 | Hero belum memuat kalimat C7 dan tombol Jadwal; tes lama melarang tombol jadwal (keputusan 28-11) | `Hero.jsx`, `tests/landing-adventist.test.mjs` | tombol "Jadwal" ke `#jadwal` di beranda; ubah tes dengan alasan keputusan 16-12 [P] | selesai (belum di-commit) |
+| A3 | P1 | Sorotan pengumuman hanya jeda saat hover/fokus/reduced motion; tidak ada cara menghentikan rotasi yang mudah ditemukan (WCAG 2.2.2) | `AnnouncementBanner.tsx` | pilihan pengguna (titik, panah, geser) menghentikan rotasi otomatis selama kunjungan; titik aktif memberi tanda "berjalan" [B] — tanpa tombol play/pause terpisah [P] | selesai (belum di-commit) |
+| A4 | P1 | Lightbox foto hanya keyboard: tanpa geser, ketuk dua kali, pinch hingga 5×, pan, geser turun menutup, thumbnail | `MediaLightbox.tsx` | penampil layar penuh C12 [P] | selesai (belum di-commit) |
 | A5 | P1 | Fokus `#c48723` di mockup ±2,6:1 di atas kertas (gagal 1.4.11) | mockup `P.css` | pertahankan warna fokus aplikasi `#92661c` (≥3:1) [B] | dipertahankan |
-| A6 | P2 | Kepala halaman dalam memakai gelombang dan bola blur; tidak ada tautan kembali yang konsisten | `PageHero.jsx` + 13 halaman | satu komponen kepala C14: navy datar, tautan kembali, overline mono, judul + aksen serif [P] | dikerjakan |
-| A7 | P2 | Animasi masuk hanya sekali (framer `whileInView once`) | `Reveal.jsx` | animasi berulang dua arah, reset setelah keluar 48 px, tanpa menyembunyikan isi bila JS gagal [P] | dikerjakan |
-| A8 | P2 | Menu HP: judul 30 px tetap → pada layar pendek (≤ 700 px) Notifikasi terdorong ke bawah; Pelayan Jemaat hanya chip | `GlobalNav.jsx` | ukuran berbasis `dvh`, submenu Pelayan Jemaat bertingkat, chevron SVG sejajar [P] | dikerjakan |
-| A9 | P2 | Dropdown desktop Pelayan Jemaat berupa flyout samping; C14 memakai submenu bertingkat di panel yang sama | `GlobalNav.jsx` | buka saat hover/fokus/klik/ketuk [P] | dikerjakan |
-| A10 | P2 | Footer tanpa "Buka rute", "Hubungi jemaat", "Kembali ke atas" | `GlobalFooter.jsx` | ikuti C14 [P] | dikerjakan |
-| A11 | P2 | Beranda: gelombang, kartu poster 4:5 berlapis, marquee; C14 memakai baris editorial | `components/sections/*` | ikuti urutan C14: hero → sorotan → jadwal → agenda → galeri → pelayanan digital → datang [P] | dikerjakan |
-| A12 | P2 | Bagian datang memakai foto `home_visit`; C14 memakai model 3D tanpa foto pembuka | `VisitCTA.jsx` | model 3D lazy, foto `home_visit` menjadi fallback bila WebGL gagal [P]/[B] | dikerjakan |
+| A6 | P2 | Kepala halaman dalam memakai gelombang dan bola blur; tidak ada tautan kembali yang konsisten | `PageHero.jsx` + 13 halaman | satu komponen kepala C14: navy datar, tautan kembali, overline mono, judul + aksen serif [P] | selesai (belum di-commit) |
+| A7 | P2 | Animasi masuk hanya sekali (framer `whileInView once`) | `Reveal.jsx` | animasi berulang dua arah, reset setelah keluar 48 px, tanpa menyembunyikan isi bila JS gagal [P] | selesai (belum di-commit) |
+| A8 | P2 | Menu HP: judul 30 px tetap → pada layar pendek (≤ 700 px) Notifikasi terdorong ke bawah; Pelayan Jemaat hanya chip | `GlobalNav.jsx` | ukuran berbasis `dvh`, submenu Pelayan Jemaat bertingkat, chevron SVG sejajar [P] | selesai (belum di-commit) |
+| A9 | P2 | Dropdown desktop Pelayan Jemaat berupa flyout samping; C14 memakai submenu bertingkat di panel yang sama | `GlobalNav.jsx` | buka saat hover/fokus/klik/ketuk [P] | selesai (belum di-commit) |
+| A10 | P2 | Footer tanpa "Buka rute", "Hubungi jemaat", "Kembali ke atas" | `GlobalFooter.jsx` | ikuti C14 [P] | selesai (belum di-commit) |
+| A11 | P2 | Beranda: gelombang, kartu poster 4:5 berlapis, marquee; C14 memakai baris editorial | `components/sections/*` | ikuti urutan C14: hero → sorotan → jadwal → agenda → galeri → pelayanan digital → datang [P] | selesai (belum di-commit) |
+| A12 | P2 | Bagian datang memakai foto `home_visit`; C14 memakai model 3D tanpa foto pembuka | `VisitCTA.jsx` | model 3D lazy, foto `home_visit` menjadi fallback bila WebGL gagal [P]/[B] | selesai (belum di-commit) |
 | A13 | P2 | Webfont tidak dimuat; mockup merender Noto Sans/Cormorant/JetBrains, aplikasi jatuh ke font sistem | `tailwind.config.ts` | tetap fallback sesuai keputusan OPS-FONT 17-11 [P]; memuat font OFL = keputusan baru **K-1** [U] | menunggu keputusan |
 | A14 | P3 | `html{scroll-behavior:smooth}` di mockup mengganggu pemulihan posisi App Router | mockup | tidak dibawa; smooth hanya untuk anchor dalam halaman [B] | dipertahankan |
-| A15 | P3 | Label 8 px di rail mockup pada 320 px | mockup | minimal 9 px [B] | dikerjakan |
+| A15 | P3 | Label 8 px di rail mockup pada 320 px | mockup | minimal 9 px [B] | selesai (belum di-commit) |
 | A16 | P3 | `/pengumuman` belum ada di produksi (hanya di `development`) | deploy | tidak berubah; dicatat untuk rilis | info |
 
 ### Kekurangan mockup yang tidak dibawa

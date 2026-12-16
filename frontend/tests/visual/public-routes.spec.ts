@@ -66,7 +66,8 @@ test("mobile navigation opens and closes with Escape", async ({ page }) => {
 // Lenis takes over wheel events for the whole document on public routes, so any nested scroll
 // container has to opt out. Without this the menu stayed still and the page behind scrolled.
 test("mobile navigation scrolls itself under smooth scrolling", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 620 });
+    // C14 menu is 548px tall and fits a 620px screen; a 420px-high screen (landscape phone) keeps it overflowing.
+    await page.setViewportSize({ width: 390, height: 420 });
     await openPublicRoute(page, "/");
     await page.getByTestId("mobile-menu-button").click();
 
@@ -89,7 +90,8 @@ test("mobile navigation scrolls itself under smooth scrolling", async ({ page })
 // scrolling at the old page's bottom until a full reload.
 test("smooth scrolling reaches the bottom of a longer page after client navigation", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await openPublicRoute(page, "/kontak");
+    // C14 /kontak (both forms side by side) is now longer than /tentang-kami, so start from the short /notifikasi page.
+    await openPublicRoute(page, "/notifikasi");
     const shortMax = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
     await page.evaluate(() => { (window as unknown as { sameDocument: boolean }).sameDocument = true; });
     await page.locator('footer a[href="/tentang-kami"]').click();

@@ -30,35 +30,31 @@ interface ErrorPageProps {
 export function ErrorPage({ eyebrow, title, description, actions, reference, suggestions = true }: ErrorPageProps) {
   return (
     <>
-      <PageHero eyebrow={eyebrow} title={title} description={description}>
+      <PageHero back={null} eyebrow={eyebrow} title={title} description={description}>
         {actions ?? <Link href="/" className="btn-sabbath min-h-11">Ke Beranda</Link>}
       </PageHero>
       {(suggestions || reference) && (
-        <section aria-labelledby="error-suggestions" className="container-site pb-16 pt-4 sm:pb-24">
+        <section aria-labelledby="error-suggestions" className="wrap pb-16 pt-8 sm:pb-24">
           {suggestions && (
             <>
-              <h2 id="error-suggestions" className="label-eyebrow">Mungkin Anda mencari</h2>
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+              <h2 id="error-suggestions" className="eyebrow-c14">Mungkin Anda mencari</h2>
+              <ul className="mt-3 grid border-t-2 border-navy sm:grid-cols-2 sm:gap-x-[5vw]">
                 {SUGGESTIONS.map(({ href, label, hint, icon: Icon }) => (
                   <li key={href}>
-                    <Link href={href} className="card-surface group flex h-full min-h-11 items-start gap-4 p-5">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-navy">
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </span>
+                    <Link href={href} className="group flex min-h-11 items-start gap-4 border-b border-navy/15 py-5">
+                      <Icon className="mt-0.5 h-6 w-6 shrink-0 text-[#87530b]" strokeWidth={1.6} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 font-semibold text-navy">
-                          {label}
-                          <ArrowRight className="h-4 w-4 text-sabbath-600 transition group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-                        </span>
-                        <span className="mt-1 block text-sm leading-relaxed text-slate-600">{hint}</span>
+                        <span className="block text-[1.125rem] font-bold tracking-[-0.02em] text-navy group-hover:underline group-hover:underline-offset-4">{label}</span>
+                        <span className="mt-1 block text-sm leading-relaxed text-[#405569]">{hint}</span>
                       </span>
+                      <ArrowRight className="mt-1 h-5 w-5 shrink-0 text-navy transition-transform group-hover:translate-x-[3px] motion-reduce:transition-none" aria-hidden="true" />
                     </Link>
                   </li>
                 ))}
               </ul>
             </>
           )}
-          {reference && <p className="mt-8 font-mono text-xs text-slate-500">Kode laporan: {reference}</p>}
+          {reference && <p className="mt-8 font-mono text-xs text-[#405569]">Kode laporan: {reference}</p>}
         </section>
       )}
     </>

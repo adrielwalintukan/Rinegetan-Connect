@@ -32,3 +32,43 @@ seri pelajaran. Tidak ada data asli, tidak ada pengiriman formulir atau notifika
 | Tes kontrak sumber mengunci kelas lama | ganti assertion dengan kontrak setara untuk desain baru, bukan dihapus |
 | Three.js menambah bundle | impor dinamis di satu komponen client; ukur bundle beranda |
 | Font fallback membuat tampilan beda dari mockup | K-1 menunggu keputusan pemilik |
+
+## Status implementasi (16-12-2026)
+Tugas 1–11 selesai di branch lokal, **belum di-commit** atas instruksi pemilik ("jangan push atau commit dulu"). Satu-satunya
+commit branch ini adalah dokumen tahap 1 (`02b6835`). Pemecahan commit per tugas di tabel di atas tetap berlaku saat
+pemilik mengizinkan commit.
+
+### Keputusan teknis selama implementasi
+| Keputusan | Alasan |
+|---|---|
+| `three@0.181.2` (versi tetap) untuk model gereja 3D, diimpor dinamis saat bagian kunjungan mendekati layar (rootMargin 480 px) | tidak menambah bundle awal; foto `home_visit` menjadi fallback bila WebGL gagal |
+| Tidak ada `revalidate` berbasis waktu di `(public)/layout.tsx`; menerbitkan Jadwal Rutin memanggil `revalidatePath("/", "layout")` | `revalidate` di layout mengubah halaman statis (mis. `/kontak`) menjadi ISR dengan `stale-while-revalidate`; Chrome lalu menyajikan salinan basi dari cache HTTP saat offline, melewati halaman offline service worker (tertangkap `pwa.spec`) |
+| `PageHero` menerima `back` berupa satu tautan, larik jejak (`nav` "Jejak halaman"), atau `null` | satu komponen kepala untuk semua halaman dalam; breadcrumb pelajaran tetap ada |
+| `ReaderTypeTools` (A−/A+) di pembaca pelajaran dan Sekolah Sabat; preferensi di `localStorage` dalam `try` | browser yang menolak penyimpanan tetap bisa membaca (tertangkap `bible-reader.spec`, `sabbath-notes.spec`) |
+| Rel hari Sekolah Sabat (`lib/sabbath/week.mjs`) dihitung dari periode triwulan Adventech | pelajaran dan bacaan harian minggu ini dibuka di situs sendiri, tanpa tanggal contoh |
+| Komponen lama `SabbathMarquee`, `WaveEdge`, `CreationGrid`/`GridGuides`, `KineticLines` tidak dihapus | masih dirujuk tes kontrak lama; penghapusan perlu keputusan terpisah |
+
+### Tes yang diubah (dengan alasan)
+| Tes | Perubahan | Alasan |
+|---|---|---|
+| `landing-adventist.test.mjs` | kartu aksi tidak lagi memakai `wave-edge` | C14 memakai bagian datar (mockup disetujui pemilik 16-12) |
+| `p6-016-site-polish.test.mjs` | lencana kunjungan → tautan rute + model 3D dengan fallback foto | bagian "Datang" C14 |
+| `public-routes.spec.ts` (menu HP) | viewport 390×420 | menu C14 setinggi 548 px muat penuh di 620 px; layar pendek tetap menguji gulir menu di bawah Lenis |
+| `public-routes.spec.ts` (Lenis setelah navigasi) | halaman awal `/notifikasi` | `/kontak` C14 kini lebih panjang dari `/tentang-kami` |
+| `sabbath-reader.spec.ts` | tunggu `load` sebelum mengukur lebar | sebelum stylesheet fixture dimuat, tabel tanpa gaya selebar 3969 px di semua viewport |
+| `public-routes.spec.ts-snapshots/home-desktop` | acuan diperbarui setelah inspeksi | beranda C14 |
+| Ditambahkan | `refactor-ui-fondasi.test.mjs` (7 tes), `site-section-media-queries.test.mjs` (revalidasi layout) | fondasi, pencarian pelayan, `.ics`, gestur penampil, minggu Sekolah Sabat |
+
+### Hasil verifikasi (build produksi lokal, Supabase lokal di Podman)
+| Suite | Hasil |
+|---|---|
+| `npm run test:all` (typecheck, lint, build, `node --test`) | lulus; 806/806; lint 0 error, 1 warning lama di `media-manager-album-ui.test.mjs` |
+| `public-routes`, `sabbath-reader`, `announcements`, `pwa`, `pwa-stored-copy` | 86/87 pada putaran terakhir; `announcements` gagal sekali lalu lulus 3/3 saat diulang (flaky) |
+| `bible-reader.config` | 11/11 |
+| `staff-courses.config` | 22/22 |
+| `sabbath-notes.config` | 6/6 |
+| `test:a11y` (axe WCAG 2.2 AA, lokal, tanpa performa) | 37/37 |
+| Sapuan overflow 16 route × 10 ukuran (320–1440, termasuk 844×390) + reduced motion | 192 pemeriksaan, tanpa overflow dan tanpa teks tak terlihat |
+
+Belum diuji: HP fisik (hanya emulasi Chromium), Safari/Firefox, performa di perangkat kelas menengah nyata, Turnstile
+asli (kunci lokal tidak ada), dan pengiriman formulir/notifikasi sungguhan (sengaja tidak dilakukan).

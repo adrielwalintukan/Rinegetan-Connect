@@ -18,7 +18,7 @@ Data, query, API, skema, RLS, RBAC, PWA, dan portal staf tidak berubah.
 | `--paper` | `#FCFAF6` (latar body publik) |
 | `--rule` | `rgb(21 43 69 / .16)` di kertas, `rgb(255 255 255 / .22)` di navy |
 | `--accent` | `#87530B` di kertas, `#F5C464` di navy (`.on-navy`) |
-| `.overline` | mono 10–11 px, `0.2em`, uppercase, warna `--accent` |
+| `.eyebrow-c14` | mono 10–11 px, `0.2em`, uppercase, warna `--accent` |
 | `.title-accent` / `em` dalam judul | serif italic 600, 1,13–1,22×, warna `--accent` |
 | `.link-arrow` | teks 14 px 700 emas tua, panah bergeser 3 px saat hover |
 | `.row` | baris ≥ 61 px dengan garis atas, panah di kanan |
