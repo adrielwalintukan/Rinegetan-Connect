@@ -135,6 +135,12 @@ declare
   v_today date := (pg_catalog.now() at time zone 'Asia/Makassar')::date;
   v_count integer;
 begin
+  -- The send log also holds the number in chat_id: mask it to the last 4 digits before the contact goes.
+  update public.whatsapp_messages m
+  set chat_id = '***' || pg_catalog.right(pg_catalog.regexp_replace(m.chat_id, '@c\.us$', ''), 4)
+  where m.kind = 'petugas' and m.chat_id like '%@c.us'
+    and (exists (select 1 from public.worship_services s where m.source_table = 'worship_services' and s.id = m.source_id and s.service_date + 7 < v_today)
+      or exists (select 1 from public.events e where m.source_table = 'events' and e.id = m.source_id and (e.ends_at at time zone 'Asia/Makassar')::date + 7 < v_today));
   with gone as (
     delete from public.kontak_petugas k
     where exists (select 1 from public.worship_services s where s.id = k.worship_service_id and s.service_date + 7 < v_today)

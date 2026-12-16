@@ -86,10 +86,14 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '9f000000-0000-4000-8000-0000000005a1', true);
 select lives_ok($$ insert into public.whatsapp_messages (kind, source_table, source_id, contact_id, chat_id, status) values
-  ('petugas', 'events', '50000000-0000-4000-8000-0000000000e1', 'c1000000-0000-4000-8000-0000000000e1', '6281234567890@c.us', 'sent') $$, 'admin inserts a petugas message');
+  ('petugas', 'events', '50000000-0000-4000-8000-0000000000e1', 'c1000000-0000-4000-8000-0000000000e1', '6281234567890@c.us', 'sent'),
+  ('petugas', 'events', '50000000-0000-4000-8000-0000000000e2', null, '6281234567896@c.us', 'sent') $$, 'admin inserts petugas messages');
+select is((select count(*)::int from public.whatsapp_messages where kind = 'petugas' and source_table = 'events'), 2, 'admin reads the petugas messages');
+select set_config('request.jwt.claim.sub', '9f000000-0000-4000-8000-0000000005c1', true);
+select is((select count(*)::int from public.whatsapp_messages where kind = 'petugas'), 0, 'ibadah.lihat cannot read petugas messages');
+select set_config('request.jwt.claim.sub', '9f000000-0000-4000-8000-0000000005b1', true);
+select is((select count(*)::int from public.whatsapp_messages where kind = 'petugas'), 0, 'ibadah.kelola cannot read petugas messages');
 reset role;
-
-select is((select count(*)::int from public.whatsapp_messages where kind = 'petugas' and source_table = 'events'), 1, 'the petugas message is stored');
 
 -- Purge.
 insert into public.kontak_petugas (worship_service_id, role, name, phone) values
@@ -106,6 +110,9 @@ select is((select count(*)::int from public.kontak_petugas where name = 'Contoh 
 select is((select count(*)::int from public.kontak_petugas where name = 'Contoh Baru'), 1, 'service 6 days ago stays');
 select is((select count(*)::int from public.kontak_petugas where name = 'Contoh Kegiatan Lama'), 0, 'event ended 8 days ago is gone');
 select is((select count(*)::int from public.kontak_petugas where name = 'Contoh Kegiatan'), 1, 'upcoming event contact stays');
+select is((select chat_id from public.whatsapp_messages where kind = 'petugas' and source_id = '50000000-0000-4000-8000-0000000000e2'), '***7896', 'petugas message of an expired source has a masked chat_id');
+select is((select chat_id from public.whatsapp_messages where kind = 'petugas' and source_id = '50000000-0000-4000-8000-0000000000e1'), '6281234567890@c.us', 'petugas message of a live source is untouched');
+select is((select count(*)::int from public.whatsapp_messages where chat_id like '%62812345678%' and source_id = '50000000-0000-4000-8000-0000000000e2'), 0, 'no full number remains for the expired source');
 
 select * from finish();
 rollback;
