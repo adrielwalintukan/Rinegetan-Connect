@@ -29,3 +29,13 @@ export const clampPan = (offset, scale, size) => {
   const limit = ((scale - 1) * size) / 2;
   return Math.max(-limit, Math.min(limit, offset)) + 0; // + 0 turns -0 into 0
 };
+
+/**
+ * A new zoom level with the pan pulled back inside that level's limits; at 1× the view resets.
+ * @param {{ scale: number, x: number, y: number }} view @param {number} scale @param {number} width @param {number} height
+ */
+export const rescale = (view, scale, width, height) => {
+  const next = clampZoom(scale);
+  if (next === MIN_ZOOM) return { scale: MIN_ZOOM, x: 0, y: 0 };
+  return { scale: next, x: clampPan(view.x, next, width), y: clampPan(view.y, next, height) };
+};

@@ -80,6 +80,9 @@ test("photo viewer gestures: zoom bounds, double tap, swipe meaning and pan limi
   assert.equal(g.swipeAction(30, 30), null);
   assert.equal(g.clampPan(500, 2, 400), 200);
   assert.equal(g.clampPan(-50, 1, 400), 0);
+  // Zooming out from a pan valid at 5× must pull the photo back inside the 1.5× limits (Codex review, PR #198).
+  assert.deepEqual(g.rescale({ scale: 5, x: 790, y: -580 }, 1.5, 400, 300), { scale: 1.5, x: 100, y: -75 });
+  assert.deepEqual(g.rescale({ scale: 2, x: 50, y: 20 }, 0.5, 400, 300), { scale: 1, x: 0, y: 0 });
 });
 
 test("Sekolah Sabat week: lesson by week from the quarter start, day index and Sabtu-Jumat dates", async () => {

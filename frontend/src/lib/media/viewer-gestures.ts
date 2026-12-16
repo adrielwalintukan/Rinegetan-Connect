@@ -6,3 +6,4 @@ export const clampZoom: (scale: number) => number = impl.clampZoom;
 export const toggleZoom: (scale: number) => number = impl.toggleZoom;
 export const swipeAction: (dx: number, dy: number) => "next" | "prev" | "close" | null = impl.swipeAction;
 export const clampPan: (offset: number, scale: number, size: number) => number = impl.clampPan;
+export const rescale: (view: { scale: number; x: number; y: number }, scale: number, width: number, height: number) => { scale: number; x: number; y: number } = impl.rescale;

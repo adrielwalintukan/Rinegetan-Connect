@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { X, ChevronLeft, ChevronRight, Download, ZoomIn, ZoomOut } from "lucide-react";
 import { getMediaPublicUrl } from "@/lib/media/url";
-import { clampPan, clampZoom, swipeAction, toggleZoom, MIN_ZOOM } from "@/lib/media/viewer-gestures";
+import { clampPan, rescale, swipeAction, toggleZoom, MIN_ZOOM } from "@/lib/media/viewer-gestures";
 import type { PublicMediaAssetItem } from "@/lib/public/queries";
 
 export interface MediaLightboxProps {
@@ -50,15 +50,28 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({ isOpen, currentInd
     [currentIndex, items.length, onNavigate],
   );
 
-  const zoomTo = useCallback((scale: number) => {
-    const next = clampZoom(scale);
-    setView((prev) => (next === MIN_ZOOM ? RESET : { scale: next, x: prev.x, y: prev.y }));
+  // A pan that fits a bigger zoom can push the photo off screen at a smaller one, so every zoom re-clamps it.
+  const zoomTo = useCallback((scale: number | ((current: number) => number)) => {
+    const rect = surfaceRef.current?.getBoundingClientRect();
+    setView((prev) => rescale(prev, typeof scale === "function" ? scale(prev.scale) : scale, rect?.width ?? 1, rect?.height ?? 1));
   }, []);
 
+  // Focus moves only when the viewer opens or closes, not on every photo change.
   useEffect(() => {
     if (!isOpen) return;
     const opener = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+      opener?.focus?.();
+    };
+  }, [isOpen]);
+
+  // Re-attached when the photo changes, so arrow keys always step from the photo on screen.
+  useEffect(() => {
+    if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -70,9 +83,9 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({ isOpen, currentInd
         e.preventDefault();
         go(-1);
       } else if (e.key === "+" || e.key === "=") {
-        setView((prev) => ({ ...prev, scale: clampZoom(prev.scale + 0.5) }));
+        zoomTo((current) => current + 0.5);
       } else if (e.key === "-") {
-        setView((prev) => (clampZoom(prev.scale - 0.5) === MIN_ZOOM ? RESET : { ...prev, scale: clampZoom(prev.scale - 0.5) }));
+        zoomTo((current) => current - 0.5);
       } else if (e.key === "0") {
         setView(RESET);
       } else if (e.key === "Tab" && dialogRef.current) {
@@ -90,16 +103,8 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({ isOpen, currentInd
       }
     };
     window.addEventListener("keydown", onKey);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
-      opener?.focus?.();
-    };
-    // Focus moves only when the viewer opens or closes, not on every photo change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, go, onClose, zoomTo]);
 
   useEffect(() => {
     thumbsRef.current?.querySelector<HTMLElement>("[aria-current='true']")?.scrollIntoView({ block: "nearest", inline: "center" });
