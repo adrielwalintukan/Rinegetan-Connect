@@ -33,13 +33,14 @@ test("hero is full-bleed and keeps its tested hooks", () => {
   assert.doesNotMatch(html, /data-testid="hero-cta-jadwal-ibadah"/);
 });
 
-test("action cards: visit, prayer, bible order, each a photo card over a wave section", () => {
+test("action cards: visit, prayer, bible order, each a photo card", () => {
   const html = render(React.createElement(loader("/")("src/components/sections/DigitalMinistrySection.jsx").DigitalMinistrySection));
   const order = [...html.matchAll(/data-testid="ministry-card-([a-z-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(order, ["pertama-kali-berkunjung", "permohonan-doa", "pelajari-alkitab"]);
   assert.match(html, />Kunjungi Gereja</);
   assert.equal((html.match(/<img[^>]*alt="[^"]+"/g) || []).length, 3);
-  assert.match(html, /data-testid="wave-edge"/);
+  // C14 (owner-approved mockup, 2026-12-16) uses flat sections: the wave edges are gone.
+  assert.doesNotMatch(html, /data-testid="wave-edge"/);
 });
 
 test("Sekolah Sabat shows a loading state while the catalog loads", () => {

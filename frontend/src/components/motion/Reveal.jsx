@@ -1,15 +1,22 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { arrive } from "@/lib/motion/arrive";
 
-export const Reveal = ({ children, delay = 0, y = 28, className }) => (
-    <motion.div
-        initial={{ opacity: 0, y }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-70px" }}
-        transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
-        className={className ? `min-w-0 ${className}` : "min-w-0"}
-    >
-        {children}
-    </motion.div>
-);
+// Server markup is fully visible; the entrance is a CSS animation with `backwards` fill, so content never stays hidden
+// when JavaScript fails, and it replays each time the block re-enters the viewport.
+/** @param {{ children: any, delay?: number, className?: string, as?: any }} props delay in seconds */
+export const Reveal = ({ children, delay = 0, className, as: Tag = "div" }) => {
+    const ref = useRef(null);
+    useEffect(() => arrive(ref.current), []);
+    return (
+        <Tag
+            ref={ref}
+            data-reveal=""
+            style={delay ? { "--delay": `${Math.round(delay * 1000)}ms` } : undefined}
+            className={className ? `min-w-0 ${className}` : "min-w-0"}
+        >
+            {children}
+        </Tag>
+    );
+};

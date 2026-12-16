@@ -53,3 +53,22 @@ export function groupCategory(entries, category) {
     }))
     .sort((a, b) => (category === "pimpinan" ? rank(a.unit) - rank(b.unit) : 0) || collator.compare(a.unit, b.unit));
 }
+
+/**
+ * Entries whose name, honorific, role or unit contains every word of the query (case-insensitive), deduplicated
+ * per person and group. An empty query returns [].
+ * @template {{ name: string, honorific: string | null, role: string, unit: string, category: string }} T
+ * @param {T[]} entries @param {string} query @returns {T[]}
+ */
+export function searchServants(entries, query) {
+  const words = String(query).toLocaleLowerCase("id").split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const seen = new Set();
+  return entries.filter((entry) => {
+    const text = [entry.honorific, entry.name, entry.role, entry.unit].filter(Boolean).join(" ").toLocaleLowerCase("id");
+    const key = `${entry.category}|${entry.honorific}|${entry.name}|${entry.role}|${entry.unit}`;
+    if (!words.every((word) => text.includes(word)) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

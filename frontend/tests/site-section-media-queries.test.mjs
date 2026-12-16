@@ -22,3 +22,10 @@ test("site section media: triggerPublicRevalidation supports site_section_media"
   assert.ok(revalidatedPaths.includes("/sekolah-sabat"));
   assert.ok(revalidatedPaths.includes("/tentang-kami"));
 });
+
+test("publishing schedules refreshes the whole public layout, where header and footer show the Sabbath time", () => {
+  const calls = [];
+  triggerPublicRevalidation("schedules", { revalidateTag: () => {}, revalidatePath: (path, type) => calls.push([path, type]) });
+  assert.ok(calls.some(([path, type]) => path === "/" && type === "layout"));
+  assert.ok(calls.some(([path]) => path === "/sekolah-sabat"));
+});

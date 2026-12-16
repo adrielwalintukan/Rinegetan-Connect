@@ -27,9 +27,15 @@ test("every public photo has a Banner & Halaman slot, and the staff list matches
   assert.match(read("src/app/(public)/pelayanan/page.tsx"), /getSiteSectionMedia\(\)/, "/pelayanan shows the same cards");
 });
 
-test("the visit badge sits under the photo on phones and overlays it from sm", () => {
+test("the visit section offers directions and falls back to the visit photo when 3D cannot run", () => {
+  // C14 (2026-12-16) replaced the photo badge with the 3D facade; home_visit stays as its fallback.
   const visit = read("src/components/sections/VisitCTA.jsx");
-  assert.match(visit, /data-testid="visit-cta-badge" className="mt-4 [^"]*sm:absolute sm:bottom-6 sm:left-6 sm:mt-0/);
+  assert.match(visit, /href=\{ROUTE_URL\}/);
+  assert.match(visit, /<ChurchModel photo=\{image\} \/>/);
+  const model = read("src/components/sections/ChurchModel.jsx");
+  assert.match(model, /rootMargin: "480px 0px"/, "three.js loads only near the viewport");
+  assert.match(model, /import\("three"\)/);
+  assert.match(model, /state === "failed"[\s\S]*<img src=\{photo\.src\}/);
 });
 
 test("waves reach past the section edge and wave sections do not clip vertically", () => {

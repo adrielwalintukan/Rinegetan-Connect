@@ -38,7 +38,11 @@ function seed(local:Local, long=false) {
 }
 async function openLesson(page:Page,url:string) {
   await page.goto(url);loopback(page.url());
-  await expect(page.getByRole('button',{name:'Tandai selesai',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Tandai selesai',exact:true})).toBeEnabled();await settled(page);
+}
+// Reveal's entrance translate leaves sub-pixel float error in boundingBox (43.99999 for a 44px target); measure the settled layout.
+async function settled(page:Page) {
+  await page.waitForFunction(()=>document.getAnimations().every(a=>a.playState!=='running'||a.effect?.getTiming().iterations===Infinity));
 }
 async function mutate(page:Page,local:Local,entity:'courses'|'course_lessons',action:'status'|'delete'|'save',id:string,extra:Record<string,unknown>={}) {
   await local.login(page.context(),'admin');
@@ -130,7 +134,7 @@ test('short course title keeps catalogue and lesson breadcrumb targets at least 
   const data=seed(local);
   local.execute(`begin; select set_config('request.jwt.claim.sub','${local.editor}',true);update public.courses set title='Doa' where id='${local.course}';commit;`);
   for(const width of [320,375,768,1024,1440]){
-    await page.setViewportSize({width,height:900});await page.goto('/pelajari-alkitab');
+    await page.setViewportSize({width,height:900});await page.goto('/pelajari-alkitab');await settled(page);
     const catalogue=page.getByRole('main').getByRole('link',{name:'Doa',exact:true}).and(page.locator(`a[href="${data.url}"]`));
     await expect(catalogue).toBeVisible();const entry=await catalogue.boundingBox();
     expect.soft(entry!.width,`${width}px catalogue width`).toBeGreaterThanOrEqual(44);expect(entry!.height).toBeGreaterThanOrEqual(44);

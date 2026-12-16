@@ -11,3 +11,15 @@ export function weeklyRows(schedules) {
     time: s.time || (s.start_time ? `${s.start_time.slice(0, 5)} WITA` : "08.45 WITA"),
   }));
 }
+
+/**
+ * The Sabbath time shown in the hero rail, the menu and the footer: the published Saturday "Sekolah Sabat" row,
+ * else the earliest Saturday row, else the verified fixed time.
+ * @param {any[] | undefined} schedules published rows from getPublishedSchedules
+ * @returns {{ name: string, time: string }}
+ */
+export function sabbathTime(schedules) {
+  const saturday = (schedules || []).filter((s) => s.day_of_week === 6 && s.start_time).sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const row = saturday.find((s) => /sekolah\s+sabat/i.test(s.name || "")) || saturday[0];
+  return row ? { name: row.name, time: `${row.start_time.slice(0, 5).replace(":", ".")} WITA` } : { name: "Sekolah Sabat", time: "08.45 WITA" };
+}

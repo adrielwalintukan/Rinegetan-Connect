@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, CalendarX, Clock, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, CalendarX, Clock, MapPin } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
-import { WaveEdge } from "@/components/sections/WaveEdge";
 import { FlyerImage } from "@/components/sections/FlyerImage";
 
 /** A card that opens its own page when the event has an href (Kegiatan detail, or the service on /kegiatan). */
@@ -124,91 +123,103 @@ const EventCardBody = ({ event, featured }) => {
     );
 };
 
-export const EventsSection = ({ events = null }) => {
-    const displayEvents = events ?? [];
-
-    return (
-        <section
-            data-testid="events-section"
-            aria-labelledby="events-heading"
-            className="relative isolate overflow-x-clip bg-navy-900 py-28 text-white sm:py-36 lg:py-44"
-        >
-            <WaveEdge position="top" />
-            <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12">
-                <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/10 pb-10">
-                    <Reveal className="max-w-3xl">
-                        <p className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-sabbath-300">
-                            Kegiatan Jemaat
-                        </p>
-                        <h2
-                            id="events-heading"
-                            className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
-                        >
-                            Kegiatan yang akan <span className="font-serif italic text-sabbath-400">datang</span>
-                        </h2>
-                        <p className="mt-5 text-base leading-relaxed text-white/75 sm:text-lg">
-                            Dari ibadah Sabat hingga bakti sosial desa — ada ruang untuk Anda ambil bagian.
-                        </p>
-                    </Reveal>
-                    <Reveal delay={0.1}>
-                        <Link
-                            href="/kegiatan"
-                            data-testid="events-view-all"
-                            className="btn-secondary group border-white/25 text-white hover:bg-white/10"
-                        >
-                            Semua Kegiatan
-                            <ArrowUpRight
-                                className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                                aria-hidden="true"
-                            />
-                        </Link>
-                    </Reveal>
-                </div>
-
-                {displayEvents.length > 0 ? (
-                    <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        {displayEvents.slice(0, 3).map((event, i) => (
-                            <Reveal key={event.id} delay={0.1 * i}>
-                                <EventCard event={event} />
-                            </Reveal>
-                        ))}
-                    </div>
+/** A C14 agenda row: 4:5 flyer (or the date when there is none), date, title, place, arrow. */
+const AgendaRow = ({ event }) => {
+    const image = event.image_url || event.image;
+    const dateText = event.start_date || event.date;
+    const place = event.location || event.venue || event.start_time || event.time;
+    const big = posterDate(dateText);
+    const body = (
+        <>
+            <span className="w-[27%] max-w-[170px] shrink-0 overflow-hidden rounded-md">
+                {image ? (
+                    <FlyerImage src={image} alt={`Flyer ${event.title}`} aspect="aspect-[4/5]" />
                 ) : (
-                    <Reveal className="mt-10">
-                        <div
-                            data-testid="events-empty-state"
-                            className="grid gap-6 rounded-2xl border border-navy/[0.08] bg-white p-7 sm:p-10 lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-10 lg:p-12"
-                        >
-                            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-navy-900 text-sabbath-400">
-                                <CalendarX className="h-7 w-7" aria-hidden="true" />
-                            </span>
-                            <div>
-                                <h3 className="text-2xl font-semibold tracking-tight text-navy">
-                                    Belum ada kegiatan mendatang
-                                </h3>
-                                <p className="mt-2 max-w-xl text-base leading-relaxed text-slate-600">
-                                    Saat ini belum ada agenda kegiatan baru yang dijadwalkan. Silakan kunjungi kembali
-                                    nanti atau hadiri jadwal ibadah rutin.
-                                </p>
-                            </div>
-                            <Link
-                                href="/sekolah-sabat"
-                                prefetch={false}
-                                data-testid="events-empty-state-action"
-                                className="btn-primary group justify-self-start"
-                            >
-                                Lihat Jadwal Ibadah
-                                <ArrowUpRight
-                                    className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                                    aria-hidden="true"
-                                />
-                            </Link>
-                        </div>
-                    </Reveal>
+                    <span aria-hidden="true" className="flex aspect-[4/5] flex-col items-center justify-center bg-navy-700 font-serif italic leading-none text-[#f5c464]">
+                        <span className="text-[clamp(2rem,9vw,3.5rem)]">{big?.day ?? "·"}</span>
+                        {big && <span className="mt-1 font-mono text-[0.625rem] not-italic uppercase tracking-[0.2em] text-white/75">{big.month}</span>}
+                    </span>
                 )}
-            </div>
-            <WaveEdge position="bottom" />
-        </section>
+            </span>
+            <span className="min-w-0 flex-1">
+                {dateText && <small className="block font-mono text-[0.625rem] uppercase tracking-[0.07em] text-[#f5c464]">{dateText}</small>}
+                <strong className="my-1.5 block text-[clamp(1rem,4.6vw,1.1875rem)] font-bold leading-[1.27] tracking-[-0.035em] [overflow-wrap:anywhere]">{event.title}</strong>
+                {place && <span className="block text-[0.8125rem] text-white/80">{place}</span>}
+            </span>
+            {event.href && <ArrowRight className="ml-auto h-5 w-5 shrink-0 text-[#f5c464] transition-transform group-hover:translate-x-[3px]" aria-hidden="true" />}
+        </>
+    );
+    const row = "group flex w-full items-center gap-[clamp(9px,3vw,16px)] border-t border-[var(--rule)] py-[21px] text-left";
+    return event.href ? (
+        <Link href={event.href} data-testid={`event-link-${event.id}`} className={`${row} hover:[&_strong]:underline hover:[&_strong]:underline-offset-4`}>
+            {body}
+        </Link>
+    ) : (
+        <div className={row}>{body}</div>
     );
 };
 
+/** Home agenda (C14 "#agenda"): upcoming events and worship services from homeAgenda, as rows in two columns. */
+export const EventsSection = ({ events = null }) => {
+    const displayEvents = (events ?? []).slice(0, 4);
+
+    return (
+        <section
+            id="agenda"
+            data-testid="events-section"
+            aria-labelledby="events-heading"
+            className="on-navy relative isolate overflow-x-clip bg-[#081f37] text-white"
+        >
+            <div className="wrap py-[60px] lg:py-[86px]">
+                <Reveal>
+                    <p className="eyebrow-c14">Agenda jemaat</p>
+                    <h2 id="events-heading" className="title-c14 mb-[22px] mt-[15px] text-[clamp(2.25rem,8.9vw,4rem)]">
+                        Kegiatan <em>mendatang.</em>
+                    </h2>
+                </Reveal>
+
+                {displayEvents.length > 0 ? (
+                    <>
+                        <ul className="grid lg:hidden">
+                            {displayEvents.map((event, i) => (
+                                <li key={event.id} className="min-w-0">
+                                    <Reveal delay={0.065 * Math.min(i, 3)}>
+                                        <AgendaRow event={event} />
+                                    </Reveal>
+                                </li>
+                            ))}
+                        </ul>
+                        {/* Desktop keeps the earlier poster cards (owner, 16-12): three columns, four from xl. */}
+                        <ul className="mb-10 hidden gap-6 lg:grid lg:grid-cols-3 xl:grid-cols-4">
+                            {displayEvents.map((event, i) => (
+                                <li key={event.id} className={i === 3 ? "min-w-0 lg:hidden xl:block" : "min-w-0"}>
+                                    <Reveal delay={0.065 * Math.min(i, 3)}>
+                                        <EventCard event={event} />
+                                    </Reveal>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                ) : (
+                    <Reveal>
+                        <div data-testid="events-empty-state" className="flex flex-col gap-3 border-t border-[var(--rule)] py-6">
+                            <CalendarX className="h-6 w-6 text-[#f5c464]" aria-hidden="true" />
+                            <h3 className="text-xl font-bold tracking-tight">Belum ada kegiatan mendatang</h3>
+                            <p className="max-w-xl text-[0.9375rem] leading-relaxed text-white/80">
+                                Saat ini belum ada agenda baru yang dijadwalkan. Silakan kunjungi kembali nanti atau hadiri jadwal ibadah rutin.
+                            </p>
+                            <a href="#jadwal" data-testid="events-empty-state-action" className="link-arrow">
+                                Lihat jadwal ibadah
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                        </div>
+                    </Reveal>
+                )}
+                <Link href="/kegiatan" data-testid="events-view-all" className="link-arrow mt-4">
+                    Semua kegiatan
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+            </div>
+        </section>
+    );
+};

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Clock, MapPin } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarPlus, Clock, MapPin } from "lucide-react";
+import { ShareButton } from "@/components/sections/ShareButton";
+import { eventIcs } from "@/lib/calendar-file";
 import { PageHero } from "@/components/sections/PageHero";
 import { FlyerImage } from "@/components/sections/FlyerImage";
 import { getPublishedEventBySlug } from "@/lib/public/queries";
@@ -43,37 +45,55 @@ export default async function EventDetailPage({ params }: Props) {
     { icon: MapPin, label: "Tempat", value: event.location },
   ].filter((fact) => fact.value);
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gmahkrinegetan.web.id";
+  const ics = event.starts_at ? eventIcs(event, `${siteUrl}/kegiatan/${event.slug}`) : null;
+
   return (
     <article data-testid="event-detail" className="pb-20 sm:pb-28">
-      <PageHero eyebrow={event.category || "Kegiatan"} title={event.title} description={event.summary || undefined} />
-      <div className="mx-auto grid w-full max-w-[96rem] gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-14 lg:px-12">
-        {event.image_url && (
-          <div className="lg:col-span-5">
-            <FlyerImage src={event.image_url} alt={`Flyer ${event.title}`} zoomable aspect="aspect-[4/5]" className="rounded-2xl shadow-sm" />
-            <p className="mt-2 text-xs text-slate-500">Ketuk gambar untuk memperbesar.</p>
-          </div>
-        )}
-        <div className={`min-w-0 break-words [overflow-wrap:anywhere] ${event.image_url ? "lg:col-span-7" : "lg:col-span-8"}`}>
-          <dl className="grid gap-4 rounded-2xl border border-navy/10 bg-white p-5 sm:grid-cols-3 sm:p-6">
+      <PageHero back={{ href: "/kegiatan", label: "Kegiatan" }} eyebrow={event.category || "Kegiatan"} title={event.title} description={event.summary || undefined} />
+      {/* Facts and actions come before the poster on phones; from 830px the poster sits on the left. */}
+      <div className={`wrap grid gap-8 pt-8 sm:pt-10 ${event.image_url ? "min-[830px]:grid-cols-[.95fr_1.05fr] min-[830px]:gap-12" : ""}`}>
+        <div className="min-w-0 max-w-prose [overflow-wrap:anywhere]">
+          <dl className="space-y-3">
             {facts.map(({ icon: Icon, label, value }) => (
-              <div key={label}>
-                <dt className="flex items-center gap-2 font-mono text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-sabbath-700">
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {label}
+              <div key={label} className="flex items-start gap-3">
+                <dt className="pt-0.5">
+                  <Icon className="h-5 w-5 text-[#87530b]" aria-hidden="true" />
+                  <span className="sr-only">{label}</span>
                 </dt>
-                <dd className="mt-1.5 text-sm font-semibold text-navy">{value}</dd>
+                <dd className="font-bold text-navy">{value}</dd>
               </div>
             ))}
           </dl>
-          {event.body && <div className="mt-8 whitespace-pre-line text-base leading-relaxed text-slate-700 sm:text-lg">{event.body}</div>}
-          <Link
-            href="/kegiatan"
-            className="mt-10 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-navy underline-offset-4 hover:underline"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Semua kegiatan
-          </Link>
+          <div className="mt-6 flex flex-wrap gap-3">
+            {ics && (
+              <a
+                href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`}
+                download={`${event.slug}.ics`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-sm font-bold text-white hover:bg-navy-700"
+              >
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                Kalender
+              </a>
+            )}
+            <ShareButton title={event.title} />
+          </div>
+          {event.body && <div className="mt-8 whitespace-pre-line text-lg leading-[1.7] text-navy">{event.body}</div>}
+          <div className="mt-8 border-t border-navy/15 pt-5">
+            <Link href="/kontak" className="link-arrow">
+              Hubungi jemaat <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link href="/kegiatan" className="link-arrow ml-6">
+              Semua kegiatan <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
+        {event.image_url && (
+          <div className="min-[830px]:order-first">
+            <FlyerImage src={event.image_url} alt={`Flyer ${event.title}`} zoomable aspect="aspect-[4/5]" className="rounded-[10px]" />
+            <p className="mt-2 text-center text-sm text-[#405569]">Ketuk poster untuk memperbesar.</p>
+          </div>
+        )}
       </div>
     </article>
   );

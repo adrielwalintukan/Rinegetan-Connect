@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarX } from "lucide-react";
+import { CalendarDays, CalendarX } from "lucide-react";
 import { PageHero, Accent } from "@/components/sections/PageHero";
+import { BulletinRow } from "@/components/sections/BulletinRow";
 import { EventCard } from "@/components/sections/EventsSection";
+import { BulletinTabs } from "@/components/sections/BulletinTabs";
 import { Reveal } from "@/components/motion/Reveal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { EVENT_CATEGORIES } from "@/data/content";
@@ -23,17 +25,13 @@ export default function KegiatanPage({ initialEvents = null, worshipServices = [
         <section data-testid="kegiatan-page" className="pb-20 sm:pb-28">
             <PageHero
                 eyebrow="Kegiatan"
-                title={<>Agenda <Accent>jemaat</Accent> Rinegetan</>}
+                title={<>Agenda <Accent>jemaat.</Accent></>}
                 description="Ibadah, persekutuan pemuda, pelajaran Sekolah Sabat, dan pelayanan masyarakat — semua terbuka untuk dihadiri."
             />
-            <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12">
-                <WorshipScheduleSection services={worshipServices} />
+            <div className="wrap pt-6">
+                <BulletinTabs current="/kegiatan" />
                 {allEvents.length > 0 && (
-                    <div
-                        role="group"
-                        aria-label="Saring kegiatan berdasarkan kategori"
-                        className="mt-8 flex flex-wrap gap-2 border-b border-navy/10 pb-8"
-                    >
+                    <div role="group" aria-label="Saring kegiatan berdasarkan kategori" className="mt-8 flex flex-wrap gap-2">
                         {["Semua", ...EVENT_CATEGORIES].map((cat) => (
                             <button
                                 key={cat}
@@ -42,10 +40,8 @@ export default function KegiatanPage({ initialEvents = null, worshipServices = [
                                 aria-pressed={filter === cat}
                                 onClick={() => setFilter(cat)}
                                 className={cn(
-                                    "min-h-11 rounded-full border px-5 py-2 text-[0.8125rem] font-semibold transition-[background-color,color,border-color] duration-200",
-                                    filter === cat
-                                        ? "border-navy bg-navy text-white"
-                                        : "border-navy/15 bg-white text-slate-600 hover:border-navy/40 hover:text-navy"
+                                    "min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors",
+                                    filter === cat ? "border-navy bg-navy text-white" : "border-navy/20 text-navy hover:bg-[#efece4]"
                                 )}
                             >
                                 {cat}
@@ -55,15 +51,39 @@ export default function KegiatanPage({ initialEvents = null, worshipServices = [
                 )}
 
                 {visible.length > 0 ? (
-                    <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    <>
+                    {/* Desktop keeps the earlier poster cards (owner, 16-12); phones and tablets keep the bulletin rows. */}
+                    <ul className="mt-8 hidden gap-6 lg:grid lg:grid-cols-3 xl:grid-cols-4">
                         {visible.map((event, i) => (
-                            <Reveal key={event.id} delay={0.06 * i}>
-                                <EventCard event={event} />
-                            </Reveal>
+                            <li key={event.id} className="min-w-0">
+                                <Reveal delay={0.065 * Math.min(i % 6, 3)}>
+                                    <EventCard event={event} />
+                                </Reveal>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
+                    <ul className="mt-4 grid min-[830px]:grid-cols-2 min-[830px]:gap-x-11 lg:hidden">
+                        {visible.map((event, i) => (
+                            <li key={event.id} className="min-w-0 border-b border-navy/15">
+                                <Reveal delay={0.065 * Math.min(i % 6, 3)}>
+                                    <BulletinRow
+                                        href={event.href}
+                                        testId={`event-link-${event.id}`}
+                                        image={event.image_url || event.image}
+                                        imageAlt={`Flyer ${event.title}`}
+                                        Icon={CalendarDays}
+                                        label={event.category || "Kegiatan"}
+                                        title={event.title}
+                                        date={[event.start_date || event.date, event.start_time || event.time].filter(Boolean).join(" · ")}
+                                        action="Lihat kegiatan"
+                                    />
+                                </Reveal>
+                            </li>
+                        ))}
+                    </ul>
+                    </>
                 ) : allEvents.length === 0 ? (
-                    <div className="mt-4">
+                    <div className="mt-8">
                         <EmptyState
                             icon={CalendarX}
                             title="Belum Ada Kegiatan Mendatang"
@@ -74,7 +94,7 @@ export default function KegiatanPage({ initialEvents = null, worshipServices = [
                         />
                     </div>
                 ) : (
-                    <div className="mt-12">
+                    <div className="mt-10">
                         <EmptyState
                             icon={CalendarX}
                             compact
@@ -84,8 +104,8 @@ export default function KegiatanPage({ initialEvents = null, worshipServices = [
                         />
                     </div>
                 )}
+                <WorshipScheduleSection services={worshipServices} />
             </div>
         </section>
     );
 }
-
