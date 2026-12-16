@@ -62,7 +62,6 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
   const [ganti, setGanti] = useState<"idle" | "confirm" | "scan" | "done" | "timeout">("idle");
   const [qrStamp, setQrStamp] = useState(0);
   const [qrReady, setQrReady] = useState(false);
-  const seenOff = useRef(false); // WORKING only counts once the old session was seen going away
 
   // Loaded here, not in page.tsx, so the portal stays fast when the WAHA laptop is off.
   useEffect(() => {
@@ -80,13 +79,12 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
   useEffect(() => {
     if (ganti !== "scan") return;
     const started = Date.now();
-    seenOff.current = false;
     const poll = setInterval(async () => {
       if (Date.now() - started > GANTI_LIMIT_MS) { setGanti("timeout"); return; }
       try {
         const next: WhatsAppStatus = await api("/api/staff/whatsapp/status", "GET");
-        if (next.status !== "WORKING") seenOff.current = true;
-        else if (seenOff.current) { setStatus(next); setGanti("done"); }
+        // The ganti route already confirmed the old session is no longer WORKING, so WORKING now means the new number.
+        if (next.status === "WORKING") { setStatus(next); setGanti("done"); }
       } catch { /* keep polling until the limit */ }
     }, POLL_MS);
     const refresh = setInterval(() => setQrStamp(Date.now()), QR_REFRESH_MS);

@@ -100,9 +100,10 @@ function wahaDown(error) {
     : new AdminError("Tidak dapat menghubungi WhatsApp.", 502);
 }
 
-/** Logs the bot out and restarts the session so a new QR appears. @param {any} waha */
+/** Logs the bot out and restarts the session so a new QR appears. Returns the old bot number, or null when unknown. @param {any} waha */
 export async function gantiBot(waha) {
   requireWaha(waha);
+  const before = await currentBotId(waha);
   // An HTTP refusal on logout (e.g. session already stopped) is fine: start decides.
   try { await waha.logout(); } catch (error) { if (!(error instanceof WahaError) || error.status === null) throw wahaDown(error); }
   try { await waha.start(); } catch (error) { throw wahaDown(error); }
@@ -110,6 +111,7 @@ export async function gantiBot(waha) {
   let after;
   try { after = await waha.sessionStatus(); } catch (error) { throw wahaDown(error); }
   if (after.status === "WORKING") throw new AdminError("Nomor lama belum terputus. Coba lagi.", 409);
+  return before;
 }
 
 /** @param {any} waha */
@@ -155,7 +157,7 @@ export async function sendTestMessage(client, waha, recipientId, userId) {
 export async function retryMessage(client, waha, messageId, userId) {
   requireWaha(waha);
   const log = unwrap(await client.from("whatsapp_messages")
-    .select("id, kind, status, source_table, source_id, recipient_id, contact_id, chat_id").eq("id", messageId).single());
+    .select("id, kind, status, source_table, source_id, recipient_id, contact_id, chat_id, created_at").eq("id", messageId).single());
   if (log.kind === "petugas" && log.status === "failed") {
     // Dynamic: group-post imports this module, and pulls in sharp.
     return (await import("./group-post.mjs")).retryPetugas(client, waha, log, userId);

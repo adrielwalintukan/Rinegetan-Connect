@@ -47,14 +47,29 @@ test("ganti calls logout then start; unreachable WAHA gives 503 and leaves setti
   const client = setup({ waha: { logout: async () => order.push("logout"), start: async () => order.push("start"), sessionStatus: async () => ({ status: "SCAN_QR_CODE", me: null }) } });
   const res = await session.POST(post({ action: "ganti" }));
   assert.equal(res.status, 200); assert.deepEqual(order, ["logout", "start"]);
-  setup({ client, waha: { logout: async () => { throw new WahaError("WAHA tidak dapat dihubungi"); }, start: async () => order.push("x") } });
+  const untouched = setup({ waha: { logout: async () => { throw new WahaError("WAHA tidak dapat dihubungi"); }, start: async () => order.push("x") } });
   const down = await session.POST(post({ action: "ganti" }));
   assert.equal(down.status, 503); assert.match((await down.json()).error, /tidak dapat dihubungi/i);
-  assert.equal(client.calls.length, 0); assert.ok(!order.includes("x"));
+  assert.equal(client.calls.length, 1); assert.equal(untouched.calls.length, 0); assert.ok(!order.includes("x"));
   setup({ waha: {} });
   assert.equal((await session.POST(post({ action: "lain" }))).status, 400);
   setup();
   assert.equal((await session.POST(post({ action: "ganti" }))).status, 503);
+});
+
+test("ganti records the old bot on a group chosen before group_bot_id existed, or a marker when unknown", async () => {
+  let client = setup({ waha: { logout: async () => {}, start: async () => {},
+    sessionStatus: (() => { let n = 0; return async () => (n++ ? { status: "SCAN_QR_CODE", me: null } : { status: "WORKING", me: "628111@c.us" }); })() } });
+  assert.equal((await session.POST(post({ action: "ganti" }))).status, 200);
+  const ops = client.calls[0].ops;
+  assert.deepEqual(ops.find((o) => o[0] === "update")[1], { group_bot_id: "628111@c.us" });
+  assert.ok(ops.some((o) => o[0] === "is" && o[1] === "group_bot_id" && o[2] === null));
+  assert.ok(ops.some((o) => o[0] === "not" && o[1] === "group_chat_id"));
+  const row = { group_chat_id: "1@g.us", group_bot_id: "tidak-diketahui" };
+  assert.equal((await whatsappStatus({ sessionStatus: async () => ({ status: "WORKING", me: "628222@c.us" }) }, row)).group_needs_reselect, true);
+  client = setup({ waha: { logout: async () => {}, start: async () => {}, sessionStatus: async () => ({ status: "SCAN_QR_CODE", me: null }) } });
+  await session.POST(post({ action: "ganti" }));
+  assert.deepEqual(client.calls[0].ops.find((o) => o[0] === "update")[1], { group_bot_id: "tidak-diketahui" });
 });
 
 test("ganti: refused logout with the old number still WORKING is 409; refused but then SCAN_QR_CODE is 200", async () => {

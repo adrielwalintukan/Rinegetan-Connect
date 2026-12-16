@@ -132,8 +132,8 @@ export async function retryPetugas(admin, waha, log, userId) {
   const group = (await loadPetugas(admin, table, log.source_id)).find((g) => g.phone === contact.phone);
   if (!group) throw gone;
   const already = unwrap(await admin.from("whatsapp_messages").select("id").eq("kind", "petugas").eq("source_table", table)
-    .eq("source_id", log.source_id).eq("chat_id", group.phone).eq("status", "sent").limit(1));
-  if (already.length) throw new AdminError("Pesan ini sudah terkirim.", 409);
+    .eq("source_id", log.source_id).eq("chat_id", group.phone).eq("status", "sent").gt("created_at", log.created_at).limit(1));
+  if (already.length) throw new AdminError("Pesan ini sudah terkirim.", 409); // only a send after this failure counts
   let err = null;
   try { await waha.sendText(group.phone, petugasText({ name: group.name, roles: group.roles, kind: PETUGAS[table].kind, groupText: TABLES[table].text(row) })); }
   catch { err = "Pengiriman gagal"; }

@@ -164,19 +164,19 @@ test("test route: WAHA failure is 502 and logs a failed row", async () => {
   assert.equal(row.kind, "test"); assert.equal(row.status, "failed"); assert.equal(row.error, "boom");
 });
 
-const petugasLog = { id: "m-1", kind: "petugas", status: "failed", source_table: "worship_services", source_id: "w-1", contact_id: "c-1", chat_id: "6281234567890@c.us" };
+const petugasLog = { id: "m-1", kind: "petugas", status: "failed", source_table: "worship_services", source_id: "w-1", contact_id: "c-1", chat_id: "6281234567890@c.us", created_at: "2026-12-16T10:00:00+00:00" };
 const contacts = [
   { id: "c-1", name: "Budi", role: "Pemusik", phone: "6281234567890@c.us" },
   { id: "c-2", name: "Budi", role: "Liturgos", phone: "6281234567890@c.us" },
   { id: "c-3", name: "Sari", role: "Usher", phone: "6289999999999@c.us" },
 ];
 function petugasSetup({ log = petugasLog, contact = contacts[0], source = { id: "w-1", title: "Ibadah", service_date: "2026-12-20", service_time: "09:00", status: "published" }, already = [], fail = false } = {}) {
-  const sent = [];
+  const sent = [], checks = [];
   const client = setup({ waha: { sendText: async (...a) => { if (fail) throw new Error("boom 6281234567890"); sent.push(a); } }, client: clientFor({
-    whatsapp_messages: (q) => q.ops.some((o) => o[0] === "insert") ? { data: null, error: null } : { data: sentCheck(q) ? already : log, error: null },
+    whatsapp_messages: (q) => q.ops.some((o) => o[0] === "insert") ? { data: null, error: null } : sentCheck(q) ? (checks.push(q), { data: already, error: null }) : { data: log, error: null },
     kontak_petugas: (q) => ({ data: q.ops.some((o) => o[0] === "eq" && o[1] === "id") ? contact : contacts, error: null }),
     worship_services: ok(source) }) });
-  return { sent, client };
+  return { sent, client, checks };
 }
 
 test("retry petugas: deleted contact, masked chat_id or deleted source are 410", async () => {
@@ -195,9 +195,11 @@ test("retry petugas: deleted contact, masked chat_id or deleted source are 410",
 });
 
 test("retry petugas: already sent is 409; success sends merged roles and logs sent_by", async () => {
-  let { sent } = petugasSetup({ already: [{ id: "x" }] });
+  let { sent, checks } = petugasSetup({ already: [{ id: "x" }] });
   let res = await call("retry");
   assert.equal(res.status, 409); assert.equal((await res.json()).error, "Pesan ini sudah terkirim."); assert.equal(sent.length, 0);
+  // An older success must not block retrying a newer failure: only sends after this failed row count.
+  assert.ok(checks[0].ops.some((o) => o[0] === "gt" && o[1] === "created_at" && o[2] === petugasLog.created_at));
   const s = petugasSetup();
   assert.equal((await call("retry")).status, 200);
   assert.equal(s.sent.length, 1); assert.equal(s.sent[0][0], "6281234567890@c.us");
