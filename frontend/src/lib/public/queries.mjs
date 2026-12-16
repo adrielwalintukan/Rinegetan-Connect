@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { resolveWeeklyOccurrences } from "../schedule-wita.mjs";
 import { getMediaPublicUrl } from "../media/url.mjs";
 import { latestTerm } from "../church/servants-public.mjs";
-import { upcomingServices } from "../worship/services.mjs";
+import { announcementFeed, isActive } from "./announcements.mjs";
 import { witaToday } from "../staff/dashboard-stats.mjs";
 
 function getPublicClient() {
@@ -16,8 +16,38 @@ function getPublicClient() {
   });
 }
 
-export async function getPublishedAnnouncements() {
-  const client = getPublicClient();
+/**
+ * Sets image_url from each row's cover asset (plus image_alt/width/height when withMeta). Visibility is enforced by the
+ * media_assets anon RLS policy (published, consent approved, not hidden): hidden assets simply do not come back.
+ * A failed lookup logs a warning and returns the rows untouched.
+ * @param {any} client
+ * @param {any[]} rows
+ * @param {{ withMeta?: boolean }} [opts]
+ */
+export async function attachCoverUrls(client, rows, { withMeta = false } = {}) {
+  const ids = rows.map((r) => r.cover_asset_id).filter(Boolean);
+  if (ids.length === 0) return rows;
+  const assetsMap = {};
+  try {
+    const { data: assets } = await client
+      .from("media_assets")
+      .select("id, storage_path, alt_text, width, height")
+      .in("id", ids);
+    for (const a of assets || []) assetsMap[a.id] = a;
+  } catch (e) {
+    console.warn("Failed to fetch cover assets:", e);
+    return rows;
+  }
+  return rows.map((row) => {
+    const cover = row.cover_asset_id ? assetsMap[row.cover_asset_id] : null;
+    if (!cover?.storage_path) return row;
+    const out = { ...row, image_url: getMediaPublicUrl(cover.storage_path) };
+    if (withMeta) Object.assign(out, { image_alt: cover.alt_text || "", image_width: cover.width ?? null, image_height: cover.height ?? null });
+    return out;
+  });
+}
+
+export async function getPublishedAnnouncements(client = getPublicClient()) {
   if (!client) return [];
   try {
     const { data, error } = await client
@@ -29,11 +59,26 @@ export async function getPublishedAnnouncements() {
       console.error("Error fetching published announcements:", error);
       return [];
     }
-    return data || [];
+    const rows = await attachCoverUrls(client, data || [], { withMeta: true });
+    return rows.map((a) => ({ ...a, image_url: a.image_url ?? null }));
   } catch (err) {
     console.error("Failed to query announcements:", err);
     return [];
   }
+}
+
+export async function getActiveAnnouncementBySlug(slug, client = getPublicClient(), now = new Date()) {
+  if (!client || !slug) return null;
+  const { data, error } = await client.from("announcements").select("*")
+    .eq("slug", slug).eq("status", "published").maybeSingle();
+  if (error || !data || !isActive(data, now)) return null;
+  const [note] = await attachCoverUrls(client, [data], { withMeta: true });
+  return note;
+}
+
+export async function getAnnouncementFeed(events = getPublishedEvents(), worship = getUpcomingWorshipServices()) {
+  const [notes, agenda, services] = await Promise.all([getPublishedAnnouncements(), events, worship]);
+  return announcementFeed(notes, agenda, services);
 }
 
 const WITA = "Asia/Makassar";
@@ -111,9 +156,8 @@ export async function getPublishedEvents() {
       console.error("Error fetching published events:", error);
       return [];
     }
-    const rawEvents = data || [];
-    const urls = await assetUrls(client, rawEvents.map((e) => e.cover_asset_id));
-    return rawEvents.map((event) => toPublicEvent(event, urls));
+    const rows = await attachCoverUrls(client, data || [], { withMeta: true });
+    return rows.map((event) => toPublicEvent(event, {}));
   } catch (err) {
     console.error("Failed to query events:", err);
     return [];
@@ -160,27 +204,29 @@ export async function getPublishedSchedules(startDate = null, endDate = null) {
   }
 }
 
-/** Published duty rosters from today (WITA) through 14 days ahead. RLS already hides drafts from anon. */
+/** Published duty rosters from today (WITA) through 14 days ahead, plus all later announcements. RLS already hides drafts from anon. */
 export async function getUpcomingWorshipServices() {
   const client = getPublicClient();
   if (!client) return [];
   try {
     const today = witaToday();
+    const horizon = witaToday(new Date(Date.now() + 14 * 86400000));
     const { data, error } = await client
       .from("worship_services")
       .select("*")
       .eq("status", "published")
       .gte("service_date", today)
+      .or(`service_date.lte.${horizon},announce.eq.true`)
       .order("service_date", { ascending: true })
-      .order("start_time", { ascending: true })
-      .limit(40);
+      .order("start_time", { ascending: true });
     if (error) {
       console.error("Error fetching worship services:", error.code ?? "unknown");
       return [];
     }
-    const services = upcomingServices(data || [], today, 14);
-    const urls = await assetUrls(client, services.map((service) => service.flyer_asset_id));
-    return services.map((service) => ({ ...service, flyer_url: (service.flyer_asset_id && urls[service.flyer_asset_id]) || null }));
+    const services = await attachCoverUrls(client, (data || []).map(service => ({
+      ...service, cover_asset_id: service.flyer_asset_id,
+    })), { withMeta: true });
+    return services.map(service => ({ ...service, flyer_url: service.image_url ?? null }));
   } catch (err) {
     console.error("Failed to query worship services:", err instanceof Error ? err.name : "unknown");
     return [];
@@ -393,6 +439,10 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
       hooks.revalidateTag("public-content");
       hooks.revalidateTag(`public-${entityType}`);
       hooks.revalidatePath("/");
+      if (["announcements", "events", "worship_services", "media", "media_assets"].includes(entityType)) {
+        hooks.revalidatePath("/pengumuman");
+      }
+      if (entityType === "announcements") hooks.revalidatePath("/sitemap.xml");
       if (entityType === "events" || entityType === "worship_services") hooks.revalidatePath("/kegiatan");
       if (entityType === "schedules") hooks.revalidatePath("/sekolah-sabat");
       if (entityType === "church_people" || entityType === "church_assignments") hooks.revalidatePath("/tentang-kami/pelayan-jemaat", "layout");
@@ -423,6 +473,10 @@ export function triggerPublicRevalidation(entityType, hooks = null) {
         revalidateTag("public-content");
         revalidateTag(`public-${entityType}`);
         revalidatePath("/");
+        if (["announcements", "events", "worship_services", "media", "media_assets"].includes(entityType)) {
+          revalidatePath("/pengumuman");
+        }
+        if (entityType === "announcements") revalidatePath("/sitemap.xml");
         if (entityType === "events" || entityType === "worship_services") revalidatePath("/kegiatan");
         if (entityType === "schedules") revalidatePath("/sekolah-sabat");
         if (entityType === "church_people" || entityType === "church_assignments") revalidatePath("/tentang-kami/pelayan-jemaat", "layout");

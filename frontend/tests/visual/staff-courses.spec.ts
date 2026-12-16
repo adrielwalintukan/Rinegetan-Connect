@@ -317,6 +317,7 @@ test('status dropdown supports keyboard selection, Escape preserves parent modal
   // Exercise the same shared dropdown inside the existing generic CMS modal.
   await page.getByRole('button',{name:'Pengumuman',exact:true}).click();
   await page.getByRole('button',{name:'Tambah Pengumuman',exact:true}).click();
+  await page.getByRole('button',{name:'Tulis pengumuman baru',exact:true}).click();
   const modal=page.getByRole('dialog');
   await modal.locator('button[aria-haspopup="listbox"]').last().click();
   await expect(modal.getByRole('listbox')).toBeVisible();

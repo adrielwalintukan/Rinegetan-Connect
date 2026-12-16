@@ -2,9 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, CheckCircle2, Copy, CopyPlus, Edit3, MapPin, Plus, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, CheckCircle2, Copy, Send, CopyPlus, Edit3, MapPin, Plus, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import { ContentStatusBadge } from "./ContentStatusBadge";
 import { DeleteConfirmationDialog } from "./DeleteConfirmationDialog";
+import { GroupPostDialog, type GroupPostSource } from "./GroupPostDialog";
 import { WorshipServiceDialog, type WorshipDraft } from "./WorshipServiceDialog";
 import { clientErrorMessage } from "@/lib/api/errors";
 import { witaToday } from "@/lib/staff/dashboard-stats";
@@ -18,6 +19,7 @@ import type { MediaAsset } from "@/types/media";
 
 interface Props {
   initialServices: WorshipService[];
+  setServices: React.Dispatch<React.SetStateAction<WorshipService[]>>;
   permissions: string[];
   error?: string | null;
   onNotification: (type: "success" | "error", message: string) => void;
@@ -33,16 +35,16 @@ async function post(path: string, body: object) {
   return json;
 }
 
-export function WorshipServiceManager({ initialServices, permissions, error, onNotification, mediaAssets = [] }: Props) {
+export function WorshipServiceManager({ initialServices: services, setServices, permissions, error, onNotification, mediaAssets = [] }: Props) {
   const canEdit = can(permissions, "ibadah.kelola");
   const router = useRouter();
-  const [services, setServices] = useState<WorshipService[]>(initialServices);
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
   const [type, setType] = useState("all");
   const [editing, setEditing] = useState<WorshipDraft | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<WorshipService | null>(null);
   const [busy, setBusy] = useState(false);
+  const [posting, setPosting] = useState<GroupPostSource | null>(null);
 
   const today = witaToday();
   const duplicates = useMemo(() => possibleDuplicates(services), [services]);
@@ -144,6 +146,7 @@ export function WorshipServiceManager({ initialServices, permissions, error, onN
                 <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
                   <button type="button" onClick={() => copy(service)} className={`${action} bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}><Copy className="h-4 w-4" aria-hidden="true" />Salin teks WhatsApp</button>
                   {canEdit && <>
+                  {service.status === "published" && <button type="button" onClick={() => setPosting({ table: "worship_services", id: service.id, title: `${serviceTitle(service)}, ${formatServiceDate(service.service_date)}` })} className={`${action} bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}><Send className="h-4 w-4" aria-hidden="true" />Kirim ke grup</button>}
                   <button type="button" disabled={busy} onClick={() => open(duplicateForNextWeek(service))} className={`${action} text-navy hover:bg-slate-100`}><CopyPlus className="h-4 w-4" aria-hidden="true" />Duplikat ke minggu berikut</button>
                   <button type="button" disabled={busy} onClick={() => open(service)} className={`${action} text-navy hover:bg-slate-100`}><Edit3 className="h-4 w-4" aria-hidden="true" />Edit</button>
                   {service.status !== "published" && <button type="button" disabled={busy} onClick={() => setStatus(service, "published")} className={`${action} text-emerald-800 hover:bg-emerald-50`}><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Terbitkan</button>}
@@ -163,6 +166,7 @@ export function WorshipServiceManager({ initialServices, permissions, error, onN
           mediaAssets={mediaAssets} groupSuggestions={smallGroupSuggestions(services)}
           onClose={() => { setFormOpen(false); setEditing(null); }} onSave={save} />
       )}
+      <GroupPostDialog source={posting} onClose={() => setPosting(null)} onNotification={onNotification} />
       <DeleteConfirmationDialog isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={remove}
         itemTitle={deleting ? `${serviceTitle(deleting)}, ${formatServiceDate(deleting.service_date)}` : ""}
         entityName="Jadwal Pelayanan" isDeleting={busy} />

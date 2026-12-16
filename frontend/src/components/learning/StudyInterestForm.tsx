@@ -15,7 +15,7 @@ type Field = "name" | "contact" | "message" | "consent" | "turnstile";
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const inputClass = "mt-2 block min-h-11 w-full rounded-lg border border-navy/20 bg-white px-4 py-2 text-base text-navy focus:border-navy focus:outline-none focus:ring-2 focus:ring-sabbath-500 aria-[invalid=true]:border-red-600";
 
-// Copy disahkan pemilik project atas nama gereja pada 2026-10-29 (consent version 2026-10-29).
+// Copy disetujui pemilik project atas nama gereja pada 2026-12-11 (consent version 2026-12-11-wa).
 export function StudyInterestForm() {
   const [values, setValues] = useState({ name: "", contact: "", message: "", consent: false, website: "" });
   const [token, setToken] = useState("");
@@ -80,7 +80,7 @@ export function StudyInterestForm() {
     <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onLoad={renderWidget} onReady={renderWidget} />
     <div className="mt-4 max-w-2xl space-y-2 text-sm leading-relaxed text-slate-600">
       <p>Data ini hanya dipakai Admin gereja untuk menghubungi Anda tentang belajar Alkitab bersama, dan tidak dibagikan kepada pihak lain.</p>
-      <p>Data disimpan paling lama 24 bulan, lalu dihapus.</p>
+      <p>Data diteruskan lewat WhatsApp kepada pelayan yang bertugas dan disimpan di sistem paling lama 24 bulan, lalu dihapus. Pelayan diminta menghapus pesan WhatsApp setelah ditindaklanjuti.</p>
     </div>
     {formError && <div ref={alertRef} tabIndex={-1} role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{formError}</div>}
     <div role="status" className="mt-6 empty:hidden">{success && <p className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{success}</p>}</div>

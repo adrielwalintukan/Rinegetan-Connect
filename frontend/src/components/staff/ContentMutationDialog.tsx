@@ -172,6 +172,8 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
             />
           </div>
 
+          {entityType === "announcements" && <p className="text-xs text-slate-500">Judul tampil besar di beranda.</p>}
+
           {/* Schedule specific: day_of_week, times, and location */}
           {entityType === "schedules" && (
             <>
@@ -287,7 +289,7 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
           {entityType !== "schedules" && (
           <div>
             <label htmlFor="content-summary" className={LABEL}>
-              Ringkasan Singkat
+              Ringkasan
             </label>
             <textarea
               id="content-summary"
@@ -299,7 +301,7 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
               rows={2}
               className={FIELD}
             />
-            <p className="mt-1 text-xs text-slate-500">Tampil di kartu daftar. Maksimal 500 karakter.</p>
+            <p className="mt-1 text-xs text-slate-500">Tulis 1–2 kalimat untuk kartu di daftar. Maksimal 500 karakter.</p>
           </div>
           )}
 
@@ -316,12 +318,38 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
                 rows={4}
                 className={FIELD}
               />
+              {entityType === "announcements" && <p className="mt-1 text-xs text-slate-500">Tulis seluruh pesan untuk halaman detail. Pisahkan paragraf dengan baris kosong.</p>}
             </div>
+          )}
+
+          {entityType === "events" && (
+            <label className="flex items-center gap-3 text-sm font-semibold text-navy">
+              <input type="checkbox" checked={formData.announce === true}
+                onChange={e => setFormData({ ...formData, announce: e.target.checked })} />
+              Jadikan pengumuman (tampil di sorotan beranda)
+            </label>
+          )}
+          {entityType === "announcements" && (
+            <>
+              <FlyerField
+                value={String(formData.cover_asset_id || "")}
+                onChange={(assetId) => setFormData((prev) => ({ ...prev, cover_asset_id: assetId }))}
+                assets={mediaAssets}
+                title={String(formData.title || "")}
+                disabled={isSaving}
+              />
+              <div>
+                <label htmlFor="visible-until" className={LABEL}>Tampil sampai{OPTIONAL}</label>
+                <input id="visible-until" name="visible_until" type="date" className={FIELD}
+                  value={String(formData.visible_until || "")} onChange={handleChange} />
+                <p className="mt-1 text-xs text-slate-500">Kosongkan untuk tampil hingga 30 hari setelah terbit. Tanggal mengikuti WITA.</p>
+              </div>
+            </>
           )}
 
           {/* Status Selection */}
           <SelectDropdown
-            label="Tampilkan di situs?"
+            label={entityType === "announcements" ? "Status" : "Tampilkan di situs?"}
             name="status"
             value={String(formData.status || "draft")}
             onChange={(val) => setFormData((prev) => ({ ...prev, status: val }))}
@@ -331,6 +359,17 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
               { value: "archived", label: "Arsip", description: "Disembunyikan dari rute publik aktif" },
             ]}
           />
+
+          {entityType === "announcements" && (
+            <>
+              <p className="text-xs text-slate-500">Pilih Terbit agar pengumuman dapat dibaca jemaat.</p>
+              <div className="rounded-xl bg-navy p-5 text-white [overflow-wrap:anywhere]">
+                <p className="font-mono text-xs uppercase tracking-widest text-sabbath-400">Pratinjau sorotan · Pengumuman</p>
+                <p className="my-2 font-serif text-3xl italic">{String(formData.title || "Judul pengumuman")}</p>
+                <p className="text-xs">{new Date(String(formData.published_at || new Date().toISOString())).toLocaleDateString("id-ID", { timeZone: "Asia/Makassar", dateStyle: "long" })}</p>
+              </div>
+            </>
+          )}
 
           {/* Stays reachable above the keyboard on phones. */}
           <div className="sticky bottom-0 -mx-5 -mb-8 flex items-center justify-end gap-2 border-t border-slate-100 bg-white px-5 py-3 sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:px-0 sm:pt-3">

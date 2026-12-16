@@ -1,4 +1,6 @@
 // frontend/src/app/api/minat-belajar/route.ts
+import { after } from "next/server";
+import { notifyStaff } from "@/lib/whatsapp/notify";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { publicErrorMessage } from "@/lib/api/errors";
 import { StudyInterestError, clientIp, hashFormIp, readFormBody, submitStudyInterest, verifyTurnstile } from "@/lib/forms/study-interest";
@@ -27,8 +29,11 @@ export async function POST(request: Request): Promise<Response> {
       return data === true;
     },
     insertLead: async (row) => {
-      const { error } = await admin.from("study_interest_leads").insert(row);
+      const id = crypto.randomUUID();
+      const { error } = await admin.from("study_interest_leads").insert({ ...row, id });
       if (error) throw error;
+      // A scheduler failure must not turn a stored submission into a 500.
+      try { after(() => notifyStaff(admin, "study_interest_leads", { ...row, id, created_at: new Date().toISOString() })); } catch { /* ignore */ }
     },
   });
   return Response.json(result.body, { status: result.status });

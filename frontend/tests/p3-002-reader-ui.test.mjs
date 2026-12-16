@@ -58,9 +58,13 @@ test('desktop nav and Hero CTA point at reader and ministry cards link to live s
 });
 test('home announcement uses the Pengumuman Jemaat wording and joins the navy marquee zone',()=>{
  const load=tsxLoader();
- const banner=render(React.createElement(load('src/components/sections/AnnouncementBanner.tsx').AnnouncementBanner,{announcements:[{id:'1',title:'Ibadah Doa',body:'MC: Ztr. A.',created_at:'2026-10-14T10:00:00Z'}]}));
+ const banner=render(React.createElement(load('src/components/sections/AnnouncementBanner.tsx').AnnouncementBanner,{announcements:[{id:'1',kind:'ibadah',href:'/kegiatan#ibadah-1',title:'Ibadah Doa',body:'MC: Ztr. A.',created_at:'2026-10-14T10:00:00Z'}]}));
  assert.match(banner,/Pengumuman Jemaat/);assert.doesNotMatch(banner,/Warta/);
  assert.match(banner,/aria-label="Pengumuman jemaat terbaru"/);assert.match(banner,/bg-navy/);
+ assert.match(banner,/href="\/kegiatan#ibadah-1"/);
+ assert.match(banner,/aria-live="polite"/);
+ assert.doesNotMatch(banner,/MC:|<button/);
+ assert.match(banner,/Semua pengumuman/);
  const marquee=render(React.createElement(load('src/components/sections/SabbathMarquee.jsx').SabbathMarquee));
  assert.match(marquee,/aria-label="Pengumuman jemaat"/);assert.match(marquee,/bg-navy/);
 });

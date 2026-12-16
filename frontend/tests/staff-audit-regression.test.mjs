@@ -97,6 +97,8 @@ function dashboard(role, initialTab) {
   const nullComponent = () => null;
   const { StaffDashboard } = loadTsx("src/components/staff/StaffDashboard.tsx", {
     "next/navigation": { useRouter: () => ({ refresh() {} }) },
+    "@/components/ui/modal": { Modal: nullComponent },
+    "@/lib/staff/announcement-sources.mjs": require(resolve(root, "src/lib/staff/announcement-sources.mjs")),
     "./CourseManager": { CourseManager: nullComponent },
     "./ContentFilterBar": { ContentFilterBar: nullComponent },
     "./ContentTable": { ContentTable: nullComponent },
@@ -113,6 +115,7 @@ function dashboard(role, initialTab) {
     "./StaffSidebar": loadTsx("src/components/staff/StaffSidebar.tsx", { "@/components/identity/AdventistSymbol": { AdventistSymbol: nullComponent } }),
     "./DashboardOverview": { DashboardOverview: () => React.createElement("p", null, "Ringkasan dashboard") },
     "./WorshipServiceManager": { WorshipServiceManager: nullComponent },
+    "./WhatsAppManager": { WhatsAppManager: nullComponent },
     "./ServantManager": { ServantManager: nullComponent },
     "./PushDeliveryPanel": { PushDeliveryPanel: nullComponent },
     "./StaffTopbar": { StaffTopbar: nullComponent },

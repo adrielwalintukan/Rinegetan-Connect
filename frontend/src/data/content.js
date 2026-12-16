@@ -35,6 +35,7 @@ export const CHURCH = {
 export const NAV_LINKS = [
     { label: "Beranda", href: "/", testId: "nav-link-beranda" },
     { label: "Tentang Kami", href: "/tentang-kami", testId: "nav-link-tentang-kami" },
+    { label: "Pengumuman", href: "/pengumuman", testId: "nav-link-pengumuman" },
     { label: "Kegiatan", href: "/kegiatan", testId: "nav-link-kegiatan" },
     { label: "Media", href: "/media", testId: "nav-link-media" },
     { label: "Pelayanan", href: "/pelayanan", testId: "nav-link-pelayanan" },
@@ -77,7 +78,7 @@ export const NAV_GROUPS = [
         label: "Ibadah & Belajar",
         links: [navLink("/sekolah-sabat"), { label: "Pelajari Alkitab", href: "/pelajari-alkitab", testId: "nav-link-pelajari-alkitab" }],
     },
-    { id: "kegiatan-media", label: "Kegiatan & Media", links: ["/kegiatan", "/media"].map(navLink) },
+    { id: "kegiatan-media", label: "Kegiatan & Media", links: ["/kegiatan", "/pengumuman", "/media"].map(navLink) },
 ];
 
 export const SABBATH = {

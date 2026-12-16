@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { homeHighlights } from "@/lib/public/announcements.mjs";
 import HomePage from "@/components/pages/HomePage";
 import {
-  getPublishedAnnouncements,
+  getAnnouncementFeed,
   getPublishedEvents,
   getPublicMediaAssets,
   getPublishedSchedules,
@@ -26,18 +27,20 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
+  const agenda = getPublishedEvents();
+  const services = getUpcomingWorshipServices();
   const [announcements, events, sectionMedia, photos, worship, schedules] = await Promise.all([
-    getPublishedAnnouncements(),
-    getPublishedEvents(),
+    getAnnouncementFeed(agenda, services),
+    agenda,
     getSiteSectionMedia(),
     getPublicMediaAssets(),
-    getUpcomingWorshipServices(),
+    services,
     getPublishedSchedules(),
   ]);
 
   return (
     <HomePage
-      announcements={announcements}
+      announcements={homeHighlights(announcements)}
       events={events}
       sectionMedia={sectionMedia}
       photos={photos}

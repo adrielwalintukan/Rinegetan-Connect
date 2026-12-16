@@ -10,7 +10,7 @@ type Field = "name" | "contact" | "request" | "consent" | "turnstile";
 const EMPTY = { name: "", contact: "", request: "", wantsContact: false, consent: false, website: "" };
 const inputClass = "mt-2 block min-h-11 min-w-0 w-full rounded-lg border border-navy/20 bg-white px-4 py-2 text-base text-navy focus:border-navy focus:outline-none focus:ring-2 focus:ring-sabbath-500 aria-[invalid=true]:border-red-600";
 
-// Copy is a draft (consent version draft-2026-11-02) awaiting church approval before production.
+// Owner approved this consent copy and version (2026-12-11-wa) on 2026-12-11.
 export function PrayerRequestForm() {
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -64,7 +64,7 @@ export function PrayerRequestForm() {
     <Script src={TURNSTILE_SCRIPT} strategy="afterInteractive" onLoad={renderWidget} onReady={renderWidget} />
     <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
       <p>Permohonan doa hanya dibaca Admin gereja untuk didoakan dan, bila Anda minta, untuk menghubungi Anda. Permohonan tidak dipublikasikan dan tidak dibagikan kepada pihak lain.</p>
-      <p>Nama dan kontak boleh dikosongkan. Data disimpan paling lama 24 bulan, lalu dihapus.</p>
+      <p>Nama dan kontak boleh dikosongkan. Data diteruskan lewat WhatsApp kepada pelayan yang bertugas dan disimpan di sistem paling lama 24 bulan, lalu dihapus. Pelayan diminta menghapus pesan WhatsApp setelah ditindaklanjuti.</p>
     </div>
     {formError && <div ref={alertRef} tabIndex={-1} role="alert" className="mt-6 break-words rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{formError}</div>}
     <div role="status" className="mt-6 break-words empty:hidden">{success && <p className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{success}</p>}</div>

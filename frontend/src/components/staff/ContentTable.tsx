@@ -1,9 +1,11 @@
 "use client";
 
-import React from "react";
-import { Edit, Trash2, CheckCircle2, Archive, RefreshCw } from "lucide-react";
+import React, { useState } from "react";
+import { Edit, Trash2, CheckCircle2, Archive, RefreshCw, Send } from "lucide-react";
+import { GroupPostDialog, type GroupPostSource } from "./GroupPostDialog";
 import { ContentStatusBadge } from "./ContentStatusBadge";
 import type { ContentStatus } from "@/types/content";
+import { isActive } from "@/lib/public/announcements.mjs";
 import { can, ENTITY_MODULE } from "@/lib/staff/permissions";
 
 export interface ContentItem {
@@ -11,6 +13,9 @@ export interface ContentItem {
   title?: string;
   name?: string;
   slug: string;
+  source?: "events" | "worship_services";
+  kind?: string;
+  when?: string;
   status: ContentStatus;
   category?: string;
   summary?: string;
@@ -29,9 +34,11 @@ interface ContentTableProps {
   permissions: string[];
   entityType: "announcements" | "events" | "schedules";
   onStatusChange: (id: string, newStatus: ContentStatus) => void;
+  onRevoke?: (item: ContentItem) => void;
   onEdit: (item: ContentItem) => void;
   onDeletePrompt: (item: ContentItem) => void;
   isLoading?: boolean;
+  onNotification?: (type: "success" | "error", message: string) => void;
 }
 
 export const ContentTable: React.FC<ContentTableProps> = ({
@@ -39,10 +46,13 @@ export const ContentTable: React.FC<ContentTableProps> = ({
   permissions,
   entityType,
   onStatusChange,
+  onRevoke,
   onEdit,
   onDeletePrompt,
   isLoading,
+  onNotification,
 }) => {
+  const [posting, setPosting] = useState<GroupPostSource | null>(null);
   const canEdit = can(permissions, `${ENTITY_MODULE[entityType]}.kelola`);
   const canDelete = can(permissions, `${ENTITY_MODULE[entityType]}.hapus`);
   if (items.length === 0) {
@@ -59,6 +69,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
   const getDisplayName = (item: ContentItem) => item.title || item.name || "Tanpa Judul";
 
   const getSubMeta = (item: ContentItem) => {
+    if (entityType === "announcements") return [item.kind || "Pengumuman", item.when].filter(Boolean).join(" · ");
     if (entityType === "schedules") {
       const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabat"];
       const dayName = item.day_of_week !== undefined ? days[item.day_of_week] : "";
@@ -86,7 +97,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
           </thead>
           <tbody className="block divide-y divide-slate-100 md:table-row-group">
             {items.map((item) => (
-              <tr key={item.id} className="block space-y-2 p-4 transition-colors hover:bg-slate-50/70 md:table-row md:space-y-0 md:p-0">
+              <tr key={`${item.source || entityType}-${item.id}`} className="block space-y-2 p-4 transition-colors hover:bg-slate-50/70 md:table-row md:space-y-0 md:p-0">
                 <td className="block md:table-cell md:px-6 md:py-4">
                   <p className="font-semibold text-slate-900">{getDisplayName(item)}</p>
                 </td>
@@ -95,9 +106,18 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                 </td>
                 <td className="block md:table-cell md:px-6 md:py-4">
                   <ContentStatusBadge status={item.status} />
+                  {entityType === "announcements" && item.status === "published" && (
+                    <span className="ml-2 text-slate-700">{isActive(item) ? "Aktif" : "Kedaluwarsa"}</span>
+                  )}
                 </td>
                 <td className="block pt-1 md:table-cell md:px-6 md:py-4 md:text-right">
                   <div className="flex flex-wrap items-center gap-1.5 md:justify-end">
+                    {item.source ? (
+                      can(permissions, `${ENTITY_MODULE[item.source]}.kelola`) && (
+                        <button type="button" disabled={isLoading} className="min-h-11 rounded-xl bg-amber-50 px-3 font-semibold text-amber-900"
+                          onClick={() => onRevoke?.(item)}>Cabut dari pengumuman</button>
+                      )
+                    ) : <>
                     {/* Status lifecycle actions */}
                     {canEdit && item.status === "draft" && (
                       <button
@@ -109,6 +129,19 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Terbitkan</span>
+                      </button>
+                    )}
+
+                    {entityType === "announcements" && canEdit && item.status === "published" && onNotification && (
+                      <button
+                        type="button"
+                        onClick={() => setPosting({ table: "announcements", id: item.id, title: getDisplayName(item) })}
+                        disabled={isLoading}
+                        aria-label={`Kirim ${getDisplayName(item)} ke grup WhatsApp`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 min-h-11 px-3 text-xs font-semibold md:min-h-0 md:px-2.5 md:py-1 text-emerald-700 hover:bg-emerald-100"
+                      >
+                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Kirim ke grup</span>
                       </button>
                     )}
 
@@ -163,6 +196,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     )}
+                    </>}
                   </div>
                 </td>
               </tr>
@@ -170,6 +204,7 @@ export const ContentTable: React.FC<ContentTableProps> = ({
           </tbody>
         </table>
       </div>
+      {onNotification && <GroupPostDialog source={posting} onClose={() => setPosting(null)} onNotification={onNotification} />}
     </div>
   );
 };

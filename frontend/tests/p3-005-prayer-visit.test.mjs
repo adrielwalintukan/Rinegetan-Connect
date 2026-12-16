@@ -43,6 +43,10 @@ test("prayer honeypot stores nothing", async () => {
 });
 
 test("makassarToday uses WITA, not UTC", () => assert.equal(makassarToday(NOW), "2026-11-07"));
+test("prayer and visit consent versions are the 2026-12-11-wa copy", () => {
+  assert.equal(PRAYER_CONSENT_VERSION, "2026-12-11-wa");
+  assert.equal(VISIT_CONSENT_VERSION, "2026-12-11-wa");
+});
 test("visit stores date and party size with visit rate keys", async () => {
   const d = deps();
   const res = await submitVisit({ ...visitInput(), visitDate: "2026-11-07", partySize: 4, message: "Bersama keluarga" }, d);

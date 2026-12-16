@@ -94,7 +94,7 @@ Offline materi tetap tertutup: reader Sekolah Sabat dan `/pelajari-alkitab` bera
 
 ## Batas fase
 
-Phase 2 tidak menjalankan form pastoral, pelajaran Sekolah Sabat dari API, PWA, push, maupun WhatsApp. Batas ini mencegah fondasi CMS menjadi terlalu lebar sebelum keamanan, migrasi, dan operasi konten stabil.
+Phase 2 tidak menjalankan form pastoral, pelajaran Sekolah Sabat dari API, PWA, push, maupun WhatsApp. Batas ini mencegah fondasi CMS menjadi terlalu lebar sebelum keamanan, migrasi, dan operasi konten stabil. Bagian WhatsApp pada kalimat di atas digantikan keputusan pemilik 11-12-2026: WhatsApp lewat WAHA yang berjalan di laptop pemilik (Podman), dihubungkan ke Vercel lewat Tailscale Funnel, dengan modul klien `frontend/src/lib/whatsapp/client.mjs` ([spec WAHA](../superpowers/specs/2026-12-11-whatsapp-waha-design.md)).
 
 ## Reader Alkitab P3-002
 

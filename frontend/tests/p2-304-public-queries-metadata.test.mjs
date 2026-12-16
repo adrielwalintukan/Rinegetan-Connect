@@ -11,6 +11,7 @@ test("P2-304 public queries module exists and exports required functions", async
   assert.ok(existsSync(queriesPath), "queries.mjs should exist");
 
   const queriesModule = await import(`file://${queriesPath}`);
+  assert.equal(typeof queriesModule.getAnnouncementFeed, "function");
   assert.equal(typeof queriesModule.getPublishedAnnouncements, "function");
   assert.equal(typeof queriesModule.getPublishedEvents, "function");
   assert.equal(typeof queriesModule.getPublishedSchedules, "function");
@@ -57,6 +58,7 @@ test("P2-304 triggerPublicRevalidation invokes correct cache tags and route path
   assert.ok(revalidatedTags.includes("public-content"), "Must invalidate public-content tag");
   assert.ok(revalidatedTags.includes("public-events"), "Must invalidate public-events tag");
   assert.ok(revalidatedPaths.includes("/"), "Must revalidate homepage");
+  assert.ok(revalidatedPaths.includes("/pengumuman"));
   assert.ok(revalidatedPaths.includes("/kegiatan"), "Must revalidate /kegiatan");
 });
 
@@ -93,11 +95,12 @@ test("P2-304 EmptyState component exists and declares visual properties", () => 
   assert.ok(emptyStateSource.includes("testId"), "Must support testId");
 });
 
-test("P2-304 all 7 public routes declare SEO metadata", () => {
+test("P2-304 public landing pages declare SEO metadata", () => {
   const publicRoutes = [
     "src/app/(public)/page.tsx",
     "src/app/(public)/tentang-kami/page.tsx",
     "src/app/(public)/kegiatan/page.tsx",
+    "src/app/(public)/pengumuman/page.tsx",
     "src/app/(public)/media/page.tsx",
     "src/app/(public)/pelayanan/page.tsx",
     "src/app/(public)/sekolah-sabat/page.tsx",
@@ -125,10 +128,12 @@ test("P2-304 every public page declares its own canonical and og:url", () => {
     "src/app/(public)/page.tsx",
     "src/app/(public)/tentang-kami/page.tsx",
     "src/app/(public)/kegiatan/page.tsx",
+    "src/app/(public)/pengumuman/page.tsx",
     "src/app/(public)/media/page.tsx",
     "src/app/(public)/pelayanan/page.tsx",
     "src/app/(public)/sekolah-sabat/page.tsx",
     "src/app/(public)/kontak/page.tsx",
+    "src/app/(public)/pengumuman/[slug]/page.tsx",
     "src/app/(public)/pelajari-alkitab/page.tsx",
     "src/app/(public)/pelajari-alkitab/[courseSlug]/page.tsx",
     "src/app/(public)/pelajari-alkitab/[courseSlug]/[lessonSlug]/page.tsx",
@@ -199,4 +204,49 @@ test("P2-304 site ships a favicon and Church structured data built from verified
     contentSource.includes("https://www.facebook.com/RinegetanSDAC/"),
     "CHURCH.socials must include verified official Facebook page"
   );
+});
+
+function coverClient({ rows, assets, fail = false }) {
+  return {
+    from(table) {
+      const q = {
+        select: () => q,
+        eq: () => q,
+        order: () => q,
+        in: () => (fail ? Promise.reject(new Error("boom")) : Promise.resolve({ data: assets })),
+        then: (res) => res({ data: rows, error: null }),
+      };
+      return table === "media_assets" ? { select: () => q } : q;
+    },
+  };
+}
+
+test("announcements get image_url, alt and size from the cover asset; no cover gives null", async () => {
+  const { getPublishedAnnouncements } = await import("../src/lib/public/queries.mjs");
+  const rows = [
+    { id: "a1", title: "Dengan flyer", cover_asset_id: "m1" },
+    { id: "a2", title: "Tanpa flyer", cover_asset_id: null },
+    { id: "a3", title: "Aset tersembunyi", cover_asset_id: "m-hidden" },
+  ];
+  const assets = [{ id: "m1", storage_path: "flyer/a.jpg", alt_text: "Flyer ibadah", width: 800, height: 1000 }];
+  const out = await getPublishedAnnouncements(coverClient({ rows, assets }));
+  assert.match(out[0].image_url, /flyer\/a\.jpg$/);
+  assert.equal(out[0].image_alt, "Flyer ibadah");
+  assert.equal(out[0].image_width, 800);
+  assert.equal(out[1].image_url, null);
+  assert.equal(out[2].image_url, null, "asset hidden by RLS must not produce a URL");
+});
+
+test("attachCoverUrls returns rows untouched when the lookup fails; events keep their shape", async () => {
+  const { attachCoverUrls } = await import("../src/lib/public/queries.mjs");
+  const rows = [{ id: "e1", cover_asset_id: "m1" }];
+  const origWarn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.deepEqual(await attachCoverUrls(coverClient({ assets: [], fail: true }), rows), rows);
+  } finally {
+    console.warn = origWarn;
+  }
+  const [ev] = await attachCoverUrls(coverClient({ assets: [{ id: "m1", storage_path: "x/y.jpg", alt_text: "a", width: 1, height: 2 }] }), rows);
+  assert.deepEqual(Object.keys(ev).sort(), ["cover_asset_id", "id", "image_url"]);
 });

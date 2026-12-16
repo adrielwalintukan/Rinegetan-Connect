@@ -2,6 +2,11 @@ import type { MetadataRoute } from "next";
 import { getPublicCourses, getPublicCourseLessons } from "@/lib/courses/public-queries";
 import { SERVANTS_BASE, SERVANT_PAGES } from "@/data/content";
 
+import { getPublishedAnnouncements } from "@/lib/public/queries";
+import { isActive } from "@/lib/public/announcements.mjs";
+
+export const revalidate = 60;
+
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://gmahkrinegetan.web.id").replace(/\/$/, "");
 
 const publicRoutes = [
@@ -11,6 +16,7 @@ const publicRoutes = [
   ...SERVANT_PAGES.map((page: { href: string }) => page.href),
   "/sekolah-sabat",
   "/kegiatan",
+  "/pengumuman",
   "/pelayanan",
   "/media",
   "/kontak",
@@ -27,6 +33,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = publicRoutes.map((route) => ({
     url: `${siteUrl}${route}`,
   }));
+
+  for (const note of await getPublishedAnnouncements()) {
+    if (isActive(note)) entries.push({
+      url: `${siteUrl}/pengumuman/${note.slug}`,
+      lastModified: toLastModified(note.updated_at ?? note.published_at),
+    });
+  }
 
   try {
     const courses = await getPublicCourses();

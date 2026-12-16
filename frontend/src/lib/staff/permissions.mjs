@@ -37,6 +37,8 @@ export const TAB_PERMISSION = {
   audit: "audit.lihat",
   staff: "staf.kelola",
   akses: "hak_akses.kelola",
+  // Superadmin only: only the admin role holds hak_akses.kelola, so no new code is needed.
+  whatsapp: "hak_akses.kelola",
 };
 
 /** Throws an error with code "forbidden" unless the right is held. @param {string[]} permissions @param {string} code */

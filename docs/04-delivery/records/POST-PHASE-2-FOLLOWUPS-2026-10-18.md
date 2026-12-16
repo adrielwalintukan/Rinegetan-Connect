@@ -69,7 +69,7 @@ Pembaruan ini menambahkan keputusan pemilik dan hasil rilis sesudah 18 Oktober. 
 | 4 | Leaked-password protection | Tidak berubah: tidak tersedia pada paket Free | — |
 | 5 | Region fungsi `sin1` | Diterapkan production 23 Oktober; rute dinamis teramati `sin1::sin1` | [OPS-001](OPS-001-2026-10-23.md) |
 | 6 | Cleanup Storage saat hard delete dan toggle unduhan album | Kode merge (PR #38) dan dirilis 23 Oktober; migration audit album diterapkan. Orphan historis kondisional: inventaris baca-saja dahulu, pembersihan hanya atas persetujuan | OPS-007 (#67) |
-| 7 | Consent media "Global Youth Day" | Sudah Draft sejak 18 Oktober; review bukti izin masih menunggu pemilik | OPS-006 (#66) |
+| 7 | Consent media "Global Youth Day" | Sudah Draft sejak 18 Oktober; review bukti izin masih menunggu pemilik | OPS-006 (#66); pembaruan 15 Desember 2026: keputusan tetap Draft, lihat [OPS-006-2026-12-15.md](OPS-006-2026-12-15.md) |
 | 8 | Penomoran Sprint 5 | Tidak berubah: selaras dengan backlog | — |
 | 9 | Upgrade Supabase CLI | Opsional, tetap pin `2.117.0` | OPS-008 (#74) |
 | 10 | Tag rilis `v2.0.0` | Tag anotasi lokal ada; belum dipublikasikan ke remote | OPS-005 (#65) |
