@@ -8,11 +8,12 @@ export function parseContacts(input) {
   if (!Array.isArray(input) || input.length > MAX_CONTACTS) throw new PublicInputError("Daftar petugas tidak valid.");
   const rows = [];
   input.forEach((item, position) => {
+    const raw = String(item?.phone ?? "").trim();
+    if (!raw) return;
     const role = String(item?.role ?? "").trim();
     const name = String(item?.name ?? "").trim();
     if (role.length < 1 || role.length > 80 || name.length < 1 || name.length > 120) throw new PublicInputError("Peran dan nama petugas wajib diisi.");
-    const raw = String(item?.phone ?? "").trim();
-    if (raw) rows.push({ role, name, phone: normalizePhone(raw), position });
+    rows.push({ role, name, phone: normalizePhone(raw), position });
   });
   return rows;
 }

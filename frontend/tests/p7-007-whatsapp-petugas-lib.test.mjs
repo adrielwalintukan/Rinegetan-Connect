@@ -34,7 +34,8 @@ test("parseContacts normalises, skips empty phones, rejects bad input", () => {
   assert.throws(() => parseContacts([{ role: "Doa", name: "Uji", phone: "021555" }]), /Nomor WhatsApp tidak valid\./);
   assert.throws(() => parseContacts(Array.from({ length: 41 }, () => ({ role: "R", name: "N", phone: "" }))));
   assert.throws(() => parseContacts("x"));
-  assert.throws(() => parseContacts([{ role: "", name: "N", phone: "" }]));
+  assert.deepEqual(parseContacts([{ role: "Doa", name: "", phone: "" }, { role: "", name: "", phone: "  " }]), []);
+  assert.throws(() => parseContacts([{ role: "", name: "N", phone: "0812-3456-7890" }]));
 });
 
 test("groupByPhone merges roles per number, splits same names", () => {
