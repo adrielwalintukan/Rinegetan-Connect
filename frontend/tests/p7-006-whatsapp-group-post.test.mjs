@@ -263,7 +263,7 @@ test("invalid mode gets 400 and nothing is sent", async () => {
 
 test("GET returns reminderPreview", async () => {
   setup({ admin: fakeAdmin(), waha: null });
-  const json = await (await route.GET(new Request("http://127.0.0.1/x?source_table=announcements&source_id=a-1&mode=pengingat"))).json();
+  const json = await (await route.GET(new Request("http://127.0.0.1/x?source_table=announcements&source_id=a-1"))).json();
   assert.ok(json.reminderPreview.startsWith("📢 Mengingatkan kembali:"));
 });
 

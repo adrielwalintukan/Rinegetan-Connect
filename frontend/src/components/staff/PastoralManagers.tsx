@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { clientErrorMessage } from "@/lib/api/errors";
 import { formatAuditTimestamp, type AuditEntry } from "@/lib/staff/audit";
 import type { PastoralCounts, PrayerRequest, PrayerRequestStatus, VisitStatus, VisitSubmission } from "@/types/forms";
+import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { DeleteConfirmationDialog } from "./DeleteConfirmationDialog";
 import { DataTable, type Column } from "./DataTable";
 
@@ -32,19 +33,12 @@ type ManagerProps<T extends Row> = {
 
 const clamp = (text: ReactNode) => <p className="line-clamp-2 max-w-xs whitespace-pre-line">{text}</p>;
 
-export function PastoralManager<T extends Row>({ title, headingId, empty, endpoint, note = "Jangan menyalin isinya ke dokumen atau chat lain.", statusLabels, rows, error, extraColumns, nameExtra, detail }: ManagerProps<T>) {
+export function PastoralManager<T extends Row>({ title, empty, endpoint, note = "Jangan menyalin isinya ke dokumen atau chat lain.", statusLabels, rows, error, extraColumns, nameExtra, detail }: ManagerProps<T>) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [selected, setSelected] = useState<T | null>(null);
   const [now] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (!selected) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSelected(null); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selected]);
 
   async function changeStatus(id: string, status: string) {
     setBusyId(id); setActionError("");
@@ -76,10 +70,9 @@ export function PastoralManager<T extends Row>({ title, headingId, empty, endpoi
     {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
     {actionError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{actionError}</p>}
     {!error && <div className="mt-6"><DataTable rows={rows} rowKey={(row) => row.id} columns={columns} caption={title} empty={empty} /></div>}
-    {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setSelected(null)}>
-      <div role="dialog" aria-modal="true" aria-labelledby={`${headingId}-detail`} onClick={(e) => e.stopPropagation()}
-        className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-        <h3 id={`${headingId}-detail`} className="text-lg font-bold text-navy">{selected.name || "Tanpa nama"}</h3>
+    {selected && <Modal isOpen onClose={() => setSelected(null)} className={MODAL_BACKDROP} label={selected.name || "Tanpa nama"}>
+      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+        <h3 className="text-lg font-bold text-navy">{selected.name || "Tanpa nama"}</h3>
         <dl className="mt-3 space-y-1 text-sm text-slate-700">
           <div><dt className="inline font-semibold">Kontak: </dt><dd className="inline">{selected.contact || "Tanpa kontak"}</dd></div>
           <div><dt className="inline font-semibold">Masuk: </dt><dd className="inline">{dateFormat.format(new Date(selected.created_at))} WITA</dd></div>
@@ -88,7 +81,7 @@ export function PastoralManager<T extends Row>({ title, headingId, empty, endpoi
         <div className="mt-4 whitespace-pre-line text-sm text-slate-700">{detail(selected)}</div>
         <button type="button" autoFocus onClick={() => setSelected(null)} className="mt-6 min-h-11 rounded-xl bg-navy px-4 text-sm font-semibold text-white">Tutup</button>
       </div>
-    </div>}
+    </Modal>}
   </section>;
 }
 

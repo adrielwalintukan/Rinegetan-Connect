@@ -33,6 +33,21 @@ const primaryButton =
 const quietButton =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-navy transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 
+/** Next draft after a server response: saved or untouched roles take server data; only roles edited against `old` keep their draft. */
+export function mergeDraft(
+  prev: Record<string, string[]>,
+  old: Record<string, string[]>,
+  fresh: AccessData,
+  savedCodes: string[] = [],
+): Record<string, string[]> {
+  return Object.fromEntries(
+    fresh.roles.map((r) => {
+      const keep = !savedCodes.includes(r.code) && !sameSet(prev[r.code] ?? [], old[r.code] ?? []);
+      return [r.code, keep ? prev[r.code] : fresh.matrix[r.code] ?? []];
+    }),
+  );
+}
+
 /** Saves roles one by one, in order; stops at the first failure so later roles stay unsaved. */
 export async function saveDirtyRoles(
   dirty: AccessRole[],
@@ -86,8 +101,8 @@ export const AccessMatrix: React.FC<AccessData> = (initial) => {
     try {
       const fresh = await postAccess(body);
       setData(fresh);
-      // Keep unsaved ticks of roles that still exist.
-      setDraft((prev) => Object.fromEntries(fresh.roles.map((r) => [r.code, prev[r.code] ?? fresh.matrix[r.code] ?? []])));
+      // Keep unsaved ticks only of roles the user actually changed.
+      setDraft((prev) => mergeDraft(prev, data.matrix, fresh));
       setNames(Object.fromEntries(fresh.roles.map((r) => [r.code, r.name])));
       if (!fresh.roles.some((r) => r.code === mobileRole)) setMobileRole(fresh.roles.find((r) => r.code !== SUPERADMIN)?.code ?? SUPERADMIN);
       toast.success(success);
@@ -110,7 +125,7 @@ export const AccessMatrix: React.FC<AccessData> = (initial) => {
       );
       if (latest) {
         setData(latest);
-        setDraft((prev) => Object.fromEntries(latest.roles.map((r) => [r.code, saved.includes(r.code) ? latest.matrix[r.code] ?? [] : prev[r.code] ?? latest.matrix[r.code] ?? []])));
+        setDraft((prev) => mergeDraft(prev, data.matrix, latest, saved));
       }
       if (failed) toast.error(`Hak ${failed.name} belum tersimpan. Perubahan lain tetap ada.`);
       else toast.success("Hak akses disimpan.");

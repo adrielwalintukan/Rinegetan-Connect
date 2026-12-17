@@ -152,3 +152,16 @@ test("saveDirtyRoles saves in order and stops at the first failure", async () =>
   assert.deepEqual(called, ["r1", "r2"]);
   assert.deepEqual(result.latest.matrix, { r1: [] });
 });
+
+test("mergeDraft keeps only roles the user changed; untouched roles follow the server", () => {
+  const { mergeDraft } = load("src/components/staff/AccessMatrix.tsx");
+  const old = { editor: ["a"], tim_uji: ["a"], baru: [] };
+  const prev = { editor: ["a", "b"], tim_uji: ["a"], baru: [] }; // only editor edited
+  const fresh = { roles: [{ code: "editor" }, { code: "tim_uji" }, { code: "baru" }], matrix: { editor: ["a"], tim_uji: ["a", "z"], baru: ["q"] } };
+  const merged = mergeDraft(prev, old, fresh);
+  assert.deepEqual(merged.editor, ["a", "b"]); // dirty: draft kept
+  assert.deepEqual(merged.tim_uji, ["a", "z"]); // other admin's change not reverted
+  assert.deepEqual(merged.baru, ["q"]);
+  // Saved roles always take the server data, even if still dirty.
+  assert.deepEqual(mergeDraft(prev, old, fresh, ["editor"]).editor, ["a"]);
+});
