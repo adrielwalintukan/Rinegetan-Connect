@@ -84,7 +84,7 @@ Pemilik sering mengirim ulang info ibadah atau kegiatan ke grup jemaat dengan pe
   - Ukuran 10/25/50/100, default 10.
   - Menampilkan "1–10 dari 37", tombol Sebelumnya/Berikutnya, dan pilihan jumlah per halaman.
   - Disembunyikan bila baris ≤ 10.
-  - Halaman kembali ke 1 saat data atau filter berubah. Bila baris berkurang (mis. setelah hapus), halaman dijepit ke halaman terakhir yang ada.
+  - Halaman kembali ke 1 saat filter atau pencarian berubah. Saat data diperbarui, mis. setelah status diubah, halaman tetap. Bila baris berkurang (mis. setelah hapus), halaman dijepit ke halaman terakhir yang ada.
 - **Dipakai di:**
   - `ContentTable` (Pengumuman, Kegiatan), dengan filter dan pencarian yang ada tetap di atas tabel;
   - `AuditLogViewer`;
