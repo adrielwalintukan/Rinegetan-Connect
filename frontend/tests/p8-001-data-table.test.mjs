@@ -41,3 +41,27 @@ test("DataTable hides the pager for few rows and shows the empty text", () => {
   assert.doesNotMatch(few, /<select/);
   assert.match(render(0), /Belum ada data uji/);
 });
+
+test("AuditLogViewer pages its logs through DataTable", async () => {
+  const { createRequire } = await import("node:module");
+  const { resolve } = await import("node:path");
+  const require = createRequire(import.meta.url);
+  const { AuditLogViewer } = tsxLoader()("src/components/staff/AuditLogViewer.tsx", {
+    "@/lib/schedule-wita": require(resolve(process.cwd(), "src/lib/schedule-wita.mjs")),
+  });
+  const logs = Array.from({ length: 30 }, (_, i) => ({
+    id: `l${i}`, action: "announcements.created", entity_type: "announcements", entity_id: `e${i}`,
+    actor_id: null, changes: { title: `Judul ${i}` }, occurred_at: "2026-12-10T01:00:00Z",
+  }));
+  assert.match(renderToStaticMarkup(React.createElement(AuditLogViewer, { logs })), /1–10 dari 30/);
+});
+
+test("ContentTable and WhatsAppManager use DataTable", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = (f) => readFileSync(new URL(`../src/components/staff/${f}`, import.meta.url), "utf8");
+  assert.match(src("ContentTable.tsx"), /<DataTable/);
+  assert.match(src("ContentTable.tsx"), /resetKey=/);
+  assert.match(src("StaffDashboard.tsx"), /resetKey=\{`[^`]*currentFilter[^`]*searchQuery/);
+  assert.match(src("WhatsAppManager.tsx"), /<DataTable/);
+  assert.equal((src("WhatsAppManager.tsx").match(/<DataTable/g) || []).length, 2);
+});

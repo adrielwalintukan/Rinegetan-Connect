@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Plus, RotateCw, Send, Trash2 } from "lucide-react";
 import { clientErrorMessage } from "@/lib/api/errors";
+import { DataTable, type Column } from "./DataTable";
 
 export interface WhatsAppSettings { group_chat_id: string | null; group_name: string | null }
 export interface WhatsAppRecipient {
@@ -152,6 +153,36 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
 
   const nameOf = (id: string | null) => recipients.find((entry) => entry.id === id)?.name ?? "Penerima dihapus";
   const section = "space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm";
+  const recipientColumns: Column<WhatsAppRecipient>[] = [
+    { header: "Penerima", cell: (recipient) => <><span className="block font-semibold text-navy">{recipient.name}</span><span className="text-xs text-slate-600">{readablePhone(recipient.phone)}</span></> },
+    ...FLAGS.map(([flag, label]): Column<WhatsAppRecipient> => ({
+      header: label, className: "md:text-center",
+      cell: (recipient) => <input type="checkbox" className="h-5 w-5" aria-label={`${label} untuk ${recipient.name}`} checked={recipient[flag]} disabled={busy} onChange={(e) => patch(recipient, { [flag]: e.target.checked })} />,
+    })),
+    { header: "Aktif", className: "md:text-center", cell: (recipient) => <input type="checkbox" className="h-5 w-5" aria-label={`Aktif untuk ${recipient.name}`} checked={recipient.active} disabled={busy} onChange={(e) => patch(recipient, { active: e.target.checked })} /> },
+    {
+      header: "Tindakan", align: "right",
+      cell: (recipient) => (
+        <div className="flex gap-1 md:justify-end">
+          <button type="button" disabled={busy || !working} onClick={() => sendTest(recipient)} className={`${btn} text-navy hover:bg-slate-100`}><Send className="h-4 w-4" aria-hidden="true" />Kirim uji</button>
+          <button type="button" disabled={busy} onClick={() => remove(recipient)} aria-label={`Hapus ${recipient.name}`} className={`${btn} text-red-600 hover:bg-red-50`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+        </div>
+      ),
+    },
+  ];
+  const failureColumns: Column<WhatsAppFailure>[] = [
+    { header: "Pesan", cell: (failure) => <span className="font-semibold text-navy">{failure.kind === "petugas" ? `Petugas · ${failure.label ?? "Kontak dihapus"}` : `${SOURCES[failure.source_table ?? ""] ?? "Lainnya"} · ${nameOf(failure.recipient_id)}`}</span> },
+    { header: "Waktu", cell: (failure) => <>{new Date(failure.created_at).toLocaleString("id-ID", { timeZone: "Asia/Makassar", dateStyle: "medium", timeStyle: "short" })} WITA</> },
+    { header: "Galat", cell: (failure) => failure.error ? <span className="break-words text-red-700">{failure.error}</span> : "—" },
+    {
+      header: "Aksi", align: "right",
+      cell: (failure) => (
+        <button type="button" disabled={busy || !working} onClick={() => retry(failure)} className={`${btn} shrink-0 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 md:ml-auto`}>
+          <RotateCw className="h-4 w-4" aria-hidden="true" />Kirim ulang
+        </button>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-4">
@@ -230,67 +261,12 @@ export function WhatsAppManager({ initialSettings, initialRecipients, initialFai
             <Plus className="h-4 w-4" aria-hidden="true" /> Tambah
           </button>
         </form>
-        {recipients.length === 0 ? (
-          <p className="text-sm text-slate-600">Belum ada penerima.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-xs text-slate-600">
-                  <th scope="col" className="py-2 pr-2">Penerima</th>
-                  {FLAGS.map(([, label]) => <th key={label} scope="col" className="px-2 text-center">{label}</th>)}
-                  <th scope="col" className="px-2 text-center">Aktif</th>
-                  <th scope="col" className="py-2 pl-2"><span className="sr-only">Tindakan</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {recipients.map((recipient) => (
-                  <tr key={recipient.id} className="border-b border-slate-100">
-                    <td className="py-2 pr-2"><span className="block font-semibold text-navy">{recipient.name}</span><span className="text-xs text-slate-600">{readablePhone(recipient.phone)}</span></td>
-                    {FLAGS.map(([flag, label]) => (
-                      <td key={flag} className="px-2 text-center">
-                        <input type="checkbox" className="h-5 w-5" aria-label={`${label} untuk ${recipient.name}`} checked={recipient[flag]} disabled={busy} onChange={(e) => patch(recipient, { [flag]: e.target.checked })} />
-                      </td>
-                    ))}
-                    <td className="px-2 text-center">
-                      <input type="checkbox" className="h-5 w-5" aria-label={`Aktif untuk ${recipient.name}`} checked={recipient.active} disabled={busy} onChange={(e) => patch(recipient, { active: e.target.checked })} />
-                    </td>
-                    <td className="py-2 pl-2">
-                      <div className="flex justify-end gap-1">
-                        <button type="button" disabled={busy || !working} onClick={() => sendTest(recipient)} className={`${btn} text-navy hover:bg-slate-100`}><Send className="h-4 w-4" aria-hidden="true" />Kirim uji</button>
-                        <button type="button" disabled={busy} onClick={() => remove(recipient)} aria-label={`Hapus ${recipient.name}`} className={`${btn} text-red-600 hover:bg-red-50`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable rows={recipients} rowKey={(recipient) => recipient.id} columns={recipientColumns} caption="Penerima notifikasi staf" empty="Belum ada penerima." />
       </section>
 
       <section aria-labelledby="wa-failures" className={section}>
         <h3 id="wa-failures" className="font-bold text-navy">Pesan gagal (7 hari terakhir)</h3>
-        {failures.length === 0 ? (
-          <p className="text-sm text-slate-600">Tidak ada pesan gagal.</p>
-        ) : (
-          <ul className="space-y-2">
-            {failures.map((failure) => (
-              <li key={failure.id} className="flex flex-col gap-2 rounded-xl bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 text-sm">
-                  <p className="font-semibold text-navy">{failure.kind === "petugas" ? `Petugas · ${failure.label ?? "Kontak dihapus"}` : `${SOURCES[failure.source_table ?? ""] ?? "Lainnya"} · ${nameOf(failure.recipient_id)}`}</p>
-                  <p className="text-xs text-slate-600">
-                    {new Date(failure.created_at).toLocaleString("id-ID", { timeZone: "Asia/Makassar", dateStyle: "medium", timeStyle: "short" })} WITA
-                  </p>
-                  {failure.error && <p className="break-words text-xs text-red-700">{failure.error}</p>}
-                </div>
-                <button type="button" disabled={busy || !working} onClick={() => retry(failure)} className={`${btn} shrink-0 bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}>
-                  <RotateCw className="h-4 w-4" aria-hidden="true" />Kirim ulang
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <DataTable rows={failures} rowKey={(failure) => failure.id} columns={failureColumns} caption="Pesan WhatsApp yang gagal dikirim" empty="Tidak ada pesan gagal." />
       </section>
     </div>
   );
