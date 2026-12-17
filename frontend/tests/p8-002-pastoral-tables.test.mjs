@@ -39,4 +39,5 @@ test("Doa: wants_contact is flagged", () => {
   const { PrayerRequestManager } = load("src/components/staff/PastoralManagers.tsx");
   const markup = renderToStaticMarkup(React.createElement(PrayerRequestManager, { rows: cases[0][4] }));
   assert.equal((markup.match(/Ingin dihubungi/g) || []).length, 1);
+  assert.match(markup, /Tamu Satu<\/span><span[^>]*>Ingin dihubungi<\/span>/);
 });

@@ -24,13 +24,15 @@ type ManagerProps<T extends Row> = {
   statusLabels: Record<string, string>; rows: T[]; error?: string | null;
   /** Columns between Kontak and Masuk; long text should use line-clamp-2. */
   extraColumns: Column<T>[];
+  /** Small label under the name in the Nama cell. */
+  nameExtra?: (row: T) => ReactNode;
   /** Full text shown in the read-only Detail dialog. */
   detail: (row: T) => ReactNode;
 };
 
 const clamp = (text: ReactNode) => <p className="line-clamp-2 max-w-xs whitespace-pre-line">{text}</p>;
 
-export function PastoralManager<T extends Row>({ title, headingId, empty, endpoint, note = "Jangan menyalin isinya ke dokumen atau chat lain.", statusLabels, rows, error, extraColumns, detail }: ManagerProps<T>) {
+export function PastoralManager<T extends Row>({ title, headingId, empty, endpoint, note = "Jangan menyalin isinya ke dokumen atau chat lain.", statusLabels, rows, error, extraColumns, nameExtra, detail }: ManagerProps<T>) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -57,7 +59,7 @@ export function PastoralManager<T extends Row>({ title, headingId, empty, endpoi
   }
 
   const columns: Column<T>[] = [
-    { header: "Nama", cell: (row) => <span className="font-semibold text-navy">{row.name || "Tanpa nama"}</span> },
+    { header: "Nama", cell: (row) => <><span className="font-semibold text-navy">{row.name || "Tanpa nama"}</span>{nameExtra?.(row)}</> },
     { header: "Kontak", cell: (row) => row.contact || "Tanpa kontak" },
     ...extraColumns,
     { header: "Masuk", cell: (row) => <>{dateFormat.format(new Date(row.created_at))} WITA<span className="block text-slate-500">{age(row.created_at, now)}</span></> },
@@ -98,8 +100,8 @@ export function PrayerRequestManager({ rows, error }: { rows: PrayerRequest[]; e
     statusLabels={PRAYER_LABELS} rows={rows} error={error}
     extraColumns={[{ header: "Permohonan", cell: (row) => <>
       {clamp(row.request)}
-      {row.wants_contact && <span className="mt-1 block text-xs font-semibold text-sabbath-700">Ingin dihubungi</span>}
     </> }]}
+    nameExtra={(row) => row.wants_contact && <span className="mt-1 block text-xs font-semibold text-sabbath-700">Ingin dihubungi</span>}
     detail={(row) => <>
       {row.wants_contact && <p className="mb-3 text-xs font-semibold text-sabbath-700">Ingin dihubungi</p>}
       {row.request}
