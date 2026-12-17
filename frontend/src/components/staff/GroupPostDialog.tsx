@@ -20,6 +20,7 @@ interface PetugasPreview {
 
 interface Preview {
   preview: string;
+  reminderPreview: string;
   petugas?: PetugasPreview[];
   hasImage: boolean;
   last: { created_at: string; sent_by_name: string | null } | null;
@@ -48,6 +49,9 @@ function GroupPostBody({ source, onClose, onNotification, initialData = null }: 
   const [sending, setSending] = useState(false);
   // Everyone is ticked by default; only the unticked ids are remembered.
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  // null = follow the default: reminder when this content was already sent once.
+  const [picked, setPicked] = useState<"biasa" | "pengingat" | null>(null);
+  const mode = picked ?? (data?.last ? "pengingat" : "biasa");
 
   useEffect(() => {
     if (initialData) return;
@@ -62,7 +66,7 @@ function GroupPostBody({ source, onClose, onNotification, initialData = null }: 
   const send = async () => {
     setSending(true); setError(null);
     try {
-      const res = await fetch("/api/staff/whatsapp/group-post", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source_table: source.table, source_id: source.id, contact_ids: (data?.petugas ?? []).flatMap((p) => p.contactIds).filter((id) => !skipped.has(id)) }) });
+      const res = await fetch("/api/staff/whatsapp/group-post", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source_table: source.table, source_id: source.id, mode, contact_ids: (data?.petugas ?? []).flatMap((p) => p.contactIds).filter((id) => !skipped.has(id)) }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error);
       const { sent = 0, failed = 0 } = json.petugas ?? {};
@@ -87,7 +91,16 @@ function GroupPostBody({ source, onClose, onNotification, initialData = null }: 
         {!data && !error && <p role="status" className="mt-4 text-sm text-slate-600">Memuat pratinjau...</p>}
         {data && (
           <div className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto">
-            <pre aria-label="Pratinjau pesan" className="whitespace-pre-wrap break-words rounded-xl bg-emerald-50 p-3 font-sans text-sm text-slate-800">{data.preview}</pre>
+            <fieldset className="space-y-1">
+              <legend className="text-xs font-semibold text-slate-700">Jenis kiriman</legend>
+              {([["biasa", "Kirim biasa"], ["pengingat", "Kirim sebagai pengingat"]] as const).map(([value, label]) => (
+                <label key={value} className="flex min-h-11 items-center gap-2 text-xs text-slate-700">
+                  <input type="radio" name="jenis-kiriman" value={value} checked={mode === value} disabled={sending} onChange={() => setPicked(value)} />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </fieldset>
+            <pre aria-label="Pratinjau pesan" className="whitespace-pre-wrap break-words rounded-xl bg-emerald-50 p-3 font-sans text-sm text-slate-800">{mode === "pengingat" ? data.reminderPreview : data.preview}</pre>
             {data.hasImage && <p className="text-xs text-slate-600">Flyer ikut terkirim sebagai gambar.</p>}
             {!!data.petugas?.length && (
               <fieldset className="space-y-1 pt-2">
