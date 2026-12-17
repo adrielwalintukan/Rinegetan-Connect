@@ -8,7 +8,7 @@ import { groupByPhone } from "./petugas.mjs";
 const TABLES = {
   announcements: { columns: "id, title, summary, body, status, cover_asset_id", text: announcementGroupText },
   worship_services: { columns: "*", text: worshipGroupText },
-  events: { columns: "id, title, slug, summary, starts_at, ends_at, all_day, venue, status, cover_asset_id", text: eventGroupText },
+  events: { columns: "id, title, slug, summary, starts_at, ends_at, all_day, venue, status, cover_asset_id, auto_reminder", text: eventGroupText },
 };
 const PETUGAS = { worship_services: { column: "worship_service_id", kind: "ibadah" }, events: { column: "event_id", kind: "kegiatan" } };
 const MAX_CONTACT_IDS = 40;
@@ -65,7 +65,7 @@ export async function groupPostPreview(admin, table, id) {
   };
 }
 
-/** @param {any} admin @param {any} waha @param {keyof typeof TABLES} table @param {string} id @param {string} userId @param {string[]} [contactIds] @param {"biasa" | "pengingat"} [mode] */
+/** @param {any} admin @param {any} waha @param {keyof typeof TABLES} table @param {string} id @param {string | null} userId @param {string[] | "all"} [contactIds] @param {"biasa" | "pengingat"} [mode] */
 export async function sendGroupPost(admin, waha, table, id, userId, contactIds = [], mode = "biasa") {
   requireWaha(waha);
   const row = await loadSource(admin, table, id);
@@ -92,10 +92,11 @@ export async function sendGroupPost(admin, waha, table, id, userId, contactIds =
 
 /** Private messages after a successful group post; logs each outcome, never throws. */
 async function sendPetugas(/** @type {any} */ admin, /** @type {any} */ waha, /** @type {keyof typeof TABLES} */ table, /** @type {string} */ id,
-  /** @type {string} */ userId, /** @type {string} */ groupText, /** @type {string[]} */ contactIds, /** @type {boolean} */ reminder) {
+  /** @type {string | null} */ userId, /** @type {string} */ groupText, /** @type {string[] | "all"} */ contactIds, /** @type {boolean} */ reminder) {
   const result = { sent: 0, failed: 0 };
-  const picked = new Set(contactIds);
-  const targets = picked.size ? (await loadPetugas(admin, table, id)).filter((g) => g.contactIds.some((c) => picked.has(c))) : [];
+  const picked = new Set(contactIds === "all" ? [] : contactIds);
+  const targets = contactIds === "all" ? await loadPetugas(admin, table, id)
+    : picked.size ? (await loadPetugas(admin, table, id)).filter((g) => g.contactIds.some((c) => picked.has(c))) : [];
   const kind = Object.hasOwn(PETUGAS, table) ? PETUGAS[/** @type {keyof typeof PETUGAS} */ (table)].kind : "kegiatan";
   let unreachable = false;
   for (const g of targets) {
