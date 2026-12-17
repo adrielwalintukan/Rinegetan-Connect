@@ -33,6 +33,31 @@ const primaryButton =
 const quietButton =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-navy transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 
+/** Saves roles one by one, in order; stops at the first failure so later roles stay unsaved. */
+export async function saveDirtyRoles(
+  dirty: AccessRole[],
+  post: (role: AccessRole) => Promise<AccessData>,
+): Promise<{ saved: string[]; failed: AccessRole | null; latest: AccessData | null }> {
+  const saved: string[] = [];
+  let latest: AccessData | null = null;
+  for (const role of dirty) {
+    try {
+      latest = await post(role);
+      saved.push(role.code);
+    } catch {
+      return { saved, failed: role, latest };
+    }
+  }
+  return { saved, failed: null, latest };
+}
+
+const postAccess = async (body: Record<string, unknown>): Promise<AccessData> => {
+  const res = await fetch("/api/staff/access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.data) throw new Error(json.message || "Perubahan belum tersimpan. Silakan coba lagi.");
+  return json.data as AccessData;
+};
+
 export const AccessMatrix: React.FC<AccessData> = (initial) => {
   const [data, setData] = useState<AccessData>(initial);
   const [draft, setDraft] = useState<Record<string, string[]>>(initial.matrix);
@@ -59,12 +84,10 @@ export const AccessMatrix: React.FC<AccessData> = (initial) => {
   const send = async (body: Record<string, unknown>, success: string) => {
     setBusy(true);
     try {
-      const res = await fetch("/api/staff/access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.data) throw new Error(json.message || "Perubahan belum tersimpan. Silakan coba lagi.");
-      const fresh = json.data as AccessData;
+      const fresh = await postAccess(body);
       setData(fresh);
-      setDraft(fresh.matrix);
+      // Keep unsaved ticks of roles that still exist.
+      setDraft((prev) => Object.fromEntries(fresh.roles.map((r) => [r.code, prev[r.code] ?? fresh.matrix[r.code] ?? []])));
       setNames(Object.fromEntries(fresh.roles.map((r) => [r.code, r.name])));
       if (!fresh.roles.some((r) => r.code === mobileRole)) setMobileRole(fresh.roles.find((r) => r.code !== SUPERADMIN)?.code ?? SUPERADMIN);
       toast.success(success);
@@ -77,8 +100,32 @@ export const AccessMatrix: React.FC<AccessData> = (initial) => {
     }
   };
 
-  const save = (role: AccessRole) =>
-    send({ action: "save", code: role.code, permissions: withViewRights(draft[role.code] ?? [], data.permissions) }, `Hak ${role.name} disimpan.`);
+  const dirtyRoles = data.roles.filter((r) => isDirty(r.code));
+
+  const saveAll = async () => {
+    setBusy(true);
+    try {
+      const { saved, failed, latest } = await saveDirtyRoles(dirtyRoles, (role) =>
+        postAccess({ action: "save", code: role.code, permissions: withViewRights(draft[role.code] ?? [], data.permissions) }),
+      );
+      if (latest) {
+        setData(latest);
+        setDraft((prev) => Object.fromEntries(latest.roles.map((r) => [r.code, saved.includes(r.code) ? latest.matrix[r.code] ?? [] : prev[r.code] ?? latest.matrix[r.code] ?? []])));
+      }
+      if (failed) toast.error(`Hak ${failed.name} belum tersimpan. Perubahan lain tetap ada.`);
+      else toast.success("Hak akses disimpan.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const dirtyMark = (role: AccessRole) =>
+    isDirty(role.code) && (
+      <>
+        <span aria-hidden="true" className="ml-1.5 inline-block h-2 w-2 rounded-full bg-sabbath-500 align-middle" />
+        <span className="sr-only">belum disimpan</span>
+      </>
+    );
 
   const checkbox = (role: AccessRole, permission: AccessPermission) => (
     <input
@@ -117,12 +164,7 @@ export const AccessMatrix: React.FC<AccessData> = (initial) => {
               <th scope="col" className="px-4 py-3 font-semibold text-navy">Hak akses</th>
               {data.roles.map((role) => (
                 <th key={role.code} scope="col" className="px-3 py-3 text-center align-bottom font-semibold text-navy">
-                  <span className="block">{role.name}</span>
-                  {role.code !== SUPERADMIN && (
-                    <button type="button" onClick={() => save(role)} disabled={busy || !isDirty(role.code)} className={`${primaryButton} mt-2 min-h-9 px-3 text-xs`}>
-                      <Save className="h-3.5 w-3.5" aria-hidden="true" /> Simpan
-                    </button>
-                  )}
+                  <span className="block">{role.name}{dirtyMark(role)}</span>
                 </th>
               ))}
             </tr>
@@ -158,7 +200,7 @@ export const AccessMatrix: React.FC<AccessData> = (initial) => {
               onChange={(event) => setMobileRole(event.target.value)}
             >
               {data.roles.map((role) => (
-                <option key={role.code} value={role.code}>{role.name}</option>
+                <option key={role.code} value={role.code}>{role.name}{isDirty(role.code) ? " (belum disimpan)" : ""}</option>
               ))}
             </select>
           </label>
@@ -175,11 +217,18 @@ export const AccessMatrix: React.FC<AccessData> = (initial) => {
               </div>
             </fieldset>
           ))}
-          {mobile.code !== SUPERADMIN && (
-            <button type="button" onClick={() => save(mobile)} disabled={busy || !isDirty(mobile.code)} className={`${primaryButton} w-full`}>
-              <Save className="h-4 w-4" aria-hidden="true" /> Simpan hak {mobile.name}
+        </div>
+      )}
+
+      {dirtyRoles.length > 0 && (
+        <div role="region" aria-label="Perubahan belum disimpan" className="sticky bottom-0 z-10 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm font-semibold text-navy">Ada perubahan pada {dirtyRoles.length} peran</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={() => setDraft(data.matrix)} className={`${quietButton} flex-1 sm:flex-none`}>Batal</button>
+            <button type="button" disabled={busy} onClick={() => void saveAll()} className={`${primaryButton} flex-1 sm:flex-none`}>
+              <Save className="h-4 w-4" aria-hidden="true" /> Simpan perubahan
             </button>
-          )}
+          </div>
         </div>
       )}
 

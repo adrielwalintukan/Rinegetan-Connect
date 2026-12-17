@@ -124,3 +124,31 @@ test("Kelola Staf picks roles from the roles table and keeps Superadmin with Sup
   assert.match(superadmin, /aria-label="Nonaktifkan Uji a"/);
   assert.match(superadmin, /<option value="admin">Superadmin<\/option>/);
 });
+
+test("Hak Akses has one save bar instead of per-role Simpan buttons", () => {
+  const markup = renderMatrix();
+  const thead = markup.match(/<thead[\s\S]*?<\/thead>/)[0];
+  assert.doesNotMatch(thead, /Simpan/);
+  for (const role of roles) assert.ok(thead.includes(role.name), role.name);
+  assert.doesNotMatch(markup, /Simpan hak/);
+  const source = read("components/staff/AccessMatrix.tsx");
+  for (const copy of ["Ada perubahan pada", "Batal", "Simpan perubahan", "sticky bottom-0", "belum disimpan", "sr-only"]) {
+    assert.ok(source.includes(copy), copy);
+  }
+});
+
+test("saveDirtyRoles saves in order and stops at the first failure", async () => {
+  const { saveDirtyRoles } = load("src/components/staff/AccessMatrix.tsx");
+  const dirty = ["r1", "r2", "r3"].map((code) => ({ code, name: code.toUpperCase(), description: null, is_system: false }));
+  const called = [];
+  const post = async (role) => {
+    called.push(role.code);
+    if (role.code === "r2") throw new Error("gagal");
+    return { roles, permissions, matrix: { [role.code]: [] } };
+  };
+  const result = await saveDirtyRoles(dirty, post);
+  assert.deepEqual(result.saved, ["r1"]);
+  assert.equal(result.failed.code, "r2");
+  assert.deepEqual(called, ["r1", "r2"]);
+  assert.deepEqual(result.latest.matrix, { r1: [] });
+});
