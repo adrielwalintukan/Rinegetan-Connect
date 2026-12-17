@@ -48,7 +48,7 @@ test("tab is Admin-only and the page loads leads only for Admin", () => {
   assert.match(page, /TAB_PERMISSION\[rawTab as TabType\]/);
 });
 test("manager renders lead text safely with status control and age", () => {
-  const manager = read("components/staff/StudyInterestManager.tsx");
+  const manager = read("components/staff/StudyInterestManager.tsx") + read("components/staff/PastoralManagers.tsx");
   for (const text of ["Belum ada minat belajar.", "Sudah dihubungi", "Selesai", "/api/staff/study-interest/", "role=\"alert\"", "whitespace-pre-line", "min-h-11", "hari"]) assert.ok(manager.includes(text), text);
   assert.ok(!manager.includes("dangerouslySetInnerHTML"));
 });

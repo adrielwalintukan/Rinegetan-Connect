@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { clientErrorMessage } from "@/lib/api/errors";
 import { formatAuditTimestamp, type AuditEntry } from "@/lib/staff/audit";
 import type { PastoralCounts, PrayerRequest, PrayerRequestStatus, VisitStatus, VisitSubmission } from "@/types/forms";
+import { Modal, MODAL_BACKDROP } from "@/components/ui/modal";
 import { DeleteConfirmationDialog } from "./DeleteConfirmationDialog";
+import { DataTable, type Column } from "./DataTable";
 
 const dateFormat = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const visitDateFormat = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -17,16 +19,25 @@ function age(createdAt: string, now: number) {
   return days === 0 ? "hari ini" : `${days} hari`;
 }
 
-type Row = { id: string; name: string; contact: string; status: string; created_at: string };
+export type Row = { id: string; name: string; contact: string; status: string; created_at: string };
 type ManagerProps<T extends Row> = {
-  title: string; headingId: string; empty: string; endpoint: string;
-  statusLabels: Record<string, string>; rows: T[]; error?: string | null; details: (row: T) => ReactNode;
+  title: string; headingId: string; empty: string; endpoint: string; note?: string;
+  statusLabels: Record<string, string>; rows: T[]; error?: string | null;
+  /** Columns between Kontak and Masuk; long text should use line-clamp-2. */
+  extraColumns: Column<T>[];
+  /** Small label under the name in the Nama cell. */
+  nameExtra?: (row: T) => ReactNode;
+  /** Full text shown in the read-only Detail dialog. */
+  detail: (row: T) => ReactNode;
 };
 
-function PastoralManager<T extends Row>({ title, headingId, empty, endpoint, statusLabels, rows, error, details }: ManagerProps<T>) {
+const clamp = (text: ReactNode) => <p className="line-clamp-2 max-w-xs whitespace-pre-line">{text}</p>;
+
+export function PastoralManager<T extends Row>({ title, empty, endpoint, note = "Jangan menyalin isinya ke dokumen atau chat lain.", statusLabels, rows, error, extraColumns, nameExtra, detail }: ManagerProps<T>) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [selected, setSelected] = useState<T | null>(null);
   const [now] = useState(() => Date.now());
 
   async function changeStatus(id: string, status: string) {
@@ -41,30 +52,36 @@ function PastoralManager<T extends Row>({ title, headingId, empty, endpoint, sta
     } finally { setBusyId(null); }
   }
 
-  return <section aria-labelledby={headingId} className="min-w-0 [overflow-wrap:anywhere]">
-    <h2 id={headingId} className="text-lg font-bold text-navy">{title}</h2>
-    <p className="mt-1 text-sm text-slate-600">Hanya Admin yang dapat melihat data ini. Jangan menyalin isinya ke dokumen atau chat lain.</p>
+  const columns: Column<T>[] = [
+    { header: "Nama", cell: (row) => <><span className="font-semibold text-navy">{row.name || "Tanpa nama"}</span>{nameExtra?.(row)}</> },
+    { header: "Kontak", cell: (row) => row.contact || "Tanpa kontak" },
+    ...extraColumns,
+    { header: "Masuk", cell: (row) => <>{dateFormat.format(new Date(row.created_at))} WITA<span className="block text-slate-500">{age(row.created_at, now)}</span></> },
+    { header: "Status", cell: (row) => <select aria-label={`Status ${row.name || "Tanpa nama"}`} value={row.status} disabled={busyId === row.id} onChange={(e) => changeStatus(row.id, e.target.value)}
+      className="block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-navy md:w-44">
+      {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+    </select> },
+    { header: "Aksi", align: "right", cell: (row) => <button type="button" onClick={() => setSelected(row)}
+      className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-navy hover:bg-slate-50">Detail</button> },
+  ];
+
+  return <section aria-label={title} className="min-w-0 [overflow-wrap:anywhere]">
+    <p className="text-sm text-slate-600">Hanya Admin yang dapat melihat data ini. {note}</p>
     {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
     {actionError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{actionError}</p>}
-    {!error && rows.length === 0 ? <p className="mt-6 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{empty}</p> : <ul className="mt-6 grid gap-4">
-      {rows.map((row) => <li key={row.id} className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <p className="font-semibold text-navy">{row.name || "Tanpa nama"}</p>
-            <p className="mt-1 text-sm text-slate-700">{row.contact || "Tanpa kontak"}</p>
-            <p className="mt-1 text-xs text-slate-500">Masuk {dateFormat.format(new Date(row.created_at))} WITA · {age(row.created_at, now)}</p>
-          </div>
-          <div>
-            <label htmlFor={`${headingId}-status-${row.id}`} className="text-xs font-semibold text-slate-600">Status</label>
-            <select id={`${headingId}-status-${row.id}`} value={row.status} disabled={busyId === row.id} onChange={(e) => changeStatus(row.id, e.target.value)}
-              className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-navy sm:w-48">
-              {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </div>
-        </div>
-        {details(row)}
-      </li>)}
-    </ul>}
+    {!error && <div className="mt-6"><DataTable rows={rows} rowKey={(row) => row.id} columns={columns} caption={title} empty={empty} /></div>}
+    {selected && <Modal isOpen onClose={() => setSelected(null)} className={MODAL_BACKDROP} label={selected.name || "Tanpa nama"}>
+      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+        <h3 className="text-lg font-bold text-navy">{selected.name || "Tanpa nama"}</h3>
+        <dl className="mt-3 space-y-1 text-sm text-slate-700">
+          <div><dt className="inline font-semibold">Kontak: </dt><dd className="inline">{selected.contact || "Tanpa kontak"}</dd></div>
+          <div><dt className="inline font-semibold">Masuk: </dt><dd className="inline">{dateFormat.format(new Date(selected.created_at))} WITA</dd></div>
+          <div><dt className="inline font-semibold">Status: </dt><dd className="inline">{statusLabels[selected.status] ?? selected.status}</dd></div>
+        </dl>
+        <div className="mt-4 whitespace-pre-line text-sm text-slate-700">{detail(selected)}</div>
+        <button type="button" autoFocus onClick={() => setSelected(null)} className="mt-6 min-h-11 rounded-xl bg-navy px-4 text-sm font-semibold text-white">Tutup</button>
+      </div>
+    </Modal>}
   </section>;
 }
 
@@ -73,21 +90,28 @@ const VISIT_LABELS: Record<VisitStatus, string> = { new: "Baru", contacted: "Sud
 
 export function PrayerRequestManager({ rows, error }: { rows: PrayerRequest[]; error?: string | null }) {
   return <PastoralManager title="Permohonan doa" headingId="prayer-heading" empty="Belum ada permohonan doa." endpoint="/api/staff/prayer-requests/"
-    statusLabels={PRAYER_LABELS} rows={rows} error={error} details={(row) => <>
-      {row.wants_contact && <p className="mt-3 text-xs font-semibold text-sabbath-700">Ingin dihubungi</p>}
-      <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{row.request}</p>
+    statusLabels={PRAYER_LABELS} rows={rows} error={error}
+    extraColumns={[{ header: "Permohonan", cell: (row) => <>
+      {clamp(row.request)}
+    </> }]}
+    nameExtra={(row) => row.wants_contact && <span className="mt-1 block text-xs font-semibold text-sabbath-700">Ingin dihubungi</span>}
+    detail={(row) => <>
+      {row.wants_contact && <p className="mb-3 text-xs font-semibold text-sabbath-700">Ingin dihubungi</p>}
+      {row.request}
     </>} />;
 }
 
+const visitPlan = (row: VisitSubmission) => (row.visit_date ? `Rencana ${visitDateFormat.format(new Date(`${row.visit_date}T00:00:00Z`))}` : "Tanggal belum ditentukan")
+  + (row.party_size ? ` · ${row.party_size} orang` : "");
+
 export function VisitManager({ rows, error }: { rows: VisitSubmission[]; error?: string | null }) {
   return <PastoralManager title="Kunjungan" headingId="visit-heading" empty="Belum ada data kunjungan." endpoint="/api/staff/visits/"
-    statusLabels={VISIT_LABELS} rows={rows} error={error} details={(row) => <>
-      <p className="mt-3 text-sm text-slate-700">
-        {row.visit_date ? `Rencana ${visitDateFormat.format(new Date(`${row.visit_date}T00:00:00Z`))}` : "Tanggal belum ditentukan"}
-        {row.party_size ? ` · ${row.party_size} orang` : ""}
-      </p>
-      {row.message && <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{row.message}</p>}
-    </>} />;
+    statusLabels={VISIT_LABELS} rows={rows} error={error}
+    extraColumns={[
+      { header: "Rencana kunjungan", cell: (row) => visitPlan(row) },
+      { header: "Pesan", cell: (row) => clamp(row.message) },
+    ]}
+    detail={(row) => <><p className="mb-3">{visitPlan(row)}</p>{row.message}</>} />;
 }
 
 const RETENTION_LABELS: [keyof PastoralCounts, string][] = [["study_interest_leads", "Minat belajar"], ["prayer_requests", "Doa"], ["visitor_submissions", "Kunjungan"]];

@@ -2,7 +2,7 @@
 import sharp from "sharp";
 import { AdminError, requireWaha, unwrap } from "./admin.mjs";
 import { WahaError } from "./client.mjs";
-import { announcementGroupText, eventGroupText, petugasText, worshipGroupText } from "./messages.mjs";
+import { announcementGroupText, eventGroupText, petugasText, reminderText, worshipGroupText } from "./messages.mjs";
 import { groupByPhone } from "./petugas.mjs";
 
 const TABLES = {
@@ -58,14 +58,15 @@ export async function groupPostPreview(admin, table, id) {
   const profile = last?.sent_by ? unwrap(await admin.from("profiles").select("display_name").eq("id", last.sent_by).maybeSingle()) : null;
   return {
     preview: TABLES[table].text(row),
+    reminderPreview: reminderText(TABLES[table].text(row)),
     petugas: (await loadPetugas(admin, table, id)).map(({ phone, ...rest }) => ({ phone_masked: maskPhone(phone), ...rest })),
     hasImage: table !== "worship_services" && Boolean(row.cover_asset_id) && Boolean(await loadFlyerJpeg(admin, row.cover_asset_id).catch(() => null)),
     last: last ? { created_at: last.created_at, sent_by_name: profile?.display_name ?? null } : null,
   };
 }
 
-/** @param {any} admin @param {any} waha @param {keyof typeof TABLES} table @param {string} id @param {string} userId @param {string[]} [contactIds] */
-export async function sendGroupPost(admin, waha, table, id, userId, contactIds = []) {
+/** @param {any} admin @param {any} waha @param {keyof typeof TABLES} table @param {string} id @param {string} userId @param {string[]} [contactIds] @param {"biasa" | "pengingat"} [mode] */
+export async function sendGroupPost(admin, waha, table, id, userId, contactIds = [], mode = "biasa") {
   requireWaha(waha);
   const row = await loadSource(admin, table, id);
   const { group_chat_id: chatId } = unwrap(await admin.from("whatsapp_settings").select("group_chat_id").eq("id", 1).single());
@@ -75,7 +76,8 @@ export async function sendGroupPost(admin, waha, table, id, userId, contactIds =
     .eq("source_id", id).eq("status", "sent").gte("created_at", since).limit(1));
   if (recent.length) throw new AdminError("Sudah dikirim barusan. Tunggu sebentar sebelum mengirim lagi.", 409);
 
-  const text = TABLES[table].text(row);
+  const base = TABLES[table].text(row);
+  const text = mode === "pengingat" ? reminderText(base) : base;
   const flyer = table !== "worship_services" ? await loadFlyerJpeg(admin, row.cover_asset_id).catch(() => null) : null;
   let error = null;
   try { if (flyer) await waha.sendImage(chatId, flyer, text); else await waha.sendText(chatId, text); }
@@ -85,12 +87,12 @@ export async function sendGroupPost(admin, waha, table, id, userId, contactIds =
     status: error === null ? "sent" : "failed", error, sent_by: userId,
   }).select("id"));
   if (error !== null) throw new AdminError("Gagal mengirim ke WhatsApp. Coba lagi nanti.", 502);
-  return { petugas: await sendPetugas(admin, waha, table, id, userId, text, contactIds) };
+  return { petugas: await sendPetugas(admin, waha, table, id, userId, base, contactIds, mode === "pengingat") };
 }
 
 /** Private messages after a successful group post; logs each outcome, never throws. */
 async function sendPetugas(/** @type {any} */ admin, /** @type {any} */ waha, /** @type {keyof typeof TABLES} */ table, /** @type {string} */ id,
-  /** @type {string} */ userId, /** @type {string} */ groupText, /** @type {string[]} */ contactIds) {
+  /** @type {string} */ userId, /** @type {string} */ groupText, /** @type {string[]} */ contactIds, /** @type {boolean} */ reminder) {
   const result = { sent: 0, failed: 0 };
   const picked = new Set(contactIds);
   const targets = picked.size ? (await loadPetugas(admin, table, id)).filter((g) => g.contactIds.some((c) => picked.has(c))) : [];
@@ -100,7 +102,7 @@ async function sendPetugas(/** @type {any} */ admin, /** @type {any} */ waha, /*
     let err = null;
     if (unreachable) err = "WAHA tidak terjangkau";
     else {
-      try { await waha.sendText(g.phone, petugasText({ name: g.name, roles: g.roles, kind: /** @type {"ibadah" | "kegiatan"} */ (kind), groupText })); }
+      try { await waha.sendText(g.phone, petugasText({ name: g.name, roles: g.roles, kind: /** @type {"ibadah" | "kegiatan"} */ (kind), groupText, reminder })); }
       catch (e) {
         if (e instanceof WahaError && e.status === null) unreachable = true;
         err = "Pengiriman gagal"; // fixed text: a WAHA message could carry the number in any format
@@ -148,5 +150,12 @@ export async function retryPetugas(admin, waha, log, userId) {
 export function parseContactIds(value) {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > MAX_CONTACT_IDS || value.some((v) => typeof v !== "string")) throw new AdminError("Format permintaan tidak valid.", 400);
+  return value;
+}
+
+/** @param {unknown} value @returns {"biasa" | "pengingat"} */
+export function parseMode(value) {
+  if (value === undefined) return "biasa";
+  if (value !== "biasa" && value !== "pengingat") throw new AdminError("Format permintaan tidak valid.", 400);
   return value;
 }

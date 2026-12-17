@@ -1,1 +1,1 @@
-export { normalizePhone, staffNotificationText, worshipGroupText, announcementGroupText, eventGroupText, petugasText } from "./messages.mjs";
+export { normalizePhone, staffNotificationText, worshipGroupText, announcementGroupText, eventGroupText, petugasText, reminderText } from "./messages.mjs";

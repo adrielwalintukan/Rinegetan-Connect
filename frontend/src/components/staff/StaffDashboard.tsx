@@ -621,6 +621,7 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
 
               <ContentTable
                 items={filteredItems}
+                resetKey={`${activeTab}|${currentFilter}|${searchQuery}`}
                 onRevoke={item => toggleAnnouncement(item, false)}
                 permissions={permissions}
                 onNotification={showNotification}

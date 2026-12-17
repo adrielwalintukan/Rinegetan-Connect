@@ -19,7 +19,7 @@ const modules = {
 };
 const route = await loadTypeScript("src/app/api/staff/whatsapp/group-post/route.ts", modules);
 const { WahaError } = await import("../src/lib/whatsapp/client.mjs");
-const { announcementGroupText, eventGroupText } = await import("../src/lib/whatsapp/messages.mjs");
+const { announcementGroupText, eventGroupText, petugasText, reminderText } = await import("../src/lib/whatsapp/messages.mjs");
 
 const PNG = await sharp({ create: { width: 2400, height: 1200, channels: 3, background: "#336699" } }).png().toBuffer();
 const ANN = { id: "a-1", title: "Pengumuman Uji", summary: "Ringkasan uji.", body: null, status: "published", cover_asset_id: "m-1" };
@@ -121,7 +121,7 @@ test("WAHA failure gets 502 with the fixed message and a failed log row", async 
 test("GET returns preview, flyer flag and last send with the sender name", async () => {
   setup({ admin: fakeAdmin({ last: [{ created_at: "2026-12-10T01:00:00Z", sent_by: "u-1" }] }), waha: null });
   const res = await route.GET(new Request("http://127.0.0.1/x?source_table=announcements&source_id=a-1"));
-  assert.deepEqual(await res.json(), { preview: announcementGroupText(ANN), petugas: [], hasImage: true, last: { created_at: "2026-12-10T01:00:00Z", sent_by_name: "Nama Uji" } });
+  assert.deepEqual(await res.json(), { preview: announcementGroupText(ANN), reminderPreview: reminderText(announcementGroupText(ANN)), petugas: [], hasImage: true, last: { created_at: "2026-12-10T01:00:00Z", sent_by_name: "Nama Uji" } });
 });
 
 test("dialog shows the preview and the last-sent line", async () => {
@@ -129,7 +129,7 @@ test("dialog shows the preview and the last-sent line", async () => {
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { tsxLoader } = await import("./helpers/load-tsx.mjs");
   // Static render runs no effects, so hand the loaded preview in through the initialData seam.
-  const seed = { preview: "*Pengumuman Uji*", petugas: [{ phone_masked: "***7890", name: "Budi Uji", roles: ["Pemusik"], contactIds: ["c-1"] }], hasImage: true, last: { created_at: "2026-12-10T01:00:00Z", sent_by_name: "Nama Uji" } };
+  const seed = { preview: "*Pengumuman Uji*", reminderPreview: "📢 Mengingatkan kembali:\n*Pengumuman Uji*", petugas: [{ phone_masked: "***7890", name: "Budi Uji", roles: ["Pemusik"], contactIds: ["c-1"] }], hasImage: true, last: { created_at: "2026-12-10T01:00:00Z", sent_by_name: "Nama Uji" } };
   const { GroupPostDialog } = tsxLoader({
     react: React, "react/jsx-runtime": require("react/jsx-runtime"),
     "@/components/ui/modal": { Modal: ({ children }) => children, MODAL_BACKDROP: "" },
@@ -219,4 +219,68 @@ test("worship petugas use kind ibadah; too many contact_ids is 400", async () =>
   const r = await post({ source_table: "worship_services", source_id: "w-1", contact_ids: ["c-3"] }); assert.equal(r.status, 200, await r.text());
   assert.ok(waha.sent[1][2].includes("pada ibadah ini."));
   assert.equal((await post(evtBody({ contact_ids: Array(41).fill("x") }))).status, 400);
+});
+
+test("reminderText and petugasText reminder variants", () => {
+  assert.equal(reminderText("📢 *INFO ADVENTIST PRIA:*\n\n_Kamis_"), "📢 Mengingatkan kembali:\n*INFO ADVENTIST PRIA:*\n\n_Kamis_");
+  assert.equal(reminderText("*Judul*\nisi"), "📢 Mengingatkan kembali:\n*Judul*\nisi");
+  const base = { name: "Budi", roles: ["Pemusik"], kind: "ibadah", groupText: "X" };
+  assert.equal(petugasText({ ...base, reminder: true }), "Shalom, Budi. Mengingatkan kembali, Anda bertugas sebagai *Pemusik* pada ibadah ini.\n\nX");
+  assert.equal(petugasText(base), "Shalom, Budi. Anda bertugas sebagai *Pemusik* pada ibadah ini.\n\nX");
+});
+
+test("reminder mode: group text is the reminder text, logged as group_post sent", async () => {
+  const admin = fakeAdmin(), waha = fakeWaha();
+  setup({ admin, waha });
+  assert.equal((await post({ source_table: "announcements", source_id: "a-1", mode: "pengingat" })).status, 200);
+  assert.equal(waha.sent[0][3], reminderText(announcementGroupText(ANN)));
+  assert.ok(waha.sent[0][3].startsWith("📢 Mengingatkan kembali:\n*"));
+  assert.equal(admin.inserts[0].kind, "group_post");
+  assert.equal(admin.inserts[0].status, "sent");
+});
+
+test("reminder mode: petugas get the reminder opening with the normal group text", async () => {
+  const admin = fakeAdmin({ source: EVT, contacts: CONTACTS }), waha = fakeWaha();
+  setup({ admin, waha });
+  assert.equal((await post(evtBody({ contact_ids: ALL, mode: "pengingat" }))).status, 200);
+  assert.ok(waha.sent[0][2].startsWith("📢 Mengingatkan kembali:\n"));
+  const priv = waha.sent[1][2];
+  assert.ok(priv.startsWith("Shalom, Budi Uji. Mengingatkan kembali,"));
+  assert.ok(!priv.includes("Mengingatkan kembali:"));
+  assert.ok(priv.endsWith(eventGroupText(EVT)));
+});
+
+test("invalid mode gets 400 and nothing is sent", async () => {
+  for (const mode of ["Pengingat", 1]) {
+    const waha = fakeWaha();
+    setup({ admin: fakeAdmin(), waha });
+    const res = await post({ source_table: "announcements", source_id: "a-1", mode });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, "Format permintaan tidak valid.");
+    assert.equal(waha.sent.length, 0);
+  }
+});
+
+test("GET returns reminderPreview", async () => {
+  setup({ admin: fakeAdmin(), waha: null });
+  const json = await (await route.GET(new Request("http://127.0.0.1/x?source_table=announcements&source_id=a-1"))).json();
+  assert.ok(json.reminderPreview.startsWith("📢 Mengingatkan kembali:"));
+});
+
+test("dialog defaults to reminder when previously sent, else normal", async () => {
+  const React = (await import("react")).default;
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { tsxLoader } = await import("./helpers/load-tsx.mjs");
+  const { GroupPostDialog } = tsxLoader({
+    react: React, "react/jsx-runtime": require("react/jsx-runtime"),
+    "@/components/ui/modal": { Modal: ({ children }) => children, MODAL_BACKDROP: "" },
+  })("src/components/staff/GroupPostDialog.tsx");
+  const render = (last) => renderToStaticMarkup(React.createElement(GroupPostDialog, { source: { table: "announcements", id: "a-1", title: "Uji" }, onClose() {}, onNotification() {},
+    initialData: { preview: "*Biasa Uji*", reminderPreview: "📢 Mengingatkan kembali:\n*Biasa Uji*", hasImage: false, last } }));
+  const sent = render({ created_at: "2026-12-10T01:00:00Z", sent_by_name: null }), fresh = render(null);
+  assert.ok(sent.includes("Jenis kiriman") && sent.includes("Kirim sebagai pengingat") && sent.includes("Kirim biasa"));
+  assert.match(sent, /<input[^>]*checked=""[^>]*value="pengingat"|<input[^>]*value="pengingat"[^>]*checked=""/);
+  assert.ok(sent.includes("📢 Mengingatkan kembali:"));
+  assert.match(fresh, /<input[^>]*checked=""[^>]*value="biasa"|<input[^>]*value="biasa"[^>]*checked=""/);
+  assert.ok(!fresh.includes("📢 Mengingatkan kembali:"));
 });

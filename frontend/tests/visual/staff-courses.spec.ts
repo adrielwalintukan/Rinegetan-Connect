@@ -530,7 +530,7 @@ test('study interest: visitor submits with consent, Admin handles, Editor cannot
     await page.context().clearCookies();
     await local.login(page.context(), 'admin');
     await page.goto('/staff?tab=interest');
-    const item = page.getByRole('listitem').filter({ hasText:name });
+    const item = page.getByRole('row').filter({ hasText:name });
     await expect(item).toContainText(`peminat-${local.suffix}@example.invalid`);
     await expect(item).toContainText('Ingin belajar bersama keluarga.');
     await item.getByLabel('Status').selectOption('contacted');
@@ -596,13 +596,13 @@ test('prayer and visit forms: consent, Turnstile, Admin-only handling', async ({
     await local.login(page.context(), 'admin');
     await page.goto('/staff?tab=prayer');
     await page.setViewportSize({ width:320, height:800 });
-    const prayerItem = page.getByRole('listitem').filter({ hasText:prayerText });
+    const prayerItem = page.getByRole('row').filter({ hasText:prayerText });
     await expect(prayerItem).toContainText('Tanpa nama');
     await noPageOverflow(page);
     await prayerItem.getByLabel('Status').selectOption('prayed');
     await expect.poll(() => local.execute(`select status from public.prayer_requests where id = '${prayerId}'`)).toBe('prayed');
     await page.goto('/staff?tab=visit');
-    const visitItem = page.getByRole('listitem').filter({ hasText:visitor });
+    const visitItem = page.getByRole('row').filter({ hasText:visitor });
     await expect(visitItem).toContainText('3 orang');
     await noPageOverflow(page);
     await visitItem.getByLabel('Status').selectOption('contacted');

@@ -88,7 +88,12 @@ export function eventGroupText(event) {
     ...(summary ? ["", escapeWa(summary, Infinity)] : []), "", `${SITE}/kegiatan/${event.slug}`].join("\n");
 }
 
-/** @param {{ name: string, roles: string[], kind: "ibadah" | "kegiatan", groupText: string }} input */
-export function petugasText({ name, roles, kind, groupText }) {
-  return `Shalom, ${escapeWa(name, 120)}. Anda bertugas sebagai *${roles.map((r) => escapeWa(r, 80)).join(", ")}* pada ${kind} ini.\n\n${groupText}`;
+/** Group text for a repeat send: the normal text under a reminder heading, without its leading megaphone. @param {string} groupText */
+export function reminderText(groupText) {
+  return `📢 Mengingatkan kembali:\n${groupText.replace(/^📢 /, "")}`;
+}
+
+/** @param {{ name: string, roles: string[], kind: "ibadah" | "kegiatan", groupText: string, reminder?: boolean }} input */
+export function petugasText({ name, roles, kind, groupText, reminder = false }) {
+  return `Shalom, ${escapeWa(name, 120)}. ${reminder ? "Mengingatkan kembali, " : ""}Anda bertugas sebagai *${roles.map((r) => escapeWa(r, 80)).join(", ")}* pada ${kind} ini.\n\n${groupText}`;
 }

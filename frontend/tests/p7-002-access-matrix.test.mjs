@@ -124,3 +124,44 @@ test("Kelola Staf picks roles from the roles table and keeps Superadmin with Sup
   assert.match(superadmin, /aria-label="Nonaktifkan Uji a"/);
   assert.match(superadmin, /<option value="admin">Superadmin<\/option>/);
 });
+
+test("Hak Akses has one save bar instead of per-role Simpan buttons", () => {
+  const markup = renderMatrix();
+  const thead = markup.match(/<thead[\s\S]*?<\/thead>/)[0];
+  assert.doesNotMatch(thead, /Simpan/);
+  for (const role of roles) assert.ok(thead.includes(role.name), role.name);
+  assert.doesNotMatch(markup, /Simpan hak/);
+  const source = read("components/staff/AccessMatrix.tsx");
+  for (const copy of ["Ada perubahan pada", "Batal", "Simpan perubahan", "sticky bottom-0", "belum disimpan", "sr-only"]) {
+    assert.ok(source.includes(copy), copy);
+  }
+});
+
+test("saveDirtyRoles saves in order and stops at the first failure", async () => {
+  const { saveDirtyRoles } = load("src/components/staff/AccessMatrix.tsx");
+  const dirty = ["r1", "r2", "r3"].map((code) => ({ code, name: code.toUpperCase(), description: null, is_system: false }));
+  const called = [];
+  const post = async (role) => {
+    called.push(role.code);
+    if (role.code === "r2") throw new Error("gagal");
+    return { roles, permissions, matrix: { [role.code]: [] } };
+  };
+  const result = await saveDirtyRoles(dirty, post);
+  assert.deepEqual(result.saved, ["r1"]);
+  assert.equal(result.failed.code, "r2");
+  assert.deepEqual(called, ["r1", "r2"]);
+  assert.deepEqual(result.latest.matrix, { r1: [] });
+});
+
+test("mergeDraft keeps only roles the user changed; untouched roles follow the server", () => {
+  const { mergeDraft } = load("src/components/staff/AccessMatrix.tsx");
+  const old = { editor: ["a"], tim_uji: ["a"], baru: [] };
+  const prev = { editor: ["a", "b"], tim_uji: ["a"], baru: [] }; // only editor edited
+  const fresh = { roles: [{ code: "editor" }, { code: "tim_uji" }, { code: "baru" }], matrix: { editor: ["a"], tim_uji: ["a", "z"], baru: ["q"] } };
+  const merged = mergeDraft(prev, old, fresh);
+  assert.deepEqual(merged.editor, ["a", "b"]); // dirty: draft kept
+  assert.deepEqual(merged.tim_uji, ["a", "z"]); // other admin's change not reverted
+  assert.deepEqual(merged.baru, ["q"]);
+  // Saved roles always take the server data, even if still dirty.
+  assert.deepEqual(mergeDraft(prev, old, fresh, ["editor"]).editor, ["a"]);
+});
