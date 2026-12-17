@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import ts from "typescript";
+import { tsxLoader } from "./helpers/load-tsx.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(import.meta.url);
@@ -86,6 +87,7 @@ async function pageResult(role = "admin", db = database(), tab = "audit") {
 function loadViewer() {
   return loadTsx("src/components/staff/AuditLogViewer.tsx", {
     "@/lib/schedule-wita": require(resolve(root, "src/lib/schedule-wita.mjs")),
+    "./DataTable": tsxLoader()("src/components/staff/DataTable.tsx"),
   });
 }
 

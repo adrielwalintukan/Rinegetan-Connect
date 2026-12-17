@@ -36,5 +36,5 @@ test("staff portal uses the official symbol and a sidebar navigation", () => {
 
 test("staff dialogs are bottom sheets on phones and tables become cards", () => {
   assert.match(read("src/components/ui/modal.ts"), /items-end[^"]*sm:items-center/);
-  assert.match(read("src/components/staff/ContentTable.tsx"), /hidden[^"]*md:table-header-group/);
+  assert.match(read("src/components/staff/DataTable.tsx"), /hidden[^"]*md:table-header-group/);
 });

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Edit, Trash2, CheckCircle2, Archive, RefreshCw, Send } from "lucide-react";
 import { GroupPostDialog, type GroupPostSource } from "./GroupPostDialog";
+import { DataTable, type Column } from "./DataTable";
 import { ContentStatusBadge } from "./ContentStatusBadge";
 import type { ContentStatus } from "@/types/content";
 import { isActive } from "@/lib/public/announcements.mjs";
@@ -39,6 +40,8 @@ interface ContentTableProps {
   onDeletePrompt: (item: ContentItem) => void;
   isLoading?: boolean;
   onNotification?: (type: "success" | "error", message: string) => void;
+  /** Changes when the filter or search changes, so paging returns to page 1. */
+  resetKey?: string;
 }
 
 export const ContentTable: React.FC<ContentTableProps> = ({
@@ -51,21 +54,11 @@ export const ContentTable: React.FC<ContentTableProps> = ({
   onDeletePrompt,
   isLoading,
   onNotification,
+  resetKey,
 }) => {
   const [posting, setPosting] = useState<GroupPostSource | null>(null);
   const canEdit = can(permissions, `${ENTITY_MODULE[entityType]}.kelola`);
   const canDelete = can(permissions, `${ENTITY_MODULE[entityType]}.hapus`);
-  if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center">
-        <p className="text-sm font-semibold text-navy">Belum ada konten pada tampilan ini</p>
-        <p className="mt-1 text-xs text-slate-500">
-          Klik tombol tambah di atas untuk membuat konten baru.
-        </p>
-      </div>
-    );
-  }
-
   const getDisplayName = (item: ContentItem) => item.title || item.name || "Tanpa Judul";
 
   const getSubMeta = (item: ContentItem) => {
@@ -82,35 +75,24 @@ export const ContentTable: React.FC<ContentTableProps> = ({
     return item.updated_at ? `Diperbarui ${new Date(item.updated_at).toLocaleDateString("id-ID", { timeZone: "Asia/Makassar", day: "numeric", month: "short", year: "numeric" })}` : "—";
   };
 
-  return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="md:overflow-x-auto">
-        {/* Below md each row renders as a stacked card; same markup, no duplicate list. */}
-        <table className="block w-full text-left text-xs md:table">
-          <thead className="hidden bg-slate-50 text-[0.6875rem] font-bold uppercase tracking-wider text-slate-400 md:table-header-group">
-            <tr>
-              <th className="px-6 py-3.5">Konten</th>
-              <th className="px-6 py-3.5">Detail</th>
-              <th className="px-6 py-3.5">Status</th>
-              <th className="px-6 py-3.5 text-right">Tindakan</th>
-            </tr>
-          </thead>
-          <tbody className="block divide-y divide-slate-100 md:table-row-group">
-            {items.map((item) => (
-              <tr key={`${item.source || entityType}-${item.id}`} className="block space-y-2 p-4 transition-colors hover:bg-slate-50/70 md:table-row md:space-y-0 md:p-0">
-                <td className="block md:table-cell md:px-6 md:py-4">
-                  <p className="font-semibold text-slate-900">{getDisplayName(item)}</p>
-                </td>
-                <td className="block text-slate-600 md:table-cell md:px-6 md:py-4">
-                  <span>{getSubMeta(item)}</span>
-                </td>
-                <td className="block md:table-cell md:px-6 md:py-4">
-                  <ContentStatusBadge status={item.status} />
-                  {entityType === "announcements" && item.status === "published" && (
-                    <span className="ml-2 text-slate-700">{isActive(item) ? "Aktif" : "Kedaluwarsa"}</span>
-                  )}
-                </td>
-                <td className="block pt-1 md:table-cell md:px-6 md:py-4 md:text-right">
+  const columns: Column<ContentItem>[] = [
+    { header: "Konten", cell: (item) => <p className="font-semibold text-slate-900">{getDisplayName(item)}</p> },
+    { header: "Detail", cell: (item) => <span className="text-slate-600">{getSubMeta(item)}</span> },
+    {
+      header: "Status",
+      cell: (item) => (
+        <>
+          <ContentStatusBadge status={item.status} />
+          {entityType === "announcements" && item.status === "published" && (
+            <span className="ml-2 text-slate-700">{isActive(item) ? "Aktif" : "Kedaluwarsa"}</span>
+          )}
+        </>
+      ),
+    },
+    {
+      header: "Tindakan",
+      align: "right",
+      cell: (item) => (
                   <div className="flex flex-wrap items-center gap-1.5 md:justify-end">
                     {item.source ? (
                       can(permissions, `${ENTITY_MODULE[item.source]}.kelola`) && (
@@ -198,13 +180,21 @@ export const ContentTable: React.FC<ContentTableProps> = ({
                     )}
                     </>}
                   </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <DataTable
+        rows={items}
+        rowKey={(item) => `${item.source || entityType}-${item.id}`}
+        columns={columns}
+        caption="Daftar konten"
+        empty={<><p className="text-sm font-semibold text-navy">Belum ada konten pada tampilan ini</p><p className="mt-1 text-xs">Klik tombol tambah di atas untuk membuat konten baru.</p></>}
+        resetKey={resetKey}
+      />
       {onNotification && <GroupPostDialog source={posting} onClose={() => setPosting(null)} onNotification={onNotification} />}
-    </div>
+    </>
   );
 };

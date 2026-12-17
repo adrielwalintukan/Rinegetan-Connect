@@ -2,6 +2,7 @@
 
 import React from "react";
 import { History } from "lucide-react";
+import { DataTable, type Column } from "./DataTable";
 import { formatAuditTimestamp, type AuditEntry } from "@/lib/staff/audit";
 
 export type { AuditEntry } from "@/lib/staff/audit";
@@ -50,50 +51,20 @@ export const AuditLogViewer: React.FC<AuditLogViewerProps> = ({ logs, error, cla
   );
   const actor = (log: AuditEntry) => log.actor_id ? log.actor_id.slice(0, 8) + "..." : "Sistem";
 
+  const columns: Column<AuditEntry>[] = [
+    { header: "Waktu (WITA)", cell: (log) => <span className="font-semibold text-navy">{formatAuditTimestamp(log.occurred_at)}</span> },
+    { header: "Aksi", cell: (log) => actionBadge(log.action) },
+    { header: "Entitas", cell: (log) => <span className="break-words font-medium">{log.entity_type}</span> },
+    { header: "Aktor (ID)", cell: (log) => <span className="font-mono text-[0.6875rem] text-slate-500">{actor(log)}</span> },
+    { header: "Rincian Perubahan", className: "min-w-0 max-w-xs", cell: details },
+  ];
+
   return (
-    <div className={`min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className || ""}`}>
-      <div className="border-b border-slate-100 bg-slate-50/50 px-4 py-3.5 sm:px-6">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Linimasa Mutasi Konten (Audit Trail)
-        </h3>
-      </div>
-      <div className="divide-y divide-slate-100 md:hidden">
-        {logs.map((log) => (
-          <article key={log.id} className="min-w-0 space-y-3 p-4 text-xs">
-            <p className="font-semibold text-navy">{formatAuditTimestamp(log.occurred_at)}</p>
-            {actionBadge(log.action)}
-            <dl className="space-y-2 text-slate-600">
-              <div><dt className="font-semibold">Entitas</dt><dd className="break-words">{log.entity_type}</dd></div>
-              <div><dt className="font-semibold">Aktor (ID)</dt><dd className="font-mono">{actor(log)}</dd></div>
-              <div className="min-w-0"><dt className="mb-1 font-semibold">Rincian Perubahan</dt><dd>{details(log)}</dd></div>
-            </dl>
-          </article>
-        ))}
-      </div>
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50/80 text-[0.6875rem] font-bold uppercase text-slate-400">
-            <tr>
-              <th className="px-6 py-3">Waktu (WITA)</th>
-              <th className="px-6 py-3">Aksi</th>
-              <th className="px-6 py-3">Entitas</th>
-              <th className="px-6 py-3">Aktor (ID)</th>
-              <th className="px-6 py-3">Rincian Perubahan</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {logs.map((log) => (
-              <tr key={log.id} className="hover:bg-slate-50/60">
-                <td className="px-6 py-3.5 font-semibold text-navy">{formatAuditTimestamp(log.occurred_at)}</td>
-                <td className="px-6 py-3.5">{actionBadge(log.action)}</td>
-                <td className="px-6 py-3.5 font-medium text-slate-700">{log.entity_type}</td>
-                <td className="px-6 py-3.5 font-mono text-[0.6875rem] text-slate-500">{actor(log)}</td>
-                <td className="max-w-xs px-6 py-3.5 text-slate-600">{details(log)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <div className={`min-w-0 space-y-3 ${className || ""}`}>
+      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        Linimasa Mutasi Konten (Audit Trail)
+      </h3>
+      <DataTable rows={logs} rowKey={(log) => log.id} columns={columns} caption="Riwayat audit konten" empty="Belum ada riwayat audit" />
     </div>
   );
 };
