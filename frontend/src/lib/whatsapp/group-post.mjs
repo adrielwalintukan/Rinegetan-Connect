@@ -4,11 +4,12 @@ import { AdminError, requireWaha, unwrap } from "./admin.mjs";
 import { WahaError } from "./client.mjs";
 import { announcementGroupText, eventGroupText, petugasText, reminderText, worshipGroupText } from "./messages.mjs";
 import { groupByPhone } from "./petugas.mjs";
+import { addDays, witaToday } from "../staff/dashboard-stats.mjs";
 
 const TABLES = {
   announcements: { columns: "id, title, summary, body, status, cover_asset_id", text: announcementGroupText },
   worship_services: { columns: "*", text: worshipGroupText },
-  events: { columns: "id, title, slug, summary, starts_at, ends_at, all_day, venue, status, cover_asset_id", text: eventGroupText },
+  events: { columns: "id, title, slug, summary, starts_at, ends_at, all_day, venue, status, cover_asset_id, auto_reminder", text: eventGroupText },
 };
 const PETUGAS = { worship_services: { column: "worship_service_id", kind: "ibadah" }, events: { column: "event_id", kind: "kegiatan" } };
 const MAX_CONTACT_IDS = 40;
@@ -56,16 +57,22 @@ export async function groupPostPreview(admin, table, id) {
   const [last] = unwrap(await admin.from("whatsapp_messages").select("created_at, sent_by").eq("kind", "group_post").eq("source_table", table)
     .eq("source_id", id).eq("status", "sent").order("created_at", { ascending: false }).limit(1));
   const profile = last?.sent_by ? unwrap(await admin.from("profiles").select("display_name").eq("id", last.sent_by).maybeSingle()) : null;
+  // Events use their WITA start date, worship services their service_date; H-1 only counts while that morning is still ahead.
+  const eventDate = table === "events" ? witaToday(new Date(row.starts_at)) : row.service_date;
+  const h1 = table !== "announcements" && row.auto_reminder === true ? addDays(eventDate, -1) : null;
+  const autoReminder = h1 && h1 > witaToday() ? { date: h1 } : null;
   return {
     preview: TABLES[table].text(row),
     reminderPreview: reminderText(TABLES[table].text(row)),
     petugas: (await loadPetugas(admin, table, id)).map(({ phone, ...rest }) => ({ phone_masked: maskPhone(phone), ...rest })),
     hasImage: table !== "worship_services" && Boolean(row.cover_asset_id) && Boolean(await loadFlyerJpeg(admin, row.cover_asset_id).catch(() => null)),
-    last: last ? { created_at: last.created_at, sent_by_name: profile?.display_name ?? null } : null,
+    last: last ? { created_at: last.created_at, sent_by_name: last.sent_by ? profile?.display_name ?? null : "Sistem" } : null,
+    // Announcements have no reminder, so the key is left out for them.
+    ...(table !== "announcements" && { autoReminder }),
   };
 }
 
-/** @param {any} admin @param {any} waha @param {keyof typeof TABLES} table @param {string} id @param {string} userId @param {string[]} [contactIds] @param {"biasa" | "pengingat"} [mode] */
+/** @param {any} admin @param {any} waha @param {keyof typeof TABLES} table @param {string} id @param {string | null} userId @param {string[] | "all"} [contactIds] @param {"biasa" | "pengingat"} [mode] */
 export async function sendGroupPost(admin, waha, table, id, userId, contactIds = [], mode = "biasa") {
   requireWaha(waha);
   const row = await loadSource(admin, table, id);
@@ -92,10 +99,11 @@ export async function sendGroupPost(admin, waha, table, id, userId, contactIds =
 
 /** Private messages after a successful group post; logs each outcome, never throws. */
 async function sendPetugas(/** @type {any} */ admin, /** @type {any} */ waha, /** @type {keyof typeof TABLES} */ table, /** @type {string} */ id,
-  /** @type {string} */ userId, /** @type {string} */ groupText, /** @type {string[]} */ contactIds, /** @type {boolean} */ reminder) {
+  /** @type {string | null} */ userId, /** @type {string} */ groupText, /** @type {string[] | "all"} */ contactIds, /** @type {boolean} */ reminder) {
   const result = { sent: 0, failed: 0 };
-  const picked = new Set(contactIds);
-  const targets = picked.size ? (await loadPetugas(admin, table, id)).filter((g) => g.contactIds.some((c) => picked.has(c))) : [];
+  const picked = new Set(contactIds === "all" ? [] : contactIds);
+  const targets = contactIds === "all" ? await loadPetugas(admin, table, id)
+    : picked.size ? (await loadPetugas(admin, table, id)).filter((g) => g.contactIds.some((c) => picked.has(c))) : [];
   const kind = Object.hasOwn(PETUGAS, table) ? PETUGAS[/** @type {keyof typeof PETUGAS} */ (table)].kind : "kegiatan";
   let unreachable = false;
   for (const g of targets) {

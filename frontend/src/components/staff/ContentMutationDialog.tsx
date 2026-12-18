@@ -360,6 +360,13 @@ export const ContentMutationDialog: React.FC<ContentMutationDialogProps> = ({
               Jadikan pengumuman (tampil di sorotan beranda)
             </label>
           )}
+          {entityType === "events" && (
+            <label className="flex items-start gap-3 text-sm font-semibold text-navy">
+              <input type="checkbox" name="auto_reminder" className="mt-1" checked={formData.auto_reminder === true}
+                onChange={e => setFormData({ ...formData, auto_reminder: e.target.checked })} />
+              <span>Kirim pengingat otomatis (H-1 pagi)<span className="block text-xs font-normal text-slate-500">Grup dan petugas yang punya nomor menerima pengingat sehari sebelum acara, sekitar pukul 06.00 WITA.</span></span>
+            </label>
+          )}
           {withContacts && (
             <fieldset className="rounded-2xl border border-slate-200 p-3 sm:p-4">
               <legend className="px-1 text-sm font-bold text-navy">Penanggung jawab / yang bertugas</legend>

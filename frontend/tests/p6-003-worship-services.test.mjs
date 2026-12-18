@@ -62,6 +62,8 @@ test("duplicate moves one week ahead as a draft with names cleared", () => {
   assert.equal(next.roles.length, 4);
   assert.ok(next.roles.every((role) => role.names.length === 0));
   assert.equal(sabat.roles[0].names.length, 1, "source is not mutated");
+  assert.equal(duplicateForNextWeek({ ...sabat, auto_reminder: true }).auto_reminder, true);
+  assert.equal(duplicateForNextWeek(sabat).auto_reminder, false);
 });
 
 test("public helpers: filled roles, lead people, upcoming window, latest time, duplicates", () => {

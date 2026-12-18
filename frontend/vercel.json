@@ -3,6 +3,7 @@
   "regions": ["sin1"],
   "crons": [
     { "path": "/api/internal/notifikasi/kirim", "schedule": "0 22 * * *" },
-    { "path": "/api/internal/whatsapp/bersihkan", "schedule": "30 21 * * *" }
+    { "path": "/api/internal/whatsapp/bersihkan", "schedule": "30 21 * * *" },
+    { "path": "/api/internal/whatsapp/pengingat", "schedule": "0 22 * * *" }
   ]
 }
