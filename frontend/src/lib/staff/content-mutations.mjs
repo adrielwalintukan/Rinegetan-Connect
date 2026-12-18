@@ -79,6 +79,7 @@ export const ALLOWED_FIELDS = {
   ],
   events: [
     "announce",
+    "auto_reminder",
     "title",
     "slug",
     "summary",
@@ -114,6 +115,7 @@ export const ALLOWED_FIELDS = {
     "notes",
     "roles",
     "announce",
+    "auto_reminder",
     "status",
   ],
   church_people: ["full_name", "honorific", "photo_asset_id"],
@@ -181,6 +183,9 @@ export function sanitizeSavePayload(entityType, rawData) {
 
   if ("announce" in result && typeof result.announce !== "boolean") {
     throw new UserFacingError("Pilihan pengumuman tidak valid.");
+  }
+  if ("auto_reminder" in result && typeof result.auto_reminder !== "boolean") {
+    throw new UserFacingError("Pilihan pengingat otomatis tidak valid.");
   }
   if ("visible_until" in result) {
     if (result.visible_until === "") result.visible_until = null;

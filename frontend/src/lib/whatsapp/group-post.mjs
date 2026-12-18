@@ -4,6 +4,7 @@ import { AdminError, requireWaha, unwrap } from "./admin.mjs";
 import { WahaError } from "./client.mjs";
 import { announcementGroupText, eventGroupText, petugasText, reminderText, worshipGroupText } from "./messages.mjs";
 import { groupByPhone } from "./petugas.mjs";
+import { addDays, witaDate } from "./auto-reminder.mjs";
 
 const TABLES = {
   announcements: { columns: "id, title, summary, body, status, cover_asset_id", text: announcementGroupText },
@@ -56,12 +57,17 @@ export async function groupPostPreview(admin, table, id) {
   const [last] = unwrap(await admin.from("whatsapp_messages").select("created_at, sent_by").eq("kind", "group_post").eq("source_table", table)
     .eq("source_id", id).eq("status", "sent").order("created_at", { ascending: false }).limit(1));
   const profile = last?.sent_by ? unwrap(await admin.from("profiles").select("display_name").eq("id", last.sent_by).maybeSingle()) : null;
+  // Events use their WITA start date, worship services their service_date; H-1 only counts while the event is still ahead.
+  const eventDate = table === "events" ? witaDate(new Date(row.starts_at)) : row.service_date;
+  const autoReminder = row.auto_reminder === true && eventDate > witaDate(new Date()) ? { date: addDays(eventDate, -1) } : null;
   return {
     preview: TABLES[table].text(row),
     reminderPreview: reminderText(TABLES[table].text(row)),
     petugas: (await loadPetugas(admin, table, id)).map(({ phone, ...rest }) => ({ phone_masked: maskPhone(phone), ...rest })),
     hasImage: table !== "worship_services" && Boolean(row.cover_asset_id) && Boolean(await loadFlyerJpeg(admin, row.cover_asset_id).catch(() => null)),
-    last: last ? { created_at: last.created_at, sent_by_name: profile?.display_name ?? null } : null,
+    last: last ? { created_at: last.created_at, sent_by_name: last.sent_by ? profile?.display_name ?? null : "Sistem" } : null,
+    // Announcements have no reminder, so the key is left out for them.
+    ...(table !== "announcements" && { autoReminder }),
   };
 }
 

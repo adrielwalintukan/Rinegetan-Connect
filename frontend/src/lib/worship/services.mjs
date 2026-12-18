@@ -140,6 +140,7 @@ export function normalizeWorshipForm(form) {
     notes: optional(form.notes),
     status: text(form.status) || "draft",
     announce: form.announce === true,
+    auto_reminder: form.auto_reminder === true,
     roles: (Array.isArray(form.roles) ? form.roles : [])
       .map((role) => ({
         ...(text(role.section) ? { section: text(role.section) } : {}),

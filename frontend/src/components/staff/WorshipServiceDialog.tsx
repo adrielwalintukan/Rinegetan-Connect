@@ -52,6 +52,7 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
       notes: initialData?.notes ?? "",
       status: initialData?.status ?? "draft",
       announce: initialData?.announce ?? false,
+      auto_reminder: initialData?.auto_reminder ?? false,
     };
   });
   const [rows, setRows] = useState<RoleRow[]>(() => toRows(initialData?.roles ?? templateRoles(form.service_type)));
@@ -232,6 +233,11 @@ export function WorshipServiceDialog({ isOpen, initialData, defaultTimes, isSavi
           <label className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700">
             <input type="checkbox" name="announce" checked={form.announce} onChange={(e) => setForm((prev) => ({ ...prev, announce: e.target.checked }))} className="mt-0.5 h-4 w-4 shrink-0 accent-navy" />
             <span><span className="font-semibold text-navy">Jadikan pengumuman (tampil di sorotan beranda)</span><span className="block text-xs text-slate-500">Jadwal Terbit tampil hingga hari ibadah berakhir.</span></span>
+          </label>
+
+          <label className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700">
+            <input type="checkbox" name="auto_reminder" checked={form.auto_reminder} onChange={(e) => setForm((prev) => ({ ...prev, auto_reminder: e.target.checked }))} className="mt-0.5 h-4 w-4 shrink-0 accent-navy" />
+            <span><span className="font-semibold text-navy">Kirim pengingat otomatis (H-1 pagi)</span><span className="block text-xs text-slate-500">Grup dan petugas yang punya nomor menerima pengingat sehari sebelum acara, sekitar pukul 06.00 WITA.</span></span>
           </label>
 
           <div className="sticky bottom-0 -mx-5 -mb-8 flex items-center justify-end gap-2 border-t border-slate-100 bg-white px-5 py-3 sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:px-0">

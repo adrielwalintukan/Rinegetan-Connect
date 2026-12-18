@@ -22,6 +22,7 @@ export interface Announcement {
 
 export interface EventItem {
   announce?: boolean;
+  auto_reminder?: boolean;
   id: string;
   title: string;
   slug: string;

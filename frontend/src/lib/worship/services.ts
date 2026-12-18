@@ -26,6 +26,7 @@ export interface WorshipService {
   roles: WorshipRole[];
   status: "draft" | "published" | "archived";
   announce?: boolean;
+  auto_reminder?: boolean;
   updated_at?: string;
 }
 
