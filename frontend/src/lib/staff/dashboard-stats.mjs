@@ -31,6 +31,13 @@ export function witaToday(now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Makassar", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
+/** @param {string} date `YYYY-MM-DD` @param {number} n */
+export function addDays(date, n) {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 /**
  * @param {{ day: string, path: string, views: number }[]} rows
  * @param {number} days

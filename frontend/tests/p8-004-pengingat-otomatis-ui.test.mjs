@@ -38,9 +38,12 @@ test("groupPostPreview reports the H-1 date only when a future event opted in", 
   assert.deepEqual((await groupPostPreview(fakeAdmin(worship()), "worship_services", "w-1")).autoReminder, { date: tomorrow });
   assert.equal((await groupPostPreview(fakeAdmin(worship({ auto_reminder: false })), "worship_services", "w-1")).autoReminder, null);
   assert.equal((await groupPostPreview(fakeAdmin(worship({ service_date: today })), "worship_services", "w-1")).autoReminder, null);
+  assert.equal((await groupPostPreview(fakeAdmin(worship({ service_date: tomorrow })), "worship_services", "w-1")).autoReminder, null);
   const evt = { id: "e-1", title: "Kegiatan Uji", slug: "k", summary: null, status: "published", all_day: false, venue: null, cover_asset_id: null, ends_at: null, auto_reminder: true };
   const future = await groupPostPreview(fakeAdmin({ ...evt, starts_at: `${addDays(today, 3)}T02:00:00Z` }), "events", "e-1");
   assert.deepEqual(future.autoReminder, { date: addDays(today, 2) });
+  const soon = await groupPostPreview(fakeAdmin({ ...evt, starts_at: `${tomorrow}T02:00:00Z` }), "events", "e-1");
+  assert.equal(soon.autoReminder, null);
   const ann = await groupPostPreview(fakeAdmin({ id: "a-1", title: "x", summary: "y", body: null, status: "published", cover_asset_id: null, auto_reminder: true }), "announcements", "a-1");
   assert.ok(!ann.autoReminder);
 });

@@ -166,6 +166,7 @@ export function duplicateForNextWeek(service) {
     flyer_asset_id: null,
     notes: null,
     status: "draft",
+    auto_reminder: service.auto_reminder === true,
     roles: (service.roles ?? []).map((role) => ({ ...role, names: [] })),
   };
 }

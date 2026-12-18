@@ -82,8 +82,14 @@ test("a source already auto-sent in the dedupe window is skipped", async () => {
 
 test("one failing source does not stop the next", async () => {
   const waha = fakeWaha(true);
-  const result = await runAutoReminders(fakeAdmin(), waha, NOW);
+  const logged = [];
+  const orig = console.error; console.error = (...a) => logged.push(a.join(" "));
+  let result;
+  try { result = await runAutoReminders(fakeAdmin(), waha, NOW); } finally { console.error = orig; }
   assert.deepEqual(result, { due: 2, sent: 1, failed: 1, skipped: 0, petugas: { sent: 2, failed: 0 } });
+  assert.equal(logged.length, 1);
+  assert.match(logged[0], /^whatsapp\/pengingat source failed: (events|worship_services) /);
+  assert.doesNotMatch(logged[0], /\d{6,}/);
 });
 
 test("nothing due sends nothing", async () => {
@@ -151,7 +157,7 @@ test("cron route returns the summary on GET and POST", async () => {
 
 test("cron route hides the error behind a generic 500", async () => {
   process.env.CRON_SECRET = "s3cret";
-  resetRoute({ boom: "gagal 6281200000001" });
+  resetRoute({ boom: "boom" });
   const logged = [];
   const orig = console.error; console.error = (...a) => logged.push(a.join(" "));
   let res;
@@ -159,6 +165,10 @@ test("cron route hides the error behind a generic 500", async () => {
   assert.equal(res.status, 500);
   assert.deepEqual(await res.json(), { error: "Terjadi kesalahan." });
   assert.equal(logged.length, 1);
+});
+
+test("cron route allows up to 60 seconds", () => {
+  assert.equal(cronRoute.maxDuration, 60);
 });
 
 test("vercel.json schedules the reminder cron at 22:00 UTC", () => {

@@ -7,6 +7,7 @@ import { GENERIC_ERROR_MESSAGE } from "@/lib/api/errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function authorised(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
