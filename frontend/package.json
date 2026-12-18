@@ -52,6 +52,7 @@
     "typescript": "^5"
   },
   "overrides": {
-    "readdir-glob": "^4.0.0"
+    "readdir-glob": "^4.0.0",
+    "brace-expansion@^1": "^1.1.22"
   }
 }
