@@ -102,3 +102,66 @@ test('sendGroupPost with "all" reaches every phone; without contacts stays group
   assert.deepEqual(none.petugas, { sent: 0, failed: 0 });
   assert.equal(waha2.sent.length, 1);
 });
+
+// ---- Route cron /api/internal/whatsapp/pengingat ----
+const { readFileSync } = await import("node:fs");
+const { loadTypeScript } = await import("./helpers/load-typescript.mjs");
+const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
+const R = `globalThis[Symbol.for("p8-003-route")]`;
+const cronRoute = await loadTypeScript("src/app/api/internal/whatsapp/pengingat/route.ts", {
+  "@/lib/supabase/admin": dataUrl(`export const createSupabaseAdminClient = () => { if (${R}.noAdmin) throw new Error("env"); return { admin: true }; };`),
+  "@/lib/whatsapp/client": dataUrl(`export const wahaFromEnv = () => ${R}.noWaha ? null : { waha: true };`),
+  "@/lib/whatsapp/auto-reminder": dataUrl(`export const runAutoReminders = async (admin, waha) => { ${R}.calls.push([admin, waha]); if (${R}.boom) throw new Error(${R}.boom); return { due: 1, sent: 1, failed: 0, skipped: 0, petugas: { sent: 2, failed: 0 } }; };`),
+  "@/lib/api/errors": dataUrl(`export const GENERIC_ERROR_MESSAGE = "Terjadi kesalahan.";`),
+});
+const callCron = (auth, method = "GET") => cronRoute[method](new Request("http://x/api", { method, headers: auth ? { authorization: auth } : {} }));
+const resetRoute = (over = {}) => { globalThis[Symbol.for("p8-003-route")] = { calls: [], ...over }; };
+const routeCalls = () => globalThis[Symbol.for("p8-003-route")].calls;
+
+test("cron route rejects missing, wrong, and unset secret without running reminders", async () => {
+  resetRoute();
+  process.env.CRON_SECRET = "s3cret";
+  assert.equal((await callCron(null)).status, 401);
+  assert.equal((await callCron("Bearer nope")).status, 401);
+  delete process.env.CRON_SECRET;
+  assert.equal((await callCron("Bearer undefined")).status, 401);
+  assert.deepEqual(routeCalls(), []);
+});
+
+test("cron route answers 503 without admin client or WAHA, never running reminders", async () => {
+  process.env.CRON_SECRET = "s3cret";
+  resetRoute({ noAdmin: true });
+  assert.equal((await callCron("Bearer s3cret")).status, 503);
+  resetRoute({ noWaha: true });
+  const res = await callCron("Bearer s3cret");
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { error: "Layanan belum dikonfigurasi." });
+  assert.deepEqual(routeCalls(), []);
+});
+
+test("cron route returns the summary on GET and POST", async () => {
+  resetRoute(); process.env.CRON_SECRET = "s3cret";
+  for (const m of ["GET", "POST"]) {
+    const res = await callCron("Bearer s3cret", m);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { success: true, data: { due: 1, sent: 1, failed: 0, skipped: 0, petugas: { sent: 2, failed: 0 } } });
+  }
+  assert.equal(routeCalls().length, 2);
+});
+
+test("cron route hides the error behind a generic 500", async () => {
+  process.env.CRON_SECRET = "s3cret";
+  resetRoute({ boom: "gagal 6281200000001" });
+  const logged = [];
+  const orig = console.error; console.error = (...a) => logged.push(a.join(" "));
+  let res;
+  try { res = await callCron("Bearer s3cret"); } finally { console.error = orig; }
+  assert.equal(res.status, 500);
+  assert.deepEqual(await res.json(), { error: "Terjadi kesalahan." });
+  assert.equal(logged.length, 1);
+});
+
+test("vercel.json schedules the reminder cron at 22:00 UTC", () => {
+  const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.deepEqual(vercel.crons.at(-1), { path: "/api/internal/whatsapp/pengingat", schedule: "0 22 * * *" });
+});
