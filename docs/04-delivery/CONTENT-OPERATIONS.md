@@ -26,6 +26,7 @@
 - Gunakan event untuk kegiatan pada tanggal/rentang tertentu.
 - Gunakan schedule untuk pola mingguan; contoh Sekolah Sabat dan ibadah Sabat.
 - Gunakan schedule exception untuk libur, perpindahan jam, atau acara khusus. Jangan membuat duplikasi jadwal mingguan untuk satu pengecualian.
+- Kotak "Kirim pengingat otomatis (H-1 pagi)" pada Kegiatan dan Jadwal Pelayanan mati secara bawaan. Bila dicentang, pengingat dikirim ke grup dan ke semua petugas bernomor sehari sebelumnya sekitar pukul 06.00 WITA. Laptop WAHA harus menyala pada waktu itu. Kegagalan tampil di tab WhatsApp; kiriman grup yang gagal tidak diulang otomatis, jadi kirim ulang manual lewat "Kirim ke grup".
 - Tulis waktu dalam konteks WITA pada input dan halaman publik. Sistem menyimpan timestamp sebagai UTC.
 
 ## SOP galeri foto

@@ -24,6 +24,7 @@ interface Preview {
   petugas?: PetugasPreview[];
   hasImage: boolean;
   last: { created_at: string; sent_by_name: string | null } | null;
+  autoReminder?: { date: string } | null;
 }
 
 interface Props {
@@ -115,6 +116,7 @@ function GroupPostBody({ source, onClose, onNotification, initialData = null }: 
               </fieldset>
             )}
             <p className="text-xs text-slate-500">{last ? `Terakhir dikirim ${lastAt} WITA${last.sent_by_name ? ` oleh ${last.sent_by_name}` : ""}` : "Belum pernah dikirim ke grup."}</p>
+            {data.autoReminder && <p className="text-xs text-slate-500">Pengingat otomatis terjadwal: {new Date(`${data.autoReminder.date}T00:00:00Z`).toLocaleDateString("id-ID", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" })}, sekitar 06.00 WITA.</p>}
           </div>
         )}
         {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}

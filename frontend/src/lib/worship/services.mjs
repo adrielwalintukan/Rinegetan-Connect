@@ -140,6 +140,7 @@ export function normalizeWorshipForm(form) {
     notes: optional(form.notes),
     status: text(form.status) || "draft",
     announce: form.announce === true,
+    auto_reminder: form.auto_reminder === true,
     roles: (Array.isArray(form.roles) ? form.roles : [])
       .map((role) => ({
         ...(text(role.section) ? { section: text(role.section) } : {}),
@@ -165,6 +166,7 @@ export function duplicateForNextWeek(service) {
     flyer_asset_id: null,
     notes: null,
     status: "draft",
+    auto_reminder: service.auto_reminder === true,
     roles: (service.roles ?? []).map((role) => ({ ...role, names: [] })),
   };
 }
