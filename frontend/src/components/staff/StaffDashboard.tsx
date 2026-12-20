@@ -560,11 +560,11 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
           ) : activeTab === "courses" ? (
             <CourseManager courses={initialCourses} lessons={initialCourseLessons} permissions={permissions} onNotification={showNotification} error={coursesError} imports={initialCourseImports} importsError={courseImportsError} />
           ) : activeTab === "interest" ? (
-            may("pastoral.minat") ? <StudyInterestManager leads={initialStudyInterest} error={studyInterestError} /> : null
+            may("pastoral.minat") ? <StudyInterestManager canDelete={may("pastoral.bersihkan")} canSend={may("hak_akses.kelola")} leads={initialStudyInterest} error={studyInterestError} /> : null
           ) : activeTab === "prayer" ? (
-            may("pastoral.doa") ? <PrayerRequestManager rows={initialPrayerRequests} error={prayerRequestsError} /> : null
+            may("pastoral.doa") ? <PrayerRequestManager canDelete={may("pastoral.bersihkan")} canSend={may("hak_akses.kelola")} rows={initialPrayerRequests} error={prayerRequestsError} /> : null
           ) : activeTab === "visit" ? (
-            may("pastoral.kunjungan") ? <VisitManager rows={initialVisits} error={visitsError} /> : null
+            may("pastoral.kunjungan") ? <VisitManager canDelete={may("pastoral.bersihkan")} canSend={may("hak_akses.kelola")} rows={initialVisits} error={visitsError} /> : null
           ) : activeTab === "whatsapp" ? (
             may("hak_akses.kelola") ? <WhatsAppManager initialSettings={initialWhatsAppSettings} initialRecipients={initialWhatsAppRecipients} initialFailures={initialWhatsAppFailures} error={whatsAppError} onNotification={showNotification} /> : null
           ) : activeTab === "audit" ? (

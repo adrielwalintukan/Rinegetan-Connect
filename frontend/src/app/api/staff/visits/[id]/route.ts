@@ -1,4 +1,5 @@
 // frontend/src/app/api/staff/visits/[id]/route.ts
+import { pastoralDelete } from "@/lib/forms/pastoral-delete";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireActiveStaff } from "@/lib/staff/server";
 import { PublicFormError } from "@/lib/forms/public-form";
@@ -8,6 +9,8 @@ import { GENERIC_ERROR_MESSAGE, publicErrorMessage } from "@/lib/api/errors";
 
 type Context = { params: Promise<{ id: string }> };
 const TABLE = "visitor_submissions";
+
+export const DELETE = pastoralDelete("visitor_submissions");
 
 export async function PATCH(request: Request, context: Context): Promise<Response> {
   try {

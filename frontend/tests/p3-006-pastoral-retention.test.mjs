@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { ADMIN, EDITOR } from "./helpers/permissions.mjs";
-import { loadExpiredPastoralCounts, purgeExpiredPastoralData, recordPastoralAccess } from "../src/lib/forms/pastoral-admin.mjs";
+import { deletePastoralRow, loadExpiredPastoralCounts, purgeExpiredPastoralData, recordPastoralAccess } from "../src/lib/forms/pastoral-admin.mjs";
 
 const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const counts = { study_interest_leads: 1, prayer_requests: 2, visitor_submissions: 3 };
@@ -54,4 +54,17 @@ test("retention panel posts to the purge route behind the existing confirmation 
   assert.match(panel, /disabled=\{!!error \|\| total === 0 \|\| deleting\}/);
   const dashboard = read("components/staff/StaffDashboard.tsx");
   assert.match(dashboard, /activeTab === "audit" \? \(\s*may\("audit\.lihat"\) \? <>\s*\{may\("pastoral\.bersihkan"\) && <PastoralRetentionPanel/);
+});
+
+test("delete one pastoral row requires cleanup and category rights and a valid ID", async () => {
+  const client = rpcClient({ data: true, error: null });
+  const id = "11111111-1111-4111-8111-111111111111";
+  for (const table of Object.keys(counts)) {
+    for (const rights of [["pastoral.bersihkan"], ADMIN.filter(p => p !== "pastoral.bersihkan")])
+      await assert.rejects(deletePastoralRow(client, table, id, rights), { status: 403 });
+    await assert.rejects(deletePastoralRow(client, table, "*", ADMIN), { status: 400 });
+    await assert.rejects(deletePastoralRow(rpcClient({ data: false }), table, id, ADMIN), { status: 404 });
+    await deletePastoralRow(client, table, id, ADMIN);
+  }
+  assert.deepEqual(client.calls, Object.keys(counts).map(p_table => ["delete_pastoral_row", { p_table, p_id: id }]));
 });

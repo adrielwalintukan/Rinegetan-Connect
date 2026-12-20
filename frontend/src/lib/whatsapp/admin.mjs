@@ -182,3 +182,22 @@ export async function retryMessage(client, waha, messageId, userId) {
   }
 }
 
+
+/** @param {any} client @param {any} waha @param {keyof typeof RECIPIENT_FLAG} table @param {string} id @param {string} userId */
+export async function sendPastoral(client, waha, table, id, userId) {
+  const source = unwrap(await client.from(table).select("*").eq("id", id).maybeSingle());
+  if (!source) throw new AdminError("Data asli sudah dihapus.", 410);
+  const recipients = unwrap(await client.from("whatsapp_recipients").select("id, phone")
+    .eq("active", true).eq(RECIPIENT_FLAG[table], true));
+  if (!recipients.length) throw new AdminError("Belum ada penerima aktif untuk kategori ini. Periksa pengaturan WhatsApp.", 409);
+  const logs = unwrap(await client.from("whatsapp_messages").select("chat_id").eq("kind", "staff_notification")
+    .eq("source_table", table).eq("source_id", id).eq("status", "sent"));
+  const delivered = new Set(logs.map((/** @type {{chat_id: string}} */ log) => log.chat_id));
+  const result = { sent: 0, failed: 0, skipped: 0 };
+  for (const recipient of recipients) {
+    if (delivered.has(recipient.phone)) result.skipped++;
+    else if (await sendStaffNotification(client, waha, table, source, recipient, userId)) result.sent++;
+    else result.failed++;
+  }
+  return result;
+}

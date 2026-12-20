@@ -1,1 +1,1 @@
-export { AdminError, adminFailure, currentBotId, fetchQr, gantiBot, parseGroup, parseRecipient, readJsonObject, requireId, requireJson, requireWaha, retryMessage, sendTestMessage, unwrap, viaWaha, whatsappStatus } from "./admin.mjs";
+export { AdminError, adminFailure, currentBotId, fetchQr, gantiBot, parseGroup, parseRecipient, readJsonObject, requireId, requireJson, requireWaha, retryMessage, sendPastoral, sendTestMessage, unwrap, viaWaha, whatsappStatus } from "./admin.mjs";
