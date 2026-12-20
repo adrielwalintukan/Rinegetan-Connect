@@ -1,3 +1,4 @@
+import { pastoralDelete } from "@/lib/forms/pastoral-delete";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireActiveStaff } from "@/lib/staff/server";
 import { StudyInterestError } from "@/lib/forms/study-interest";
@@ -6,6 +7,8 @@ import { staffAccessResponse } from "@/lib/courses/import-actions";
 import { GENERIC_ERROR_MESSAGE, publicErrorMessage } from "@/lib/api/errors";
 
 type Context = { params: Promise<{ id: string }> };
+
+export const DELETE = pastoralDelete("study_interest_leads");
 
 export async function PATCH(request: Request, context: Context): Promise<Response> {
   try {

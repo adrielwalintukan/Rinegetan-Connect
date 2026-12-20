@@ -66,3 +66,20 @@ export async function purgeExpiredPastoralData(client, permissions) {
   if (error) throw new PublicFormError(publicErrorMessage(error), error.code === "42501" ? 403 : 500);
   return Array.isArray(data) ? data[0] : data;
 }
+
+export const pastoralPermissions = {
+  prayer_requests: "pastoral.doa",
+  visitor_submissions: "pastoral.kunjungan",
+  study_interest_leads: "pastoral.minat",
+};
+
+/** @param {import('@supabase/supabase-js').SupabaseClient} client @param {keyof typeof pastoralPermissions} table
+ * @param {string} id @param {string[]} permissions */
+export async function deletePastoralRow(client, table, id, permissions) {
+  if (!can(permissions, "pastoral.bersihkan") || !can(permissions, pastoralPermissions[table]))
+    throw new PublicFormError("Anda tidak memiliki izin menghapus data ini.", 403);
+  if (!uuid.test(id)) throw new PublicFormError("Data tidak valid.", 400);
+  const { data, error } = await client.rpc("delete_pastoral_row", { p_table: table, p_id: id });
+  if (error) throw new PublicFormError(publicErrorMessage(error), error.code === "42501" ? 403 : 500);
+  if (!data) throw new PublicFormError("Data tidak ditemukan.", 404);
+}

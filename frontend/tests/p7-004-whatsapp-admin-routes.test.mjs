@@ -6,13 +6,15 @@ import { loadTypeScript } from "./helpers/load-typescript.mjs";
 const G = Symbol.for("p7-004");
 const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const modules = {
+  "@/lib/forms/pastoral-admin": new URL("../src/lib/forms/pastoral-admin.mjs", import.meta.url).href,
   "@/lib/supabase/server": dataUrl(`export const createServerSupabaseClient = async () => globalThis[Symbol.for("p7-004")].client;`),
-  "@/lib/staff/server": dataUrl(`export const requirePermission = async (_client, code) => { globalThis[Symbol.for("p7-004")].asked = code; const s = globalThis[Symbol.for("p7-004")]; if (s.deny) { const e = new Error(s.deny); e.name = "StaffAccessError"; e.code = s.deny; throw e; } return { user: { id: "admin-1" } }; };`),
+  "@/lib/staff/server": dataUrl(`export const requirePermission = async (_client, code) => { globalThis[Symbol.for("p7-004")].asked = code; const s = globalThis[Symbol.for("p7-004")]; if (s.deny) { const e = new Error(s.deny); e.name = "StaffAccessError"; e.code = s.deny; throw e; } return { user: { id: "admin-1" }, permissions: s.permissions ?? ["pastoral.minat", "pastoral.doa", "pastoral.kunjungan"] }; };`),
   "@/lib/whatsapp/client": dataUrl(`export const wahaFromEnv = () => globalThis[Symbol.for("p7-004")].waha;`),
   "@/lib/whatsapp/admin": new URL("../src/lib/whatsapp/admin.mjs", import.meta.url).href,
 };
 const dir = "src/app/api/staff/whatsapp";
 const routes = {
+  pastoral: await loadTypeScript(`${dir}/pastoral/route.ts`, modules),
   status: await loadTypeScript(`${dir}/status/route.ts`, modules),
   groups: await loadTypeScript(`${dir}/groups/route.ts`, modules),
   settings: await loadTypeScript(`${dir}/settings/route.ts`, modules),
@@ -43,6 +45,7 @@ function setup({ deny = null, waha = null, client = clientFor() } = {}) {
 const req = (body, type = "application/json", method = "POST") => new Request("http://127.0.0.1/api/x", { method, headers: { "content-type": type }, body: JSON.stringify(body) });
 const ctx = { params: Promise.resolve({ id: "r-1" }) };
 const call = (name) => ({
+  pastoral: () => routes.pastoral.POST(req({ table: "prayer_requests", id: "x" })),
   status: () => routes.status.GET(), groups: () => routes.groups.GET(),
   settings: () => routes.settings.POST(req({ group_chat_id: "1@g.us", group_name: "Staf" })),
   recipients: () => routes.recipients.POST(req({ name: "A", phone: "0812-3456-7890" })),
@@ -52,7 +55,7 @@ const call = (name) => ({
 })[name]();
 
 test("editor gets 403 and anonymous 401 on every route; non-JSON bodies get 415 before auth", async () => {
-  for (const name of ["status", "groups", "settings", "recipients", "patch", "delete", "test", "retry"]) {
+  for (const name of ["pastoral", "status", "groups", "settings", "recipients", "patch", "delete", "test", "retry"]) {
     setup({ deny: "not_admin" }); assert.equal((await call(name)).status, 403, name);
     setup({ deny: "not_authenticated" }); assert.equal((await call(name)).status, 401, name);
   }
@@ -215,4 +218,48 @@ test("retry petugas: WAHA failure is 502 and never leaks the full number", async
   assert.equal(res.status, 502);
   const row = s.client.calls.find((q) => q.table === "whatsapp_messages").ops.find((o) => o[0] === "insert")[1];
   assert.equal(row.status, "failed"); assert.equal(row.error, "Pengiriman gagal");
+});
+
+test("pastoral sends only to active category numbers missing a successful log", async () => {
+  for (const [table, flag] of Object.entries({ prayer_requests: "notify_prayer", visitor_submissions: "notify_visit", study_interest_leads: "notify_study_interest" })) {
+    const phones = [];
+    const client = setup({ waha: { sendText: async phone => phones.push(phone) }, client: clientFor({
+      [table]: ok({ id: "x", name: "Test" }),
+      whatsapp_recipients: q => {
+        assert.deepEqual(q.ops.slice(1), [["eq", "active", true], ["eq", flag, true]]);
+        return { data: [{ id: "a", phone: "old" }, { id: "b", phone: "new" }] };
+      },
+      whatsapp_messages: q => {
+        if (q.ops[0][0] === "insert") return { data: null };
+        for (const [key, value] of Object.entries({ kind: "staff_notification", source_table: table, source_id: "x", status: "sent" }))
+          assert.ok(q.ops.some(([op, k, v]) => op === "eq" && k === key && v === value));
+        return { data: [{ chat_id: "old" }] };
+      },
+    }) });
+    const res = await routes.pastoral.POST(req({ table, id: "x", phone: "ignored" }));
+    assert.deepEqual(await res.json(), { sent: 1, failed: 0, skipped: 1 });
+    assert.deepEqual(phones, ["new"]);
+    assert.equal(client.calls[0].ops[0][1].sent_by, "admin-1");
+  }
+});
+
+test("pastoral rejects unknown sources and missing category permission", async () => {
+  setup();
+  assert.equal((await routes.pastoral.POST(req({ table: "constructor", id: "x" }))).status, 400);
+  globalThis[G].permissions = [];
+  assert.equal((await call("pastoral")).status, 403);
+});
+
+test("pastoral can send without any previous log and reports partial failures", async () => {
+  const client = setup({
+    waha: { sendText: async phone => { if (phone === "offline") throw new Error("offline"); } },
+    client: clientFor({
+      study_interest_leads: ok({ id: "x", name: "Test", message: "Test" }),
+      whatsapp_recipients: ok([{ id: "a", phone: "online" }, { id: "b", phone: "offline" }]),
+      whatsapp_messages: ok([]),
+    }),
+  });
+  const res = await routes.pastoral.POST(req({ table: "study_interest_leads", id: "x" }));
+  assert.deepEqual(await res.json(), { sent: 1, failed: 1, skipped: 0 });
+  assert.deepEqual(client.calls.map(q => q.ops[0][1].status), ["sent", "failed"]);
 });

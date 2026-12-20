@@ -21,6 +21,8 @@ function age(createdAt: string, now: number) {
 
 export type Row = { id: string; name: string; contact: string; status: string; created_at: string };
 type ManagerProps<T extends Row> = {
+  canDelete?: boolean;
+  whatsappTable?: "prayer_requests" | "visitor_submissions" | "study_interest_leads";
   title: string; headingId: string; empty: string; endpoint: string; note?: string;
   statusLabels: Record<string, string>; rows: T[]; error?: string | null;
   /** Columns between Kontak and Masuk; long text should use line-clamp-2. */
@@ -33,12 +35,47 @@ type ManagerProps<T extends Row> = {
 
 const clamp = (text: ReactNode) => <p className="line-clamp-2 max-w-xs whitespace-pre-line">{text}</p>;
 
-export function PastoralManager<T extends Row>({ title, empty, endpoint, note = "Jangan menyalin isinya ke dokumen atau chat lain.", statusLabels, rows, error, extraColumns, nameExtra, detail }: ManagerProps<T>) {
+export function PastoralManager<T extends Row>({ canDelete, whatsappTable, title, empty, endpoint, note = "Jangan menyalin isinya ke dokumen atau chat lain.", statusLabels, rows, error, extraColumns, nameExtra, detail }: ManagerProps<T>) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [selected, setSelected] = useState<T | null>(null);
   const [now] = useState(() => Date.now());
+
+  const [sending, setSending] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ id: string; message: string } | null>(null);
+
+  const [target, setTarget] = useState<T | null>(null);
+  const [removing, setRemoving] = useState(false);
+
+  async function removeRow() {
+    if (!target) return;
+    setRemoving(true);
+    try {
+      const response = await fetch(`${endpoint}${target.id}`, {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+      });
+      if (!response.ok) throw new Error((await response.json()).error || "Data gagal dihapus.");
+      router.refresh();
+    } finally { setRemoving(false); }
+  }
+
+  async function sendWhatsApp(row: T) {
+    if (sending || !window.confirm(`Kirim ${title} dari ${row.name || "Tanpa nama"} ke penerima aktif kategori ini di WhatsApp? Nomor yang sudah tercatat berhasil akan dilewati.`)) return;
+    setSending(row.id);
+    setFeedback(null);
+    try {
+      const response = await fetch("/api/staff/whatsapp/pastoral", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ table: whatsappTable, id: row.id }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Pengiriman gagal.");
+      setFeedback({ id: row.id, message: `${result.sent} terkirim, ${result.failed} gagal, ${result.skipped} sudah terkirim sebelumnya.` });
+    } catch (err) {
+      setFeedback({ id: row.id, message: clientErrorMessage(err, "Pengiriman gagal.") });
+    } finally { setSending(null); }
+  }
 
   async function changeStatus(id: string, status: string) {
     setBusyId(id); setActionError("");
@@ -61,8 +98,17 @@ export function PastoralManager<T extends Row>({ title, empty, endpoint, note = 
       className="block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-navy md:w-44">
       {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select> },
-    { header: "Aksi", align: "right", cell: (row) => <button type="button" onClick={() => setSelected(row)}
-      className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-navy hover:bg-slate-50">Detail</button> },
+    { header: "Aksi", align: "right", cell: (row) => <div className="flex flex-wrap items-center justify-end gap-2">
+      <button type="button" onClick={() => setSelected(row)}
+        className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-navy hover:bg-slate-50">Detail</button>
+      {whatsappTable && <button type="button" disabled={!!sending} onClick={() => sendWhatsApp(row)}
+        className="min-h-11 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">
+        {sending === row.id ? "Mengirim..." : "Kirim ke WhatsApp"}
+      </button>}
+      {canDelete && <button type="button" disabled={sending === row.id || busyId === row.id} onClick={() => setTarget(row)}
+        className="min-h-11 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60">Hapus</button>}
+      {feedback?.id === row.id && <p role="status" className="w-full text-xs text-slate-700">{feedback.message}</p>}
+    </div> },
   ];
 
   return <section aria-label={title} className="min-w-0 [overflow-wrap:anywhere]">
@@ -70,6 +116,8 @@ export function PastoralManager<T extends Row>({ title, empty, endpoint, note = 
     {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
     {actionError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{actionError}</p>}
     {!error && <div className="mt-6"><DataTable rows={rows} rowKey={(row) => row.id} columns={columns} caption={title} empty={empty} /></div>}
+    {target && <DeleteConfirmationDialog isOpen onClose={() => setTarget(null)} onConfirm={removeRow}
+      entityName={title} itemTitle={`${target.name || "Tanpa nama"} · ${dateFormat.format(new Date(target.created_at))} WITA`} isDeleting={removing} />}
     {selected && <Modal isOpen onClose={() => setSelected(null)} className={MODAL_BACKDROP} label={selected.name || "Tanpa nama"}>
       <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
         <h3 className="text-lg font-bold text-navy">{selected.name || "Tanpa nama"}</h3>
@@ -88,8 +136,8 @@ export function PastoralManager<T extends Row>({ title, empty, endpoint, note = 
 const PRAYER_LABELS: Record<PrayerRequestStatus, string> = { new: "Baru", prayed: "Sudah didoakan", closed: "Selesai" };
 const VISIT_LABELS: Record<VisitStatus, string> = { new: "Baru", contacted: "Sudah dihubungi", closed: "Selesai" };
 
-export function PrayerRequestManager({ rows, error }: { rows: PrayerRequest[]; error?: string | null }) {
-  return <PastoralManager title="Permohonan doa" headingId="prayer-heading" empty="Belum ada permohonan doa." endpoint="/api/staff/prayer-requests/"
+export function PrayerRequestManager({ rows, error, canSend, canDelete }: { canDelete?: boolean; canSend?: boolean; rows: PrayerRequest[]; error?: string | null }) {
+  return <PastoralManager canDelete={canDelete} whatsappTable={canSend ? "prayer_requests" : undefined} title="Permohonan doa" headingId="prayer-heading" empty="Belum ada permohonan doa." endpoint="/api/staff/prayer-requests/"
     statusLabels={PRAYER_LABELS} rows={rows} error={error}
     extraColumns={[{ header: "Permohonan", cell: (row) => <>
       {clamp(row.request)}
@@ -104,8 +152,8 @@ export function PrayerRequestManager({ rows, error }: { rows: PrayerRequest[]; e
 const visitPlan = (row: VisitSubmission) => (row.visit_date ? `Rencana ${visitDateFormat.format(new Date(`${row.visit_date}T00:00:00Z`))}` : "Tanggal belum ditentukan")
   + (row.party_size ? ` · ${row.party_size} orang` : "");
 
-export function VisitManager({ rows, error }: { rows: VisitSubmission[]; error?: string | null }) {
-  return <PastoralManager title="Kunjungan" headingId="visit-heading" empty="Belum ada data kunjungan." endpoint="/api/staff/visits/"
+export function VisitManager({ rows, error, canSend, canDelete }: { canDelete?: boolean; canSend?: boolean; rows: VisitSubmission[]; error?: string | null }) {
+  return <PastoralManager canDelete={canDelete} whatsappTable={canSend ? "visitor_submissions" : undefined} title="Kunjungan" headingId="visit-heading" empty="Belum ada data kunjungan." endpoint="/api/staff/visits/"
     statusLabels={VISIT_LABELS} rows={rows} error={error}
     extraColumns={[
       { header: "Rencana kunjungan", cell: (row) => visitPlan(row) },
