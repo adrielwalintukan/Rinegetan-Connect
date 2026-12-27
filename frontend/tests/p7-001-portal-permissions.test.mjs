@@ -88,3 +88,24 @@ test("staff lifecycle copy does not assume the target is an Editor", () => {
   const source = readFileSync(new URL("../src/components/staff/StaffManager.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /Editor ini|bukan Editor/);
 });
+
+test("Kelola Staff reports a directory error instead of displaying an empty list", () => {
+  const props = { initialTab: "staff", initialStaff: null };
+  assert.match(render(ADMIN, props), /Daftar staf belum dapat dimuat/);
+  assert.doesNotMatch(render(EDITOR, props), /Daftar staf belum dapat dimuat/);
+});
+
+test("Kelola Staff displays the linked email for self and inactive staff, with a missing email fallback", () => {
+  const { StaffManager } = load("src/components/staff/StaffManager.tsx");
+  const markup = renderToStaticMarkup(React.createElement(StaffManager, {
+    currentUserId: "me", onNotification() {},
+    initialStaff: [
+      { id: "me", display_name: "Saya", email: "saya@example.invalid", is_active: true, role: "admin" },
+      { id: "old", display_name: "Lama", email: "alamat.panjang.sekali@example.invalid", is_active: false, role: "editor" },
+      { id: "missing", display_name: "Tanpa email", email: null, is_active: true, role: null },
+    ],
+  }));
+  assert.match(markup, /Saya.*saya@example\.invalid/);
+  assert.match(markup, /Lama.*alamat\.panjang\.sekali@example\.invalid/);
+  assert.match(markup, /Email belum tersedia/);
+});

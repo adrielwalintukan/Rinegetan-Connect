@@ -23,7 +23,14 @@ export function normalizeReaderLesson(payload, quarterly, lessonId) {
   if (start > end) throw new Error("Invalid reader period");
   let previous = -Infinity;
   const ids = new Set();
-  const days = payload.days.map(day => {
+  // Historical Indonesian feeds append supplements, including a null-ID offering reading.
+  const readings = payload.days.filter(day => !(
+    ["inside-story", "teacher-comments", "offertory-devotional-reading", null].includes(day?.id) &&
+    day.index === `${parent.index}-${day.id}` &&
+    day.read_path === `in/quarterlies/${quarterly.id}/lessons/${lessonId}/days/${day.id}/read`
+  ));
+  if (!readings.length) throw new Error("Invalid reader lesson");
+  const days = readings.map(day => {
     const id = text(day?.id), index = `${parent.index}-${id}`, time = date(day.date);
     if (!/^\d{2}$/.test(id) || ids.has(id) || day.index !== index || time < start || time > end || time <= previous ||
         day.read_path !== `in/quarterlies/${quarterly.id}/lessons/${lessonId}/days/${id}/read`) throw new Error("Invalid reader day");

@@ -12,6 +12,10 @@ import { tsxLoader } from "./helpers/load-tsx.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(import.meta.url);
+const directoryEntry = {
+  id: "staff-1", display_name: "Admin Uji", email: "staff@example.test", is_active: true,
+  created_at: "2026-10-18T17:05:00Z", role: "admin", role_name: "Superadmin",
+};
 const auditEntry = {
   id: "audit-1", actor_id: null, action: "content.updated", entity_type: "announcements",
   entity_id: "content-1", changes: { status: { from: "draft", to: "published" } },
@@ -50,6 +54,7 @@ function database({ error = null, throws = false, accessError = null } = {}) {
     rpcs,
     rpc(name, args) {
       rpcs.push([name, args]);
+      if (name === "staff_directory") return Promise.resolve({ data: [directoryEntry], error: null });
       if (name === "record_pastoral_access") return Promise.resolve({ data: null, error: accessError });
       return Promise.resolve({ data: [{ study_interest_leads: 0, prayer_requests: 0, visitor_submissions: 0 }], error: null });
     },
@@ -203,10 +208,25 @@ test("admin pastoral rows are withheld when the access audit cannot be written",
 test("admin pastoral rows are shown after a count-only access audit", async () => {
   const db = database();
   const result = await pageResult("admin", db, "prayer");
-  assert.deepEqual(db.rpcs.map(([name]) => name).sort(), ["expired_pastoral_counts", "notification_category_counts", "page_view_summary", "record_pastoral_access"]);
+  assert.deepEqual(db.rpcs.map(([name]) => name).sort(), [
+    "expired_pastoral_counts", "notification_category_counts", "page_view_summary", "record_pastoral_access", "staff_directory",
+  ]);
+  assert.deepEqual(db.rpcs.find(([name]) => name === "record_pastoral_access"),
+    ["record_pastoral_access", { p_study_interest: 1, p_prayer: 1, p_visit: 1 }]);
   assert.deepEqual(result.props.initialPrayerRequests, [auditEntry]);
   assert.equal(result.props.prayerRequestsError, null);
   assert.deepEqual(result.props.expiredPastoralCounts, { study_interest_leads: 0, prayer_requests: 0, visitor_submissions: 0 });
+});
+
+test("staff directory emails are loaded only with staf.kelola, even on a direct tab URL", async () => {
+  const admin = await pageResult("admin", database(), "staff");
+  assert.deepEqual(admin.props.initialStaff, [directoryEntry]);
+
+  const db = database();
+  const editor = await pageResult("editor", db, "staff");
+  assert.equal(db.rpcs.some(([name]) => name === "staff_directory"), false);
+  assert.deepEqual(editor.props.initialStaff, []);
+  assert.equal(editor.props.initialTab, "dashboard");
 });
 
 test("editor pastoral URLs start zero private form queries", async () => {

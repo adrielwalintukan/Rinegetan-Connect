@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
-// Supabase's default invite email (templates are locked without custom SMTP) verifies the link
+// Supabase's default invite email verifies the link
 // itself and returns the session in the URL fragment, which only the browser can read.
 export default function ConfirmInvitePage() {
   const [failed, setFailed] = useState(false);

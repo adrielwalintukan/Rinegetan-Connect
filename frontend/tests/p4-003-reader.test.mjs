@@ -87,3 +87,14 @@ test("reader dates show the Indonesian weekday and leave invalid input untouched
   assert.equal(format.formatSabbathDate("29/02/2026"), "29/02/2026");
   assert.equal(format.formatSabbathDate("tanggal"), "tanggal");
 });
+
+test("supplemental archive entries do not invalidate numbered readings", () => {
+  const input = fixture();
+  const supplements = ["inside-story", "teacher-comments", "offertory-devotional-reading", null].map(id => ({
+    id, index: `${input.lesson.index}-${id}`, read_path: `in/quarterlies/${quarterly.id}/lessons/07/days/${id}/read`,
+  }));
+  input.days.push(...supplements);
+  assert.deepEqual(reader.normalizeReaderLesson(input, quarterly, "07").days.map(d => d.id), ["01", "02"]);
+  input.days = supplements;
+  assert.throws(() => reader.normalizeReaderLesson(input, quarterly, "07"));
+});
