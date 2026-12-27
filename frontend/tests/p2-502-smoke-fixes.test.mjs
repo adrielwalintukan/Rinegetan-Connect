@@ -135,7 +135,10 @@ test("invite links are verified with token_hash because admin invites carry no P
 
   const template = read("../supabase/templates/invite.html");
   assert.match(template, /\/auth\/callback\?token_hash=\{\{ \.TokenHash \}\}&type=invite/);
-  assert.match(read("../supabase/config.toml"), /^\[auth\.email\.template\.invite\]/m);
+  assert.match(read("../supabase/config.toml"), /^\[auth\.email\.template\.invite\]\s+subject = "Undangan aktivasi akun staf GMAHK Rinegetan"/m);
+  assert.match(template, /Aktifkan akun/);
+  assert.doesNotMatch(template, /sebagai (Editor|Admin)|<script|<form/i);
+  assert.deepEqual(template.match(/href="[^"]+"/g), ['href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite"']);
 });
 
 test("staff can allow public download per photo", () => {

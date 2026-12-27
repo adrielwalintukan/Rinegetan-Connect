@@ -243,10 +243,10 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Invite links use token_hash so the server callback can verify them (admin invites have no PKCE code).
+# The invitation template uses the portal callback to verify the one-time link.
 # Production: copy subject + file content into Dashboard > Authentication > Emails > Invite user.
 [auth.email.template.invite]
-subject = "Undangan Staff GMAHK Rinegetan"
+subject = "Undangan aktivasi akun staf GMAHK Rinegetan"
 content_path = "./supabase/templates/invite.html"
 
 # Uncomment to customize notification email template
