@@ -24,11 +24,16 @@ const monthName = (iso) => new Intl.DateTimeFormat("id-ID", { day: "numeric", mo
  */
 export default function SekolahSabatPage({ initialSchedules = null, sectionMedia = null, catalog = null }) {
     const materials = catalog?.status === "available" && Array.isArray(catalog.classes) ? catalog.classes : [];
+    const archives = catalog?.archives ?? [];
+    const reason = catalog?.reason ?? catalog?.status;
+    const notice = reason === "invalid" ? "Data dari Adventech tidak valid."
+        : reason === "unavailable" ? "Adventech belum dapat dihubungi."
+        : "Materi triwulan terbaru belum tersedia.";
     const weekly = initialSchedules !== null ? weeklyRows(initialSchedules) : SABBATH.weekly;
     const media = sectionMedia?.sekolah_sabat;
     const adult = materials.find((entry) => entry.classId === "adult");
     const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Makassar" }).format(new Date());
-    const week = adult ? currentSabbathWeek(adult.period, adult.quarterly.lessons, today) : null;
+    const week = adult && !catalog.archived ? currentSabbathWeek(adult.period, adult.quarterly.lessons, today) : null;
     const lessonBase = week ? `/sekolah-sabat/${adult.quarterly.id}/${week.lesson.id}` : null;
     const sabbath = sabbathTime(initialSchedules ?? []);
     return (
@@ -88,11 +93,16 @@ export default function SekolahSabatPage({ initialSchedules = null, sectionMedia
                     <h2 id="ss-materials-title" className="title-c14 mt-3 text-[clamp(1.75rem,6vw,2.5rem)] text-navy">
                         Materi Sekolah Sabat
                     </h2>
+                    {catalog?.archived && (
+                        <p className="mt-5 max-w-3xl border-l-4 border-amber-500 bg-[#f8f6ef] px-4 py-3 leading-relaxed text-navy">
+                            {notice} Anda masih dapat mengakses pelajaran triwulan sebelumnya.
+                        </p>
+                    )}
                     {materials.length > 0 ? (
                         <ul className="mt-6 border-t-2 border-navy">
                             {materials.map(({ classId, label, quarterly, period, sourceUrl, fetchedAt }) => (
                                 <li key={classId} className="min-w-0 break-words border-b border-navy/15 py-6">
-                                    <h3 className="eyebrow-c14">{label}</h3>
+                                    <h3 className="eyebrow-c14">{label}{catalog.archived && " · Arsip"}</h3>
                                     <p className="mt-2 text-[1.3125rem] font-bold leading-snug tracking-[-0.03em] text-navy">{quarterly.title}</p>
                                     {period && <p className="mt-1 text-sm text-[#405569]">{period} · {quarterly.lessons.length} pelajaran</p>}
                                     {quarterly.credits.map((credit, index) => (
@@ -117,14 +127,45 @@ export default function SekolahSabatPage({ initialSchedules = null, sectionMedia
                                             </p>
                                         </div>
                                     )}
+                                    {catalog.archived && (
+                                        <details className="mt-5 border-t border-navy/15">
+                                            <summary className="cursor-pointer py-4 font-bold text-navy">Daftar pelajaran ({quarterly.lessons.length})</summary>
+                                            <ol className="grid gap-x-8 md:grid-cols-2">
+                                                {quarterly.lessons.map(lesson => (
+                                                    <li key={lesson.id} className="border-t border-navy/10">
+                                                        <a href={`/sekolah-sabat/${quarterly.id}/${lesson.id}`} className="flex min-h-11 gap-3 py-3 text-navy hover:underline">
+                                                            <span className="font-bold">{lesson.id}</span>{lesson.title}
+                                                        </a>
+                                                    </li>
+                                                ))}
+                                            </ol>
+                                        </details>
+                                    )}
                                 </li>
                             ))}
                         </ul>
                     ) : (
                         <div className="mt-6 border-y border-navy/15 py-6">
-                            <h3 className="text-lg font-bold text-navy">Materi belum tersedia</h3>
-                            <p className="mt-2 max-w-xl leading-relaxed text-[#405569]">Materi Bahasa Indonesia belum dapat dimuat dari sumber. Coba lagi nanti. Kelas di gereja tetap berlangsung setiap Sabtu.</p>
+                            <h3 className="text-lg font-bold text-navy">{reason === "invalid" ? "Data materi tidak valid" : "Materi belum tersedia"}</h3>
+                            <p className="mt-2 max-w-xl leading-relaxed text-[#405569]">{notice} Coba lagi nanti. Kelas di gereja tetap berlangsung setiap Sabtu.</p>
                         </div>
+                    )}
+                    {archives.length > 0 && (
+                        <nav aria-label="Arsip triwulan" className="mt-6">
+                            <h3 className="text-xl font-bold text-navy">Arsip triwulan</h3>
+                            <div className="mt-3 grid items-start gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+                                {Object.entries(Object.groupBy(archives, q => q.id.slice(0, 4))).reverse().map(([year, issues]) => (
+                                    <details key={year} className="border-t border-navy/20">
+                                        <summary className="cursor-pointer py-3 font-bold text-navy hover:underline">{year}</summary>
+                                        {issues.map(q => (
+                                            <a key={q.id} href={`/sekolah-sabat/${q.id}`} className="block min-h-11 border-t border-navy/10 py-3 text-navy hover:underline">
+                                                <span className="mr-2 text-sm font-bold">TW {Number(q.id.slice(-2))}</span>{q.title}
+                                            </a>
+                                        ))}
+                                    </details>
+                                ))}
+                            </div>
+                        </nav>
                     )}
                 </section>
 

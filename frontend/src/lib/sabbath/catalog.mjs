@@ -27,13 +27,16 @@ export function sourceDate(value) {
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === iso ? iso : null;
 }
 
+export function isAdultQuarter(q) {
+  const start = sourceDate(q?.start_date), end = sourceDate(q?.end_date);
+  return q?.lang === "in" && /^\d{4}-0[1-4]$/.test(q.id) && q.index === `in-${q.id}` &&
+    !q.quarterly_group && !!start && !!end && start <= end;
+}
+
 export function selectActiveAdultQuarter(entries, now) {
   if (!Array.isArray(entries) || !Number.isFinite(now?.valueOf())) return null;
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Makassar" }).format(now);
-  const matches = entries.filter((q) => {
-    const start = sourceDate(q?.start_date), end = sourceDate(q?.end_date);
-    return q?.lang === "in" && /^\d{4}-0[1-4]$/.test(q.id) && q.index === `in-${q.id}` &&
-      !q.quarterly_group && start && end && start <= today && today <= end;
-  });
+  const matches = entries.filter(q => isAdultQuarter(q) &&
+    sourceDate(q.start_date) <= today && today <= sourceDate(q.end_date));
   return matches.length === 1 ? matches[0] : null;
 }
