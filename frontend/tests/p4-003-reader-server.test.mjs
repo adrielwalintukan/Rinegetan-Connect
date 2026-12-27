@@ -78,7 +78,10 @@ test("invalid route IDs never fetch and unknown lessons never fetch child endpoi
 });
 
 test("past quarters stay readable after rollover while future and missing quarters are not-found", async () => {
-  const api = server();
+  const api = server(url => {
+    if (url.endsWith("/quarterlies/index.json")) throw new Error("Index offline");
+    return null;
+  });
   assert.equal(typeof api.loadSabbathQuarter, "function");
   const retained = await api.loadSabbathQuarter("2025-01");
   assert.equal(retained.status, "available");
@@ -92,6 +95,7 @@ test("past quarters stay readable after rollover while future and missing quarte
   const retainedDay = await api.loadSabbathDay("2025-01", "07", "01");
   assert.equal(retainedDay.status, "available");
   assert.equal(retainedDay.data.html, "<p>Past readable</p>");
+  assert.ok(!api.requests.some(url => url.endsWith("/quarterlies/index.json")));
   assert.deepEqual(await api.loadSabbathQuarter("2099-01"), { status: "not-found" });
   assert.deepEqual(await api.loadSabbathQuarter("2025-04"), { status: "not-found" });
   assert.deepEqual(await api.loadSabbathQuarter("evil"), { status: "not-found" });

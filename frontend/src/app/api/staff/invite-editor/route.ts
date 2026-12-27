@@ -31,8 +31,8 @@ export async function POST(request: Request) {
     }
 
     const adminClient = createSupabaseAdminClient();
-    // Default (locked) invite template returns the session in the URL fragment; /auth/confirm reads it
-    // and sends the editor on to /staff/update-password to create a password.
+    // The default email uses /auth/confirm and the church template uses /auth/callback.
+    // Both flows take the invited staff member to /staff/update-password.
     const callbackUrl = new URL("/auth/confirm", request.url);
     const { data: inviteData, error: inviteError } =
       await adminClient.auth.admin.inviteUserByEmail(payload.email, {

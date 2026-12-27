@@ -86,3 +86,28 @@ test("public route consumes closed server catalog without staff or source access
   assert.deepEqual(element.props.catalog, { status: "unavailable", classes: [] });
   assert.equal(catalogs, 1);
 });
+
+test("archive card links to the original quarter, lessons and earlier issues", () => {
+  const section = materialSection(render({ status: "available", archived: true, reason: "unpublished",
+    archives: [{ id: "2025-04", title: "Sebelumnya" }],
+    classes: [{ classId: "adult", label: "Dewasa", period: "26/09/2026–25/12/2026",
+      quarterly: { id: "2026-04", title: "Judul", credits: [], lessons: [{ id: "01", title: "Pertama" }] },
+      sourceUrl: "https://sabbath-school.adventech.io/in/2026-04" }] }));
+  assert.match(section, /Materi triwulan terbaru belum tersedia. Anda masih dapat mengakses pelajaran triwulan sebelumnya./);
+  assert.match(section, /Arsip/);
+  assert.doesNotMatch(section, /Triwulan aktif/);
+  for (const path of ["2026-04", "2026-04/01", "2025-04"]) assert.ok(section.includes(`href="/sekolah-sabat/${path}"`));
+});
+
+test("the archive picker is independent of the featured card", () => {
+  const archives = [{ id: "2025-04", title: "Judul arsip" }];
+  const active = materialSection(render({ status: "available", archived: false, archives,
+    classes: [{ classId: "adult", label: "Dewasa", quarterly: { id: "2026-01", title: "Baru", lessons: [], credits: [] } }] }));
+  assert.match(active, /href="\/sekolah-sabat\/2025-04"/);
+  assert.doesNotMatch(active, /terbaru belum tersedia/);
+  for (const status of ["invalid", "unavailable"]) {
+    const section = materialSection(render({ status, archives, classes: [] }));
+    assert.match(section, /Judul arsip/);
+    assert.match(section, status === "invalid" ? /tidak valid/ : /belum dapat dihubungi/);
+  }
+});

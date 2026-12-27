@@ -1,6 +1,35 @@
-<h2>Undangan Staff GMAHK Rinegetan</h2>
-<p>Syalom,</p>
-<p>Anda diundang sebagai Editor di portal staff situs GMAHK Jemaat Rinegetan.</p>
-<p>Klik tombol di bawah untuk menerima undangan dan membuat password Anda:</p>
-<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite">Terima undangan dan buat password</a></p>
-<p>Tautan ini hanya dapat dipakai satu kali. Jika Anda tidak merasa diundang, abaikan email ini.</p>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Undangan aktivasi akun staf GMAHK Rinegetan</title>
+</head>
+<body style="margin:0;background:#f2f5f8;color:#102c45;font:16px/1.6 Arial,sans-serif">
+  <div style="display:none;max-height:0;overflow:hidden">Buat kata sandi untuk mengakses Portal Staf GMAHK Rinegetan.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f5f8">
+    <tr><td align="center" style="padding:24px 12px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;text-align:left">
+        <tr><td bgcolor="#09243e" style="padding:22px 24px;border-bottom:4px solid #efa423;color:#ffffff;font-size:19px;font-weight:bold">
+          GMAHK Rinegetan
+        </td></tr>
+        <tr><td style="padding:28px 24px">
+          <h1 style="margin:0 0 20px;font-size:25px;line-height:1.25;color:#09243e">Undangan Portal Staf</h1>
+          <p style="margin:0 0 12px">Salam sejahtera,</p>
+          <p style="margin:0">Kami mengundang Anda untuk bergabung dalam pelayanan digital GMAHK Jemaat Rinegetan. Untuk mengaktifkan akun Anda, buka tautan berikut dan buat kata sandi pribadi.</p>
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0">
+            <tr><td bgcolor="#09243e" style="border-radius:8px">
+              <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite" style="display:inline-block;padding:13px 22px;color:#ffffff;font-weight:bold;text-decoration:none">Aktifkan akun</a>
+            </td></tr>
+          </table>
+          <p style="margin:0 0 20px;color:#405569;font-size:14px">Tautan ini hanya dapat digunakan satu kali. Mohon simpan tautan ini untuk Anda sendiri. Jika tautan sudah kedaluwarsa, hubungi admin jemaat.</p>
+          <p style="margin:0">Salam pelayanan,<br><strong>Tim GMAHK Jemaat Rinegetan</strong></p>
+        </td></tr>
+        <tr><td style="border-top:1px solid #dbe2e9;padding:18px 24px;font-size:14px;color:#405569">
+          Jika undangan ini ditujukan kepada orang lain, Anda dapat mengabaikan email ini.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

@@ -8,6 +8,7 @@ import { clientErrorMessage } from "@/lib/api/errors";
 export interface StaffMember {
   id: string;
   display_name: string;
+  email: string | null;
   is_active: boolean;
   created_at: string;
   role: string | null;
@@ -120,6 +121,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
         {
           id: json.userId,
           display_name: displayName.trim(),
+          email: email.trim(),
           is_active: true,
           created_at: new Date().toISOString(),
           role: roleCode,
@@ -272,6 +274,9 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ initialStaff, curren
                 <p className="truncate text-sm font-semibold text-navy">
                   {member.display_name}
                   {member.id === currentUserId && <span className="font-normal text-slate-500"> (Anda)</span>}
+                </p>
+                <p className="my-1 text-sm leading-5 text-slate-600 [overflow-wrap:anywhere]">
+                  {member.email || "Email belum tersedia"}
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
                   <span

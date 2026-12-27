@@ -70,7 +70,7 @@ interface StaffDashboardProps {
   initialMediaAlbums?: MediaAlbum[];
   initialSectionMedia?: SiteSectionMediaMap;
   currentUserId: string;
-  initialStaff?: StaffMember[];
+  initialStaff?: StaffMember[] | null;
   /** Roles for the Kelola Staf dropdowns. */
   staffRoles?: StaffRoleOption[];
   /** The signed-in account is a Superadmin. */
@@ -574,13 +574,19 @@ export const StaffDashboard: React.FC<StaffDashboardProps> = ({
             </> : null
           ) : activeTab === "staff" ? (
             may("staf.kelola") ? (
-              <StaffManager
-                initialStaff={initialStaff}
-                currentUserId={currentUserId}
-                roles={staffRoles}
-                isSuperadmin={isSuperadmin}
-                onNotification={showNotification}
-              />
+              initialStaff === null ? (
+                <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  Daftar staf belum dapat dimuat. Silakan muat ulang halaman.
+                </p>
+              ) : (
+                <StaffManager
+                  initialStaff={initialStaff}
+                  currentUserId={currentUserId}
+                  roles={staffRoles}
+                  isSuperadmin={isSuperadmin}
+                  onNotification={showNotification}
+                />
+              )
             ) : null
           ) : activeTab === "akses" ? (
             may("hak_akses.kelola") ? (
