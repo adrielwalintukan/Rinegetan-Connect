@@ -13,7 +13,7 @@ const TOOLS = [
 ];
 
 /**
- * The C14 church facade in 3D. three.js loads only when the stage comes within 480px of the viewport;
+ * Photo-referenced church exterior in 3D. three.js loads only when the stage comes within 480px of the viewport;
  * without WebGL (or if loading fails) the stage shows the visit photo instead.
  * @param {{ photo: { src: string, alt: string, fit: string } }} props
  */
@@ -31,9 +31,10 @@ export function ChurchModel({ photo }) {
                 if (!entries.some((entry) => entry.isIntersecting)) return;
                 watcher.disconnect();
                 Promise.all([import("three"), import("@/lib/church-model")])
-                    .then(([three, { startModel }]) => {
+                    .then(async ([three, { startModel }]) => {
                         if (cancelled) return;
-                        model = startModel(three, canvas.current, "/adventist-symbol.svg");
+                        model = await startModel(three, canvas.current);
+                        if (cancelled) { model.dispose(); return; }
                         operate.current = model.operate;
                         setState("ready");
                     })
@@ -45,6 +46,7 @@ export function ChurchModel({ photo }) {
         return () => {
             cancelled = true;
             watcher.disconnect();
+            operate.current = null;
             model?.dispose();
         };
     }, []);
@@ -64,7 +66,7 @@ export function ChurchModel({ photo }) {
                 <canvas
                     ref={canvas}
                     tabIndex={0}
-                    aria-label="Model fasad gereja, gunakan tombol panah untuk memutar"
+                    aria-label="Model 3D eksterior gereja, gunakan tombol panah untuk memutar"
                     className="block aspect-[1.14] w-full cursor-grab touch-pan-y bg-[#a1c2df] focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
                 />
                 <div className="flex justify-center gap-[clamp(3px,2vw,12px)] py-1">
@@ -84,8 +86,8 @@ export function ChurchModel({ photo }) {
             </div>
             <p className="mt-3 text-sm text-[#405569]" aria-live="polite">
                 {state === "ready"
-                    ? "Geser untuk memutar gereja. Bentuk dan lingkungan diperkirakan dari satu foto."
-                    : "Studi fasad dari foto depan. Bentuk dan ukuran bangunan merupakan perkiraan."}
+                    ? "Geser untuk melihat depan dan sisi gereja. Rekonstruksi visual berdasarkan beberapa foto; ukuran merupakan perkiraan."
+                    : "Memuat rekonstruksi eksterior gereja berdasarkan foto referensi."}
             </p>
         </div>
     );
