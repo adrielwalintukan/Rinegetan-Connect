@@ -1,8 +1,8 @@
 // Photo-referenced Blender reconstruction. The only remote load is the local GLB.
 // Render only after user input/resize; the home page never runs an animation loop.
 export const CHURCH_MODEL_URL = "/models/rinegetan-church.glb";
-const ANGLE_LIMIT = 1.08; // front & both sides; the unobserved rear is not presented as factual
-const INITIAL_ANGLE = 0.42;
+const ANGLE_LIMIT = 0.72; // front & both sides; the unobserved rear is not presented as factual
+const INITIAL_ANGLE = 0;
 const DEFAULT_ZOOM = 1;
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
@@ -25,7 +25,7 @@ function disposeTree(root) {
 export async function startModel(T, canvas, modelSrc = CHURCH_MODEL_URL) {
     const renderer = new T.WebGLRenderer({ canvas, alpha: false, antialias: true });
     const scene = new T.Scene();
-    const camera = new T.PerspectiveCamera(37, 1, 0.1, 100);
+    const camera = new T.PerspectiveCamera(34, 1, 0.1, 100);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.AgXToneMapping;
@@ -43,8 +43,32 @@ export async function startModel(T, canvas, modelSrc = CHURCH_MODEL_URL) {
             if (!child.isMesh) return;
             child.castShadow = true;
             child.receiveShadow = true;
+            // Photographic textures already contain their real light and color.
+            // Never tone-map them or add synthetic shading that changes their appearance.
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            for (const material of mats) if (material.isMeshBasicMaterial) material.toneMapped = false;
         });
         scene.add(model);
+        // Continue the real reference surface beyond the cropped parcel so the
+        // building does not float against the sky in the front-on camera.
+        for (const [name, width, depth, z, height, fallback] of [
+            ["grass", 70, 70, 0, -0.255, 0x68764b],
+            ["road", 70, 35, 28.6, -0.245, 0x79766f],
+        ]) {
+            const source = model.getObjectByName(name)?.material;
+            const map = source?.map?.clone();
+            if (map) {
+                map.wrapS = map.wrapT = T.RepeatWrapping;
+                map.repeat.set(width / 3, depth / 3);
+                map.needsUpdate = true;
+            }
+            const ground = new T.Mesh(new T.PlaneGeometry(width, depth), new T.MeshBasicMaterial({
+                color: map ? 0xffffff : fallback, map: map ?? null, toneMapped: false,
+            }));
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.set(0, height, z);
+            scene.add(ground);
+        }
     } catch (error) {
         if (model) disposeTree(model);
         renderer.dispose();
@@ -63,7 +87,7 @@ export async function startModel(T, canvas, modelSrc = CHURCH_MODEL_URL) {
     scene.add(sun);
 
     let angle = INITIAL_ANGLE, zoom = DEFAULT_ZOOM, start = null, disposed = false;
-    const target = new T.Vector3(0, 4.35, -0.35);
+    const target = new T.Vector3(0, 5.35, -0.1);
     function draw() {
         if (disposed) return;
         const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -71,7 +95,7 @@ export async function startModel(T, canvas, modelSrc = CHURCH_MODEL_URL) {
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.zoom = zoom;
-        camera.position.set(30 * Math.sin(angle), 13.1, 30 * Math.cos(angle));
+        camera.position.set(34 * Math.sin(angle), 3.7 + Math.abs(angle) * 6.5, 34 * Math.cos(angle));
         camera.lookAt(target);
         camera.updateProjectionMatrix();
         renderer.render(scene, camera);
@@ -107,7 +131,7 @@ export async function startModel(T, canvas, modelSrc = CHURCH_MODEL_URL) {
         disposed = true;
         resize.disconnect();
         canvas.onpointerdown = canvas.onpointermove = canvas.onlostpointercapture = canvas.onpointercancel = canvas.onkeydown = null;
-        disposeTree(model);
+        disposeTree(scene);
         sun.shadow.map?.dispose();
         renderer.dispose();
     }
