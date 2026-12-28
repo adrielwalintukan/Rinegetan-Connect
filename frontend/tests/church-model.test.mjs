@@ -50,8 +50,12 @@ test("front canopy has a level eave and symmetric gable; main roof has matching 
   const left = eaves.filter(([x]) => x < peak[0]).sort((a, b) => b[0] - a[0])[0];
   const right = eaves.filter(([x]) => x > peak[0]).sort((a, b) => a[0] - b[0])[0];
   assert.ok(left && right);
-  assert.ok(Math.abs((peak[0] - left[0]) - (right[0] - peak[0])) < 0.002, "gable slopes are symmetric around the original offset apex");
+  assert.ok(Math.abs((peak[0] - left[0]) - (right[0] - peak[0])) < 0.002, "gable slopes are symmetric around the centered apex");
   const roof = vertices("roof-blue");
+  const ridgeHeight = Math.max(...roof.map(([, y]) => y));
+  const ridgeXs = roof.filter(([, y]) => Math.abs(y - ridgeHeight) < 0.001).map(([x]) => x);
+  const ridgeCenter = (Math.min(...ridgeXs) + Math.max(...ridgeXs)) / 2;
+  assert.ok(Math.abs(peak[0] - ridgeCenter) < 0.025, "porch apex must align with the main roof ridge");
   const leftEave = roof.filter(([x]) => x < -5);
   const rightEave = roof.filter(([x]) => x > 5);
   assert.ok(leftEave.length && rightEave.length);
